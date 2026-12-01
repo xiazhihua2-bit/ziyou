@@ -11884,11 +11884,12 @@ XJ.calc = (function () {
 
     var series = [], missingFx = false;
     var investedCny = 0, estimatedPrices = false;
+    var prevFlowsLocal = {};
     var prevNetLocal = {};   // sym -> 上一个曲线日的【原币】累计净投入
     for (var i = 0; i < dates.length; i++) {
       var d = dates[i];
       var dayFx = fxOn(d);
-      var mv = 0, cost = 0, net = 0, recv = 0, flow = 0, hasAny = false;
+      var mv = 0, cost = 0, net = 0, recv = 0, flow = 0, flowIn = 0, flowOut = 0, hasAny = false;
       syms.forEach(function (sym) {
         var info = perSym[sym];
         var px = priceOn(info.points, d);
@@ -11902,6 +11903,16 @@ XJ.calc = (function () {
         var prevLocal = prevNetLocal[sym] || 0;
         flow += (pos.netInvested - prevLocal) * rate;
         prevNetLocal[sym] = pos.netInvested;
+        // 分开记录投入与取出，同日买卖不能只保留互相抵消后的净流量。
+        var priorFlows = prevFlowsLocal[sym] || { buys: 0, sells: 0, adjust: 0 };
+        var buys = pos.buyAmount + pos.buyFees;
+        var sells = pos.sellAmount - pos.sellFees;
+        var buyDelta = buys - priorFlows.buys;
+        var sellDelta = sells - priorFlows.sells;
+        var adjustDelta = pos.adjustAmount - priorFlows.adjust;
+        flowIn += (Math.max(0, buyDelta) + Math.max(0, -sellDelta) + Math.max(0, adjustDelta)) * rate;
+        flowOut += (Math.max(0, -buyDelta) + Math.max(0, sellDelta) + Math.max(0, -adjustDelta)) * rate;
+        prevFlowsLocal[sym] = { buys: buys, sells: sells, adjust: pos.adjustAmount };
         /* ★ net / recv 是「截至该日的全历史累计」，与当日是否有价格、是否仍持股无关。
            清仓后 mv 归零，但已实现盈亏（已收分红 − 净投入）必须留在累计收益里，
            以前在这一行之前 return，导致卖出当天累计收益凭空少一大块。 */
@@ -11937,12 +11948,13 @@ XJ.calc = (function () {
         net: netOut,
         recv: recvOut,
         flow: r2(flow),
+        flowIn: r2(flowIn), flowOut: r2(flowOut),
         nw: r2(mvOut + recvOut - netOut),
         source: snap ? 'snapshot' : 'kline',   // 仅标记「当日有快照」，数值一律重建
       });
     }
     if (opts.periodPerformance && series.length && series[0].date === firstTx) {
-      series.unshift({ date: U.addDays(firstTx, -1), mv: 0, net: 0, cost: 0, recv: 0, flow: 0, nw: 0 });
+      series.unshift({ date: U.addDays(firstTx, -1), mv: 0, net: 0, cost: 0, recv: 0, flow: 0, flowIn: 0, flowOut: 0, nw: 0 });
     }
     return { series: series, missing: missing, used: used, missingFx: missingFx, estimatedPrices: estimatedPrices };
   }
@@ -12025,18 +12037,13 @@ XJ.calc = (function () {
     };
   }
 
-  /* ---------------- 时间加权收益率（TWR） ----------------
-   * 口径：按日计算「剔除当日净流入/流出」后的收益，再逐日连乘。
-   *   总资产 Vₜ = 持仓市值 + 累计已收分红（分红到手就是现金，计入资产）
-   *   外部流 Fₜ = 累计净投入ₜ − 累计净投入ₜ₋₁（加仓/减仓是外部流入流出，不算收益）
-   *   当日收益 rₜ = (Vₜ − Vₜ₋₁ − Fₜ) ÷ Vₜ₋₁
-   *   收益率指数 Iₜ = Iₜ₋₁ × (1 + rₜ)，起算日 I = 1
-   *
-   * 为什么不用「净资产 ÷ 净投入」：中途加仓会把那个比值机械拉低，与指数涨跌幅无法公平对比。
-   * 分红不算外部流（它是投资所得），因此不会被剔除 —— 这正是「含股息收益」的体现。
-   *
-   * @param series marketValueSeries 的输出（含 date / mv / net / recv）
-   * @return [{ date, idx, mv, net, recv }]，idx 为首日 1.0 的收益率指数
+  /* ---------------- 按日估算的时间加权收益率 ----------------
+   * 没有现金账户与逐笔市值：约定买入投入发生于期初，卖出净得于期末取出。
+   * 日因子 = (期末持仓市值 + 累计股息 + 当日取出) / (期初资产 + 当日投入)。
+   * 各日因子几何连乘；股息属于收益，不作为外部流入扣除。费用已包含在交易现金流。
+   * 分别使用 flowIn / flowOut，不能让同日买卖净额抵消掉投入分母。
+   * 旧调用方只提供 flow/net 时按净流量估算。该方法不是逐笔估值的精确 TWR。
+   * 时点假设依据：GIPS Standards Handbook for Asset Owners, Provision 22.A.21。
    */
   function twrIndex(series) {
     if (!series || !series.length) return [];
@@ -12051,10 +12058,12 @@ XJ.calc = (function () {
       } else {
         /* 优先用 marketValueSeries 给出的「真实交易现金流」；老序列没有 flow 时回退到净投入差分 */
         var flow = (p.flow === undefined || p.flow === null) ? (net - prevNet) : U.n0(p.flow);
-        var base = prevV > 1e-6 ? prevV : flow;
-        var r = base > 1e-6 ? (V - prevV - flow) / base : 0;
-        if (!isFinite(r)) r = 0;
-        idx = idx * (1 + r);
+        var incoming = p.flowIn == null ? Math.max(0, flow) : U.n0(p.flowIn);
+        var outgoing = p.flowOut == null ? Math.max(0, -flow) : U.n0(p.flowOut);
+        var base = prevV + incoming;
+        var factor = base > 1e-6 ? (V + outgoing) / base : 1;
+        if (!isFinite(factor)) factor = 1;
+        idx = idx * factor;
         out.push({ date: p.date, idx: Math.round(idx * 1e8) / 1e8, mv: p.mv, net: net, recv: p.recv });
       }
       prevV = V; prevNet = net;
@@ -15294,7 +15303,7 @@ XJ.views.overview = (function () {
  *               区间收益率 = 区间盈亏 ÷ 期初总资产（期初持仓市值 + 期初已收分红）。
  *               （**不等于**账户总资产：本项目没有现金概念，故不提供「总资产」曲线）
  *   收益率   —— 两种口径可切：
- *                 时间加权（TWR）剔除加仓/减仓的净流入，可与指数公平对比
+ *                 时间加权按日估算：期初计入投入、期末扣除取出，再连乘各日收益因子
  *                 成本收益率 = 累计收益 ÷ 累计净投入，即「每一元本金赚了多少」
  *   当日参考盈亏 —— 现价相对【昨收】的浮动（人民币口径，跨币种已折算）
  *
@@ -15317,7 +15326,7 @@ XJ.views.networth = (function () {
   ];
   var METRICS = [['mv', '持仓市值'], ['nw', '区间收益'], ['ret', '收益率']];
   var MODES = [['line', '曲线收益率'], ['candle', 'K线收益率']];
-  var RET_MODES = [['twr', '时间加权'], ['cost', '成本收益率']];
+  var RET_MODES = [['twr', '时间加权估算'], ['cost', '成本收益率']];
 
   /* 同一张卡挂两处（首页 + 账户分析），每处一套**独立**的控件状态：
      ns = ''    → nwMetric / nwRange / nwGran / nwBeg / nwEnd / nwMode / nwCollapsed
@@ -15437,9 +15446,10 @@ XJ.views.networth = (function () {
     var end = getUI(ns, 'end') || '';
     var range = getUI(ns, 'range') || defaultRange(st.state, st.acc());
     var cached = cache[fingerprint(st, st.acc(), range, gran, beg, end)];
-    var delayed = collapsed && !cached;
+    var delayed = collapsed && !cached && range !== 'today';
     if (delayed) scheduleSummary(ns);
-    var b = cached || (delayed ? {range: range, series: []} : build(st, ns));
+    var b = range === 'today' ? {range: range, series: []} :
+      cached || (delayed ? {range: range, series: []} : build(st, ns));
     var series = b.series;
 
     var rangeLabel = (RANGES.filter(function (r) { return r[0] === b.range; })[0] || ['', '全部'])[1];
@@ -15449,7 +15459,7 @@ XJ.views.networth = (function () {
     var isToday = b.range === 'today';
     /* 收益率口径：twr（时间加权）| cost（成本收益率）。只影响收益率模式 */
     var retMode = getUI(ns, 'retMode') === 'cost' ? 'cost' : 'twr';
-    var retLabel = retMode === 'cost' ? '成本收益率' : '时间加权';
+    var retLabel = retMode === 'cost' ? '成本收益率' : isToday ? '当日涨跌幅' : '时间加权估算';
 
     var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
@@ -15463,6 +15473,16 @@ XJ.views.networth = (function () {
       '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
       '</button></div>';
 
+    if (collapsed && isToday) {
+      var minuteSeries = buildIntraday(st, metric, retMode).filter(function (item) { return item.key === metric; })[0];
+      var minuteLast = minuteSeries && minuteSeries.points[minuteSeries.points.length - 1];
+      html += '<div class="nw-mini"><span class="nw-mini-v" data-anim="B">' +
+        (minuteLast ? (isPct ? U.signPct(minuteLast.pct) : U.moneySign(minuteLast.pct)) : '—') +
+        '</span><span class="nw-mini-l">' + U.esc(isPct ? retLabel : metricLabel) +
+        (minuteLast ? ' · ' + U.esc(st.minuteDate() || '') + ' ' + U.esc(minuteLast.date) : ' · 暂无分时数据') +
+        '</span></div></div>';
+      return html;
+    }
     if (collapsed) {
       var lastC = series.length ? series[series.length - 1] : null;
       var mini = '';
@@ -15503,7 +15523,7 @@ XJ.views.networth = (function () {
     if (isPct) {
       html += '<div class="nw-ranges nw-ranges-top nw-retmodes">' + RET_MODES.map(function (m) {
         return '<button class="chip' + (m[0] === retMode ? ' active' : '') +
-          '" data-act="setNwRetMode" data-ns="' + ns + '" data-v="' + m[0] + '">' + m[1] + '</button>';
+          '" data-act="setNwRetMode" data-ns="' + ns + '" data-v="' + m[0] + '">' + (isToday && m[0] === 'twr' ? '当日涨跌幅' : m[1]) + '</button>';
       }).join('') + '</div>';
     }
 
@@ -15536,15 +15556,6 @@ XJ.views.networth = (function () {
          当日没有「共同起点」一说（横轴是时刻不是日期），故不计算 common。 */
       chartSeries = buildIntraday(st, metric, retMode);
       intradayMissing = buildIntraday.missing || [];
-      /* 当日也按「区间收益」口径：分时曲线相对首个时刻归零，画「今天盘中赚了多少」，
-         而不是「建仓以来累计总收益」的绝对水位。较昨收（含隔夜跳空）的参考盈亏
-         仍由下方 todayPnl 单独给出，两者口径不同、各自标注清楚。 */
-      if (metric === 'nw' && chartSeries.length && chartSeries[0].points.length >= 2) {
-        var i0 = U.n0(chartSeries[0].points[0].pct);
-        chartSeries[0].points = chartSeries[0].points.map(function (p) {
-          return { date: p.date, pct: Math.round((U.n0(p.pct) - i0) * 100) / 100 };
-        });
-      }
     } else if (isPct && retMode === 'cost') {
       /* 成本收益率：直接画【水平值】= 累计收益 ÷ 累计净投入。
          刻意**不叠加指数** —— 指数没有「本金」概念，两者零点不同（组合从 0% 起步、
@@ -15700,7 +15711,7 @@ XJ.views.networth = (function () {
       var basePct = baseIdx ? baseIdx * 100 - 100 : 0;
       html += '<div class="nw-amount' + (cur !== null && cur < 0 ? ' down' : '') + '" data-anim="S">' +
         (cur === null ? '—' : U.signPct(cur - basePct)) + '</div>';
-      html += '<div class="tiny nw-sub">组合时间加权收益率（TWR，含股息）· 起点 ' +
+      html += '<div class="tiny nw-sub">组合时间加权收益率（按日估算，含股息）· 起点 ' +
         U.esc(common || '—') + '</div>';
       if (cur !== null) {
         /* 与各指数同期涨幅逐条对比 */
@@ -15719,14 +15730,14 @@ XJ.views.networth = (function () {
         }
       }
     } else if (isPct) {
-      /* 当日收益率：大数字 = 相对当日首个报价的涨跌幅；下方逐条对比各指数当日涨幅 */
+      /* 当日收益率：大数字 = 相对昨收的涨跌幅；下方逐条对比各指数当日涨幅 */
       var pv = chartSeries[0];
       var lastT = pv ? pv.points[pv.points.length - 1] : null;
       var curP = lastT ? lastT.pct : null;
       html += '<div class="nw-amount' + (curP !== null && curP < 0 ? ' down' : '') + '" data-anim="S">' +
         (curP === null ? '—' : U.signPct(curP)) + '</div>';
       html += '<div class="tiny nw-sub">' +
-        (retMode === 'cost' ? '成本收益率 = 当日参考盈亏 ÷ 累计净投入' : '组合收益率（TWR，含股息）') +
+        (retMode === 'cost' ? '成本收益率 = 当日参考盈亏 ÷ 累计净投入' : '组合当日涨跌幅（较昨收）') +
         ' · 当日' + dayHint + '盘中' +
         (lastT ? ' · 截至 ' + U.esc(lastT.date) : '') + '</div>';
       /* 当日参考盈亏（金额）：相对昨收。用户明确要的就是这一行 */
@@ -15829,8 +15840,7 @@ XJ.views.networth = (function () {
           : '涨跌幅以【昨收】为基准（与同花顺/券商一致），指数同样按昨收归一化；' +
             '尚未开盘的标的在分子里贡献 0、在分母里照常占权重，所以不会把涨幅放大');
       } else if (metric === 'nw') {
-        notes.push('当日收益 = 分时组合市值相对首个时刻的变化（曲线从 0 起）；' +
-          '下方「当日参考盈亏」另按昨收计算、含隔夜跳空；没有分时的标的按最新市值、按币种折算作常量计入');
+        notes.push('当日参考收益 = 当前持股数 ×（分时价格 − 昨收），按币种折算后汇总，包含隔夜跳空');
       } else {
         notes.push('持仓市值按分时价格折算人民币；跨市场标的按设置里的汇率换算');
       }
@@ -15839,7 +15849,7 @@ XJ.views.networth = (function () {
         notes.push('成本收益率 = 累计收益 ÷ 累计净投入（含股息），即「每一元本金赚了多少」；' +
           '刻意不叠加指数 —— 指数没有本金概念，两者零点不同，叠在一起比会被误读');
       } else {
-        notes.push('收益率 = 时间加权收益率（TWR）：按日剔除加仓/减仓的净流入后再连乘，可与指数公平对比');
+        notes.push('时间加权收益率按日估算：买入投入视为期初流入，卖出净得视为期末流出；日收益因子 =（期末资产 + 当日取出）÷（期初资产 + 当日投入），再逐日连乘。费用与股息计入收益；缺少成交时点的组合估值，无法精确还原日内收益');
         notes.push('指数涨幅按同一区间起点归一化；不同市场交易日不同，取共同起点');
       }
       if (mode === 'candle' && candles && candles.length) {
@@ -15847,9 +15857,9 @@ XJ.views.networth = (function () {
       }
     } else if (metric === 'nw') {
       notes.push('区间收益 = 区间末累计总收益 − 区间首累计总收益（曲线从 0 起）；' +
-        '累计总收益 = 持仓总市值 + 累计已收分红 − 累计净投入（分红再投会重复计入）');
+        '累计总收益 = 持仓总市值 + 累计已收分红 − 累计净投入（已收分红按留存现金计入，买卖按资金进出处理）');
       notes.push('区间收益率 = 区间盈亏 ÷ 期初总资产（期初持仓市值 + 期初已收分红）；' +
-        '未剔除区间内加减仓与分红再投，精确口径请看「收益率」指标（TWR）');
+        '未剔除区间内加减仓与分红再投，考虑资金进出的口径请看「收益率」指标（按日估算）');
     } else {
       notes.push('按「交易流水还原持股数 × 当日真实收盘价」折算人民币');
     }
@@ -15871,10 +15881,10 @@ XJ.views.networth = (function () {
     }
     if (!isToday && b.res.estimatedPrices) warnings.push('部分日期的历史收盘价缺失，收益含估算');
     if (!isToday && b.res.missingFx) warnings.push('部分历史日期缺少汇率，曲线只包含可折算的金额');
-    if (isToday) warnings.push('分时持仓按日估算，日内成交时点可能影响收益');
+    if (isToday) warnings.push('分时曲线按当前持仓估算，不还原日内买卖、费用和分红到账；完整区间收益请查看日线区间');
     if (isToday && intradayMissing && intradayMissing.length) {
       warnings.push('有 ' + intradayMissing.length + ' 只标的没有当日分时（场外基金 / 美股 / 长期停牌），' +
-        '不参与逐分钟曲线' + (metric === 'nw' ? '（当日收益里按其最新市值、按币种折算作常量计入，日内不波动）' : '，未计入曲线'));
+        '按昨收估值保留在组合中，当日价格变动暂未计入');
     }
     if (warnings.length) html += '<div class="note-line" style="margin-top:8px">' + UI.icon('info', 13) +
       '<span>' + U.esc(warnings.join('；')) + '</span></div>';
@@ -15886,7 +15896,7 @@ XJ.views.networth = (function () {
     return html;
   }
 
-  /** 当日分时的汇率取值（HKD / USD 换人民币，未配置时按 1） */
+  /** 当日分时的汇率取值（HKD / USD 换人民币，缺失由视图提前拦截） */
   function fxRate(st, cur) {
     return XJ.calc.fxRate(cur, st.state.settings.fx);
   }
@@ -15932,31 +15942,13 @@ XJ.views.networth = (function () {
   }
 
   /**
-   * 与 calc.marketValueSeries 的 `used` **同源**：该账户下「有日线」的标的。
-   * 当日累计收益要和日粒度对齐，两边就必须用同一个标的集合 ——
-   * 否则「有日线但无分时」（场外基金）和「无日线但有分红」的标的会让两条曲线打架。
-   */
-  function dailySymbols(st, acc) {
-    var seen = {}, out = [];
-    (st.state.transactions || []).forEach(function (t) {
-      if (acc && acc !== XJ.calc.ALL && t.accountId !== acc) return;
-      if (seen[t.symbol]) return;
-      var rec = st.state.priceHistory && st.state.priceHistory[t.symbol];
-      if (!rec || !rec.points || !rec.points.length) return;
-      seen[t.symbol] = 1;
-      out.push(t.symbol);
-    });
-    return out;
-  }
-
-  /**
    * 「当日」曲线：用分时数据画当天走势。
    * 组合：每个时刻 Σ(当日持股数 × 该时刻价格 × 汇率)，多标的按**时间戳**对齐（calc.alignMinute），
    * 缺失时刻沿用前值，因此不会因某只标的少一个报价点就整段塌陷。
    * 三种指标各取所需：
    *   收益率   → **相对昨收**的百分比（与指数同坐标系，可叠加对比）
    *   持仓市值 → 组合市值的绝对值（元）
-   *   累计收益 → 当日盘中盈亏（分时组合市值相对首个时刻的变化，曲线从 0 起）
+   *   区间收益 → 相对昨收的当日参考盈亏，包含开盘跳空
    * @param metric 'ret' | 'mv' | 'nw'
    */
   function buildIntraday(st, metric, retMode) {
@@ -15965,18 +15957,9 @@ XJ.views.networth = (function () {
     var hs = XJ.calc.holdings(st.state, acc);
     var mode = retMode === 'cost' ? 'cost' : 'twr';
 
-    /* 与日粒度**同一批「有日线」的标的** —— 当日累计收益 / 成本收益率都要跟它对齐 */
-    var daily = dailySymbols(st, acc);
-    var dailySet = {};
-    daily.forEach(function (s) { dailySet[s] = 1; });
-
-    /* 成本收益率的分母：累计净投入（人民币口径，同集合） */
-    var netCnyCache = null;
+    /* 成本收益率分母必须涵盖当前全部持仓，不能按是否有日线筛掉本金。 */
     function netInvestedCny() {
-      if (netCnyCache !== null) return netCnyCache;
-      netCnyCache = 0;
-      hs.forEach(function (h) { if (dailySet[h.symbol]) netCnyCache += U.n0(h.netInvestedCny); });
-      return netCnyCache;
+      return hs.reduce(function (total, h) { return total + U.n0(h.netInvestedCny); }, 0);
     }
 
     /* ---- 组合分时：按时间戳对齐后累加 ----
@@ -15988,25 +15971,15 @@ XJ.views.networth = (function () {
     /* ★ 恒用 full 模式：额外拿到「全组合昨收市值 base」与每点的「相对昨收盈亏 pnl」。
        旧的当日收益率拿「首个时刻的 mv」当分母 —— 那一刻往往只有部分市场在交易
        （A 股 09:30，美股 21:30），分母偏小会把涨幅放大好几倍。
-       mv 本身的算法没变，市值 / 累计收益两条曲线数值不受影响。 */
+       市值用全组合昨收市值加分时盈亏，收益直接使用分时盈亏。 */
     var al = XJ.calc.alignMinute(hs, minMap, function (cur) { return fxRate(st, cur); },
       { full: true, prev: prevCloseMap(st, hs) });
     var mvPts = al.points;
 
-    /* 累计收益在当日 = 逐分钟组合市值 + 常量项（分红 − 净投入 + 无分时标的的市值）。
-       常量项走 calc.netWorthAdjust —— 口径与「全部」区间的 marketValueSeries 完全一致，
-       别在这里内联手算（曾经内联的版本漏了汇率、又把无分时标的的成本扣了却没算它的市值，
-       一个含场外基金的组合能差出好几万）。 */
-    var nwAdj = 0;
-    if (metric === 'nw') {
-      var minuteSyms = syms.filter(function (s) { return al.missing.indexOf(s) < 0; });
-      nwAdj = XJ.calc.netWorthAdjust(st.state, acc, daily, minuteSyms);
-    }
-
     if (mvPts.length >= 2) {
       var color = metric === 'nw' ? MK.METRIC_COLORS.nw
         : metric === 'ret' ? MK.METRIC_COLORS.ret : MK.METRIC_COLORS.mv;
-      var name = metric === 'nw' ? '当日收益' : metric === 'ret' ? '组合' : '持仓市值';
+      var name = metric === 'nw' ? '当日参考收益' : metric === 'ret' ? '组合' : '持仓市值';
 
       if (metric === 'ret') {
         /* 收益率 = 当刻盈亏 ÷ 分母。两个口径共用同一个分子（相对昨收的当日参考盈亏）：
@@ -16025,12 +15998,11 @@ XJ.views.networth = (function () {
           });
         }
       } else {
-        /* 市值 / 净资产：绝对值。净资产在当日把「累计已收分红 − 累计净投入」当常量加进去，
-           盘中的分红到账会让这个常量台阶式跳一次，这是符合预期的（分红是离散事件） */
+        /* 全组合昨收市值 + 分时盈亏：尚未报价的持仓仍保留昨收估值，避免开盘时凭空跳增市值。 */
         out.push({
           key: metric, name: name, color: color,
           points: mvPts.map(function (p) {
-            return { date: p.t, pct: Math.round((p.mv + nwAdj) * 100) / 100 };
+            return { date: p.t, pct: Math.round((metric === 'nw' ? U.n0(p.pnl) : al.base + U.n0(p.pnl)) * 100) / 100 };
           }),
         });
       }
