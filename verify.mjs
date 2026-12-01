@@ -2332,9 +2332,9 @@ section('【26】对比指数 · TWR 收益率 · 成本口径迁移');
   eq('twrIndex · 点数与输入一致', twr.length, 4);
   eq('twrIndex · 首日指数为 1', twr[0].idx, 1);
   close('twrIndex · 第 2 日 +10%', twr[1].idx, 1.10, 1e-6);
-  close('twrIndex · 第 3 日剔除 100 净流入后 +9.0909%', twr[2].idx, 1.10 * (1 + 10 / 110), 1e-6);
-  close('twrIndex · 第 4 日再 +5%', twr[3].idx, 1.10 * (1 + 10 / 110) * 1.05, 1e-6);
-  close('twrIndex · 期末累计 +26%（而非按资产翻倍的 +131%）', twr[3].idx * 100 - 100, 26, 1e-4);
+  close('twrIndex · 第 3 日期初投入 100 后 +4.7619%', twr[2].idx, 1.10 * (220 / 210), 1e-6);
+  close('twrIndex · 第 4 日再 +5%', twr[3].idx, 1.10 * (220 / 210) * 1.05, 1e-6);
+  close('twrIndex · 期末累计 +21%（而非按资产翻倍的 +131%）', twr[3].idx * 100 - 100, 21, 1e-4);
   /* 对照：同期的「净资产 ÷ 净投入」会被加仓机械拉高，说明为什么必须用 TWR */
   const naive = (231 - 200) / 200 * 100;
   eq('对照 · 简单收益口径只有 +15.5%', Math.round(naive * 10) / 10, 15.5);
