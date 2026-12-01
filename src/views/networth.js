@@ -181,12 +181,18 @@ XJ.views.networth = (function () {
       if (lastC) {
         /* 折叠态同样显示「区间收益」，不与展开后的大数字打架 */
         var miniNum = (metric === 'nw' && b.rangeRet) ? b.rangeRet.gain : lastC[metric];
-        mini = (isPct && b.twr.length)
-          ? '<span class="nw-mini-v" data-anim="B">' + U.signPct(b.twr[b.twr.length - 1].idx * 100 - 100) + '</span>'
-          : '<span class="nw-mini-v" data-anim="B">' + U.moneySign(miniNum) + '</span>';
+        var miniPct = null;
+        if (isPct && retMode === 'cost' && b.costRet.length) {
+          var miniCost = b.costRet[b.costRet.length - 1].idx;
+          miniPct = miniCost === null ? null : miniCost * 100;
+        } else if (isPct && b.twr.length) {
+          miniPct = b.twr[b.twr.length - 1].idx * 100 - 100;
+        }
+        mini = '<span class="nw-mini-v" data-anim="B">' +
+          (isPct ? (miniPct === null ? '—' : U.signPct(miniPct)) : U.moneySign(miniNum)) + '</span>';
       }
       html += '<div class="nw-mini">' + mini +
-        '<span class="nw-mini-l">' + U.esc(metricLabel) +
+        '<span class="nw-mini-l">' + U.esc(isPct ? retLabel : metricLabel) +
         (lastC ? ' · 截至 ' + U.esc(lastC.date) : delayed ? '' : ' · 暂无数据') + '</span></div>';
       html += '</div>';
       return html;
@@ -569,20 +575,24 @@ XJ.views.networth = (function () {
       notes.push('A股 + 美股按实时汇率 USD/CNY ' + U.money(U.num(liveFx.USD), 4) +
         ' 折算；历史日期用当日快照汇率，实时汇率只影响今天');
     }
-    if (st.ui.fxError) notes.push('本次汇率刷新失败，仍在用上一次取到的汇率');
+    var warnings = [];
+    if (st.ui.fxError) warnings.push('本次汇率刷新失败，仍在用上一次取到的汇率');
     if (!isToday && b.res.missing.length) {
-      notes.push('有 ' + b.res.missing.length + ' 只标的没有历史行情（场外基金净值或长期停牌），' +
+      warnings.push('有 ' + b.res.missing.length + ' 只标的没有历史行情（场外基金净值或长期停牌），' +
         '相关日期按持仓成本估算');
     }
-    if (!isToday && b.res.estimatedPrices) notes.push('部分日期的历史收盘价缺失，收益含估算');
-    if (!isToday && b.res.missingFx) notes.push('部分历史日期缺少汇率，曲线只包含可折算的金额');
-    if (isToday) notes.push('分时持仓按日估算，日内成交时点可能影响收益');
+    if (!isToday && b.res.estimatedPrices) warnings.push('部分日期的历史收盘价缺失，收益含估算');
+    if (!isToday && b.res.missingFx) warnings.push('部分历史日期缺少汇率，曲线只包含可折算的金额');
+    if (isToday) warnings.push('分时持仓按日估算，日内成交时点可能影响收益');
     if (isToday && intradayMissing && intradayMissing.length) {
-      notes.push('有 ' + intradayMissing.length + ' 只标的没有当日分时（场外基金 / 美股 / 长期停牌），' +
+      warnings.push('有 ' + intradayMissing.length + ' 只标的没有当日分时（场外基金 / 美股 / 长期停牌），' +
         '不参与逐分钟曲线' + (metric === 'nw' ? '（当日收益里按其最新市值、按币种折算作常量计入，日内不波动）' : '，未计入曲线'));
     }
-    html += '<div class="note-line" style="margin-top:8px">' + UI.icon('info', 13) +
-      '<span>' + U.esc(notes.join('；')) + '</span></div>';
+    if (warnings.length) html += '<div class="note-line" style="margin-top:8px">' + UI.icon('info', 13) +
+      '<span>' + U.esc(warnings.join('；')) + '</span></div>';
+    html += '<details class="nw-method"><summary>计算口径与数据说明</summary><ul>' +
+      notes.map(function (note) { return '<li>' + U.esc(note) + '</li>'; }).join('') +
+      '</ul></details>';
 
     html += '</div>';
     return html;
