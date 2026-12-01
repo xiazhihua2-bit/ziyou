@@ -8,6 +8,40 @@ ctx.window = ctx;
 for (const file of ['util', 'market', 'model', 'calc']) vm.runInContext(source('src/' + file + '.js'), ctx);
 
 const C = ctx.XJ.calc;
+// 独立手算：大额加仓、清仓/重建、同日往返与手续费。
+const curveState = ctx.XJ.model.defaultState();
+curveState.accounts = [{accountId:'curve'}];
+curveState.transactions = [
+  {txId:'c1',accountId:'curve',symbol:'sh600036',date:'2025-01-02',action:'BUY',quantity:10,price:10,fee:0},
+  {txId:'c2',accountId:'curve',symbol:'sh600036',date:'2025-01-03',action:'BUY',quantity:1000,price:10,fee:0},
+  {txId:'c3',accountId:'curve',symbol:'sh600036',date:'2025-01-06',action:'SELL',quantity:1010,price:9,fee:0},
+  {txId:'c4',accountId:'curve',symbol:'sh600036',date:'2025-02-03',action:'BUY',quantity:10,price:10,fee:1},
+];
+const curvePrices = {sh600036:[['2025-01-02',10],['2025-01-03',9],['2025-01-06',9],['2025-02-03',11]]};
+const rebuilt = C.marketValueSeries(curveState,'curve',curvePrices,{periodPerformance:true,end:'2025-02-03'}).series;
+const curveIndex = C.twrIndex(rebuilt);
+assert.equal(rebuilt[2].flowIn,10000);
+assert.equal(rebuilt[2].flowOut,0);
+assert.equal(rebuilt[2].nw,-1010);
+assert.equal(curveIndex[2].idx,0.9); // 10100 元实际投入亏损 1010 元 = -10%，不是 -1010%。
+assert.equal(rebuilt[3].mv,0);
+assert.equal(rebuilt[3].flowOut,9090);
+assert.equal(rebuilt[3].nw,-1010);
+assert.equal(curveIndex[3].idx,0.9); // 按收盘价清仓不凭空改变收益率。
+assert.ok(Math.abs(curveIndex[4].idx - 0.9*110/101)<1e-8);
+assert.equal(C.downsample(curveIndex,'month').at(-1).idx,curveIndex.at(-1).idx);
+const roundTrip = ctx.XJ.model.defaultState();
+roundTrip.transactions = [
+  {txId:'r1',accountId:'curve',symbol:'sh600036',date:'2025-01-02',createdAt:'2025-01-02T09:30:00Z',action:'BUY',quantity:10,price:10,fee:1},
+  {txId:'r2',accountId:'curve',symbol:'sh600036',date:'2025-01-02',createdAt:'2025-01-02T10:30:00Z',action:'SELL',quantity:10,price:11,fee:1}
+];
+const roundSeries=C.marketValueSeries(roundTrip,'curve',{sh600036:[['2025-01-02',11]]},{periodPerformance:true,end:'2025-01-02'}).series;
+assert.equal(roundSeries[1].flowIn,101);
+assert.equal(roundSeries[1].flowOut,109);
+assert.equal(roundSeries[1].nw,8);
+assert.ok(Math.abs(C.twrIndex(roundSeries)[1].idx - 109/101)<1e-8);
+console.log('Curve checks passed: large inflow, liquidation, restart, same-day round trip, fees and monthly sampling.');
+
 const symbol = 'usAAPL';
 const plan = { planId: 'p', symbol, source: 'us', isImplemented: true, reportDate: '2024-12-31',
   exDividendDate: '2025-01-07', payoutDate: '2025-02-10', pretaxBonusPer10: 10 };
