@@ -55,6 +55,34 @@ const PROBE = `(async () => {
   XJ.store.setUI({ tab: 'overview', subPage: null });
   await sleep(400);
 
+  // 展开/收起必须沿用所选收益口径；长说明默认收起，风险提示不隐藏。
+  XJ.store.state.priceHistory.sh600036 = {points: [['2024-01-10',40], ['2024-01-11',44]]};
+  XJ.store.state.transactions.push({txId:'curve-add',accountId:'acc_1',symbol:'sh600036',action:'BUY',date:'2024-01-11',quantity:1000,price:44,fee:0,createdAt:'2024-01-11T00:00:00Z'});
+  XJ.store.revision++;
+  XJ.store.ui.nwRange = 'all';
+  XJ.store.ui.nwMetric = 'ret';
+  var summaries = {};
+  ['cost', 'twr'].forEach(function(mode) {
+    XJ.store.ui.nwRetMode = mode;
+    XJ.store.ui.nwCollapsed = false;
+    var host = document.createElement('div');
+    host.innerHTML = XJ.views.networth.render('');
+    var expanded = host.querySelector('.nw-amount').textContent;
+    var details = host.querySelector('.nw-method');
+    if (!details || details.open || !details.querySelector('li')) throw new Error('图表口径未默认收起');
+    XJ.store.ui.nwCollapsed = true;
+    host.innerHTML = XJ.views.networth.render('');
+    var mini = host.querySelector('.nw-mini-v').textContent;
+    if (mini !== expanded) throw new Error(mode + ' 收起后收益率口径改变: ' + mini + '/' + expanded);
+    summaries[mode] = mini;
+  });
+  if (summaries.cost === summaries.twr) throw new Error('夹具未区分两种收益率');
+  out.networthSummary = summaries;
+  XJ.store.init(XJ.model.fromImport(SEED_JSON));
+  XJ.store.ui.accountId = XJ.calc.ALL;
+  XJ.store.setUI({ tab: 'overview', subPage: null });
+  await sleep(400);
+
   var body = document.getElementById('view-body');
   var cats = Array.prototype.slice.call(document.querySelectorAll('.cover-cat'));
   out.cover = {
