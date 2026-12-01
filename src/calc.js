@@ -2489,11 +2489,12 @@ XJ.calc = (function () {
 
     var series = [], missingFx = false;
     var investedCny = 0, estimatedPrices = false;
+    var prevFlowsLocal = {};
     var prevNetLocal = {};   // sym -> 上一个曲线日的【原币】累计净投入
     for (var i = 0; i < dates.length; i++) {
       var d = dates[i];
       var dayFx = fxOn(d);
-      var mv = 0, cost = 0, net = 0, recv = 0, flow = 0, hasAny = false;
+      var mv = 0, cost = 0, net = 0, recv = 0, flow = 0, flowIn = 0, flowOut = 0, hasAny = false;
       syms.forEach(function (sym) {
         var info = perSym[sym];
         var px = priceOn(info.points, d);
@@ -2507,6 +2508,16 @@ XJ.calc = (function () {
         var prevLocal = prevNetLocal[sym] || 0;
         flow += (pos.netInvested - prevLocal) * rate;
         prevNetLocal[sym] = pos.netInvested;
+        // 分开记录投入与取出，同日买卖不能只保留互相抵消后的净流量。
+        var priorFlows = prevFlowsLocal[sym] || { buys: 0, sells: 0, adjust: 0 };
+        var buys = pos.buyAmount + pos.buyFees;
+        var sells = pos.sellAmount - pos.sellFees;
+        var buyDelta = buys - priorFlows.buys;
+        var sellDelta = sells - priorFlows.sells;
+        var adjustDelta = pos.adjustAmount - priorFlows.adjust;
+        flowIn += (Math.max(0, buyDelta) + Math.max(0, -sellDelta) + Math.max(0, adjustDelta)) * rate;
+        flowOut += (Math.max(0, -buyDelta) + Math.max(0, sellDelta) + Math.max(0, -adjustDelta)) * rate;
+        prevFlowsLocal[sym] = { buys: buys, sells: sells, adjust: pos.adjustAmount };
         /* ★ net / recv 是「截至该日的全历史累计」，与当日是否有价格、是否仍持股无关。
            清仓后 mv 归零，但已实现盈亏（已收分红 − 净投入）必须留在累计收益里，
            以前在这一行之前 return，导致卖出当天累计收益凭空少一大块。 */
@@ -2542,12 +2553,13 @@ XJ.calc = (function () {
         net: netOut,
         recv: recvOut,
         flow: r2(flow),
+        flowIn: r2(flowIn), flowOut: r2(flowOut),
         nw: r2(mvOut + recvOut - netOut),
         source: snap ? 'snapshot' : 'kline',   // 仅标记「当日有快照」，数值一律重建
       });
     }
     if (opts.periodPerformance && series.length && series[0].date === firstTx) {
-      series.unshift({ date: U.addDays(firstTx, -1), mv: 0, net: 0, cost: 0, recv: 0, flow: 0, nw: 0 });
+      series.unshift({ date: U.addDays(firstTx, -1), mv: 0, net: 0, cost: 0, recv: 0, flow: 0, flowIn: 0, flowOut: 0, nw: 0 });
     }
     return { series: series, missing: missing, used: used, missingFx: missingFx, estimatedPrices: estimatedPrices };
   }
@@ -2630,18 +2642,13 @@ XJ.calc = (function () {
     };
   }
 
-  /* ---------------- 时间加权收益率（TWR） ----------------
-   * 口径：按日计算「剔除当日净流入/流出」后的收益，再逐日连乘。
-   *   总资产 Vₜ = 持仓市值 + 累计已收分红（分红到手就是现金，计入资产）
-   *   外部流 Fₜ = 累计净投入ₜ − 累计净投入ₜ₋₁（加仓/减仓是外部流入流出，不算收益）
-   *   当日收益 rₜ = (Vₜ − Vₜ₋₁ − Fₜ) ÷ Vₜ₋₁
-   *   收益率指数 Iₜ = Iₜ₋₁ × (1 + rₜ)，起算日 I = 1
-   *
-   * 为什么不用「净资产 ÷ 净投入」：中途加仓会把那个比值机械拉低，与指数涨跌幅无法公平对比。
-   * 分红不算外部流（它是投资所得），因此不会被剔除 —— 这正是「含股息收益」的体现。
-   *
-   * @param series marketValueSeries 的输出（含 date / mv / net / recv）
-   * @return [{ date, idx, mv, net, recv }]，idx 为首日 1.0 的收益率指数
+  /* ---------------- 按日估算的时间加权收益率 ----------------
+   * 没有现金账户与逐笔市值：约定买入投入发生于期初，卖出净得于期末取出。
+   * 日因子 = (期末持仓市值 + 累计股息 + 当日取出) / (期初资产 + 当日投入)。
+   * 各日因子几何连乘；股息属于收益，不作为外部流入扣除。费用已包含在交易现金流。
+   * 分别使用 flowIn / flowOut，不能让同日买卖净额抵消掉投入分母。
+   * 旧调用方只提供 flow/net 时按净流量估算。该方法不是逐笔估值的精确 TWR。
+   * 时点假设依据：GIPS Standards Handbook for Asset Owners, Provision 22.A.21。
    */
   function twrIndex(series) {
     if (!series || !series.length) return [];
@@ -2656,10 +2663,12 @@ XJ.calc = (function () {
       } else {
         /* 优先用 marketValueSeries 给出的「真实交易现金流」；老序列没有 flow 时回退到净投入差分 */
         var flow = (p.flow === undefined || p.flow === null) ? (net - prevNet) : U.n0(p.flow);
-        var base = prevV > 1e-6 ? prevV : flow;
-        var r = base > 1e-6 ? (V - prevV - flow) / base : 0;
-        if (!isFinite(r)) r = 0;
-        idx = idx * (1 + r);
+        var incoming = p.flowIn == null ? Math.max(0, flow) : U.n0(p.flowIn);
+        var outgoing = p.flowOut == null ? Math.max(0, -flow) : U.n0(p.flowOut);
+        var base = prevV + incoming;
+        var factor = base > 1e-6 ? (V + outgoing) / base : 1;
+        if (!isFinite(factor)) factor = 1;
+        idx = idx * factor;
         out.push({ date: p.date, idx: Math.round(idx * 1e8) / 1e8, mv: p.mv, net: net, recv: p.recv });
       }
       prevV = V; prevNet = net;
