@@ -40,6 +40,27 @@ assert.equal(roundSeries[1].flowIn,101);
 assert.equal(roundSeries[1].flowOut,109);
 assert.equal(roundSeries[1].nw,8);
 assert.ok(Math.abs(C.twrIndex(roundSeries)[1].idx - 109/101)<1e-8);
+// 同股多账户必须与分别计算后相加一致，已清仓账户的成本调整不能串到账户 A。
+const multi = ctx.XJ.model.defaultState();
+multi.symbols.sh600036 = {symbol:'sh600036',costMethod:'weighted'};
+multi.transactions = [
+  {txId:'a',accountId:'a',symbol:'sh600036',date:'2025-01-02',action:'BUY',quantity:100,price:10,fee:0},
+  {txId:'b',accountId:'b',symbol:'sh600036',date:'2025-01-02',action:'BUY',quantity:100,price:20,fee:0},
+  {txId:'c',accountId:'b',symbol:'sh600036',date:'2025-01-03',action:'SELL',quantity:100,price:30,fee:0},
+  {txId:'d',accountId:'b',symbol:'sh600036',date:'2025-01-06',action:'ADJUST',amount:500}
+];
+const multiPrices={sh600036:[['2025-01-02',20],['2025-01-03',30],['2025-01-06',30]]};
+const multiSeries = id => C.marketValueSeries(multi,id,multiPrices,{periodPerformance:true,end:'2025-01-06'}).series;
+const ma=multiSeries('a'), mb=multiSeries('b'), mall=multiSeries(C.ALL);
+for (const row of mall) {
+  const a=ma.find(p=>p.date===row.date),b=mb.find(p=>p.date===row.date);
+  for (const field of ['mv','cost','net','recv','nw','flowIn','flowOut']) {
+    assert.equal(row[field],(a?.[field]||0)+(b?.[field]||0), 'multi-account '+row.date+' '+field);
+  }
+}
+assert.equal(mall.at(-1).cost,1000);
+assert.equal(mall.at(-1).net,0);
+assert.equal(mall.at(-1).nw,3000);
 console.log('Curve checks passed: large inflow, liquidation, restart, same-day round trip, fees and monthly sampling.');
 
 const symbol = 'usAAPL';
@@ -90,6 +111,47 @@ assert.equal(C.applyAutoReceived(ledger), 0);
 assert.equal(C.summary(ledger, 'sold').receivedTotal, 56);
 assert.equal(C.summary(ledger, 'sold').receivedCount, 1);
 assert.equal(C.summary(ledger, 'sold').includesAutoReceipts, false);
+
+// 中信股份 2026 中期：9/14 除净、9/21 登记、11/17 派息。交易按除净前持股判定。
+const citic = ctx.XJ.model.defaultState();
+citic.accounts=[{accountId:'citic'}];
+citic.settings.fx={HKD:0.9};
+const citicPlan={planId:'citic-2026',symbol:'hk00267',source:'hk',isImplemented:true,
+  equityRecordDate:'2026-09-21',exDividendDate:'2026-09-14',payoutDate:'2026-11-17',pretaxBonusPer10:2.426886};
+citic.plans[citicPlan.planId]=citicPlan;
+citic.transactions=[{txId:'buy-citic',accountId:'citic',symbol:'hk00267',action:'BUY',date:'2026-08-01',quantity:1000,price:10,fee:0}];
+assert.equal(C.applyAutoReceived(citic),1);
+const originalCiticId=citic.received[0].recId;
+assert.equal(citic.received[0].amount,242.69);
+const sale={txId:'sell-citic',accountId:'citic',symbol:'hk00267',action:'SELL',date:'2026-09-11',quantity:1000,price:10,fee:0};
+citic.transactions.push(sale);
+assert.equal(C.calendarEvents(citic,'citic','2026-11-01','2026-11-30').length,0);
+assert.equal(C.applyAutoReceived(citic),0);
+assert.equal(citic.received.length,0); // 修复之前已生成的错误记录，而非仅阻止新增。
+assert.equal(C.monthView(citic,'citic',2026,11).receivedTotal,0);
+assert.equal(C.dividendSummary(citic,'citic','all').total,0);
+sale.date='2026-09-14';
+assert.equal(C.applyAutoReceived(citic),1); // 除净当天卖出仍有权领取。
+assert.equal(C.calendarEvents(citic,'citic','2026-11-01','2026-11-30')[0].qty,1000);
+assert.equal(C.calendarEvents(citic,'citic','2026-11-01','2026-11-30')[0].soldWithEntitlement,true);
+sale.date='2026-09-28';
+citic.transactions[0].date='2026-09-10';
+assert.equal(C.reconcileAutoReceived(citic),0);
+assert.equal(C.calendarEvents(citic,'citic','2026-11-01','2026-11-30')[0].soldWithEntitlement,true);
+const qualifiedId=citic.received[0].recId;
+sale.date='2026-09-11';sale.quantity=400;
+assert.equal(C.reconcileAutoReceived(citic),1);
+assert.equal(citic.received[0].qtyAtRecord,600);
+assert.equal(citic.received[0].amount,145.61);
+assert.equal(citic.received[0].recId,qualifiedId);
+assert.equal(C.reconcileAutoReceived(citic),0);
+citic.received[0].source='MANUAL';sale.quantity=1000;
+assert.equal(C.reconcileAutoReceived(citic),0);
+assert.equal(citic.received[0].amount,145.61); // 用户核对的实际到账不擅自删除。
+citic.received=[];citic.transactions=[{...citic.transactions[0],date:'2026-09-14'}];
+assert.equal(C.applyAutoReceived(citic),0); // 除净后买入，即使登记日持有也不带本次股息。
+assert.equal(C.calendarEvents(citic,'citic','2026-11-01','2026-11-30').length,0);
+console.log('CITIC liquidation checks passed: pre-ex sale, ex-date sale, late purchase, partial sale, stale auto cleanup and manual receipt preservation.');
 
 async function storageFixture(primary, fallback, { abort = false, pending = false } = {}) {
   const key = 'ziyou_state_v1';
