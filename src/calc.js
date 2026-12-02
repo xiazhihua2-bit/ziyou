@@ -827,8 +827,10 @@ XJ.calc = (function () {
    * 派息日字段缺失，统一按「除权除息日 T+1」推算并标注为【预计到账】。
    */
   function dividendEligibility(txs, plan, today) {
-    var date = plan.equityRecordDate || null;
-    if (!date && plan.exDividendDate && !plan.eligibilityUncertain) date = U.addDays(plan.exDividendDate, -1);
+    var isHK = plan.source === 'hk' || /^hk/i.test(plan.symbol || '');
+    // 港股交易流水是成交日口径：除净日起买入不带本次股息，不能用较晚的登记日持股数。
+    var date = isHK ? null : (plan.equityRecordDate || null);
+    if ((isHK || !date) && plan.exDividendDate && !plan.eligibilityUncertain) date = U.addDays(plan.exDividendDate, -1);
     if (!date) return { qty: null, estimated: true };
     return { qty: position(txs, date > today ? today : date).qty, estimated: date > today };
   }
@@ -859,8 +861,9 @@ XJ.calc = (function () {
       var plans = plansOf(state, symbol);
       plans.forEach(function (p) {
         if (/取消/.test(p.assignProgress || '')) return;
-        var qty = 0, hasUncertain = false, estimatedQty = false;
+        var qty = 0, currentQty = 0, hasUncertain = false, estimatedQty = false;
         accounts.forEach(function (txs) {
+          currentQty += position(txs, today).qty;
           var eligibility = dividendEligibility(txs, p, today);
           if (eligibility.qty === null && position(txs, today).qty > 0) hasUncertain = true;
           qty += eligibility.qty || 0;
@@ -899,6 +902,7 @@ XJ.calc = (function () {
             qty: hasUncertain ? null : qty,
             needsReview: hasUncertain,
             estimatedQty: estimatedQty,
+            soldWithEntitlement: currentQty <= 0 && qty > 0 && !hasUncertain && !estimatedQty,
             amount: e.amount,
             assignProgress: p.assignProgress,
             isImplemented: p.isImplemented,
@@ -2181,14 +2185,46 @@ XJ.calc = (function () {
    * 对「已实施分配且派息日已过」的方案自动生成到账记录。
    * 幂等键 = planId + accountId。返回新增条数。
    */
+  /** 交易或方案修订后同步自动估算；用户确认的实收记录不参与重算。 */
+  function reconcileAutoReceived(state) {
+    var changed = 0, today = U.today();
+    state.received = (state.received || []).filter(function (record) {
+      if (record.source !== 'AUTO') return true;
+      var plan = (state.plans || {})[record.planId];
+      // 缺少原公告不能证明旧记录错误，留待用户核对。
+      if (!plan) return true;
+      var txs = txOf(state, record.accountId, record.symbol);
+      var eligible = dividendEligibility(txs, plan, today);
+      var pay = payoutDate(plan), ps = perSharePretax(plan);
+      var invalid = /取消/.test(plan.assignProgress || '') || !plan.isImplemented ||
+        (eligible.qty !== null && eligible.qty <= 0) || !txs.length ||
+        (pay && pay > today) || (!plan.amountUnknown && ps <= 0);
+      if (invalid) { changed++; return false; }
+      if (eligible.estimated || eligible.qty === null || plan.amountUnknown || !pay) return true;
+      var amount = Math.round(eligible.qty * ps * 100) / 100;
+      if (record.qtyAtRecord !== eligible.qty || record.amount !== amount ||
+          record.perShareAmount !== ps || record.exDividendDate !== pay) {
+        record.qtyAtRecord = eligible.qty;
+        record.perShareAmount = ps;
+        record.amount = amount;
+        record.exDividendDate = pay;
+        record.year = U.yearOf(pay);
+        changed++;
+      }
+      return true;
+    });
+    return changed;
+  }
+
   function applyAutoReceived(state) {
+    reconcileAutoReceived(state);
     var today = U.today();
     var added = 0;
     var keys = Object.keys(state.plans);
 
     for (var i = 0; i < keys.length; i++) {
       var p = state.plans[keys[i]];
-      if (!p || !p.isImplemented) continue;
+      if (!p || !p.isImplemented || /取消/.test(p.assignProgress || '') || p.amountUnknown) continue;
       var payDate = payoutDate(p);
       if (!payDate || payDate > today) continue;
       var ps = perSharePretax(p);
@@ -2464,7 +2500,18 @@ XJ.calc = (function () {
          再没有就退到当日均价 —— 绝不把整只标的从历史日里丢掉。 */
       var fb = (q && U.num(q.price) > 0) ? U.num(q.price)
         : (pts.length ? U.num(pts[pts.length - 1][1]) : null);
+      var accounts = {};
+      stx.forEach(function (t) {
+        var key = t.accountId || '';
+        if (!accounts[key]) accounts[key] = { txs: [], recs: [] };
+        accounts[key].txs.push(t);
+      });
+      recs.forEach(function (r) {
+        var group = accounts[r.accountId || ''];
+        if (group) group.recs.push(r);
+      });
       perSym[sym] = {
+        accounts: accounts,
         txs: stx.sort(cmpTx),
         method: meta.costMethod || defaultCostMethod(),
         /* 注意：这里**不预存**「全量分红合计」—— 分红摊薄成本必须用截至当日已到账的分红
@@ -2499,7 +2546,15 @@ XJ.calc = (function () {
         var info = perSym[sym];
         var px = priceOn(info.points, d);
         var recOn = receivedOn(info.recs, d);
-        var pos = position(info.txs, d, info.method, recOn);
+        // 各账户先独立还原，再汇总；一个账户清仓后不能继续借用另一个账户的股数接受调整。
+        var pos = { qty: 0, costBasis: 0, netInvested: 0, buyAmount: 0, buyFees: 0,
+          sellAmount: 0, sellFees: 0, adjustAmount: 0 };
+        Object.keys(info.accounts).forEach(function (key) {
+          var group = info.accounts[key];
+          var part = position(group.txs, d, info.method, receivedOn(group.recs, d));
+          Object.keys(pos).forEach(function (field) { pos[field] += part[field]; });
+        });
+        pos.avgCost = pos.qty > 0 ? pos.costBasis / pos.qty : 0;
         var rate = fxRate(info.currency, dayFx);
         if (rate === null && (pos.qty > 0 || pos.netInvested || recOn)) missingFx = true;
         /* 外部现金流只由真实交易驱动：用【原币】净投入的差分再按当日汇率折算。
@@ -3382,6 +3437,7 @@ XJ.calc = (function () {
     funEquivalent: funEquivalent,
     DIVSUM_RANGES: DIVSUM_RANGES,
     applyAutoReceived: applyAutoReceived,
+    reconcileAutoReceived: reconcileAutoReceived,
     historyRange: historyRange,
     dedupeDividends: dedupeDividends,
     /* v3 新增 */
