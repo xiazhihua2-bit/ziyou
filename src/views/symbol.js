@@ -470,7 +470,7 @@ XJ.views.symbol = (function () {
         (h.costMethod === 'weighted' ? U.signMoney(h.realizedCny) : '摊薄口径下不适用') + '</span></div>' +
         '<div class="kv"><span class="k">持股天数' + C.qmark('自首笔买入日起算') + '</span>' +
         '<span class="v">' + h.holdDays + ' 天' + (h.holdSince ? '（' + U.esc(h.holdSince) + ' 起）' : '') + '</span></div>' +
-        '<div class="kv"><span class="k">累计已获分红</span><span class="v c-div" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
+        '<div class="kv"><span class="k">累计登记分红</span><span class="v c-div" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
         (h.costMethod === 'dividendDiluted'
           ? (h.receivedTotalCny > 0
             ? '<div class="note-line" style="margin-top:8px">' + UI.icon('check', 13) +
@@ -560,7 +560,7 @@ XJ.views.symbol = (function () {
         U.clamp(h.recoveryPct, 0, 100).toFixed(1) + '%"></i></div>' +
         '<div class="recover-grid">' +
         '<div class="rc"><div class="k">净投入</div><div class="v" data-anim="A">' + U.moneySign(h.netInvestedCny, 0) + '</div></div>' +
-        '<div class="rc accent"><div class="k">已收回分红</div><div class="v" data-anim="A">' + U.moneySign(h.receivedTotalCny, 0) + '</div></div>' +
+        '<div class="rc accent"><div class="k">登记分红</div><div class="v" data-anim="A">' + U.moneySign(h.receivedTotalCny, 0) + '</div></div>' +
         '<div class="rc"><div class="k">剩余待回收</div><div class="v" data-anim="A">' + U.moneySign(h.remainingCny, 0) + '</div></div>' +
         '</div>' +
         '<div class="kv" style="margin-top:6px"><span class="k">预计回本</span><span class="v" data-anim="A">' +
@@ -615,7 +615,7 @@ XJ.views.symbol = (function () {
       (XJ.usdiv.isUs(symbol) ? '<div class="tiny" style="padding:0 16px 8px">' + U.esc(XJ.usdiv.rateNote(st.state, symbol)) + '</div>' : '') +
       '</div>';
     if (!recs.length) {
-      html += '<div style="padding:0 16px 16px" class="tiny">还没有到账记录。已实施且派息日已过的方案会自动登记；历史数据可手动补录。</div>';
+      html += '<div style="padding:0 16px 16px" class="tiny">还没有分红记录。公告派息日后生成待核对估算，并不代表券商已入账；实收记录可手动补录。</div>';
     } else {
       html += '<div class="table-wrap"><table class="tbl"><thead><tr>' +
         '<th>到账日</th><th>每股(税前)</th><th>数量</th><th>金额</th></tr></thead><tbody>';
@@ -625,7 +625,7 @@ XJ.views.symbol = (function () {
         var dates = plan ? [['登记', plan.equityRecordDate], ['除息', plan.exDividendDate], ['公告派息', plan.payoutDate]]
           .filter(function (d) { return d[1]; }).map(function (d) { return U.esc(d[0] + ' ' + d[1]); }).join('<br>') : '';
         html += '<tr><td>' + U.esc(r.exDividendDate) + '<div class="tiny">' +
-          (needsReview ? '待核对' : (r.source === 'AUTO' ? '自动估算 · 税前' : '手动登记')) +
+          (needsReview ? '待核对' : (r.source === 'AUTO' ? '待核对 · 公告税前估算' : '手动登记')) +
           (dates ? '<br>' + dates : '') + '</div></td>' +
           '<td>' + (r.perShareAmount > 0 ? U.money(r.perShareAmount, 4) : '<span class="muted">—</span>') + '</td>' +
           '<td>' + (r.qtyAtRecord > 0 ? U.qtyText(r.qtyAtRecord) : '<span class="muted">—</span>') + '</td>' +
