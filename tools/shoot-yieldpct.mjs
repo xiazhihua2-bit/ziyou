@@ -343,14 +343,14 @@ try {
   const shoot = async (step, name) => {
     await browser.send('Runtime.evaluate', { expression: step, returnByValue: true }, sessionId);
     await sleep(650);
-    const shot = await browser.send('Page.captureScreenshot', {}, sessionId);
+    const shot = await browser.send('Page.captureScreenshot', {captureBeyondViewport:false}, sessionId);
     const data = shot && shot.data;
     if (data) { fs.writeFileSync(path.join(dir, name + '.png'), Buffer.from(data, 'base64')); console.log('  📸 shots/yieldpct/' + name + '.png'); }
   };
   await shoot("XJ.store.setUI({ tab: 'watchlist', subPage: null });", 'watchlist');
   await shoot("document.querySelector('.wl-row[data-sym=\"sh601398\"]').click();", 'symbol');
   await shoot("XJ.store.setUI({ tab: 'overview', subPage: null });", 'overview1');
-  await shoot("document.querySelector('.hc-grid') && document.querySelector('.hc-grid').scrollIntoView({block:'center'});", 'overview');
+  await shoot("document.querySelector('.hc-grid') && document.querySelector('.hc-grid').scrollIntoView({block:'center',behavior:'instant'});", 'overview');
 
   browser.close();
 } catch (e) {
