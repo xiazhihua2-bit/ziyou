@@ -32,14 +32,14 @@ XJ.views.divsummary = (function () {
 
   /* ---------------- 主卡 ---------------- */
   function hero(sum, fun) {
-    var n = sum.amounts.missing ? null : XJ.calc.funEquivalent(sum.total, fun.monthly);
+    var n = sum.confirmedAmounts.missing || !sum.confirmedAmounts.total ? null : XJ.calc.funEquivalent(sum.confirmedAmounts.total, fun.monthly);
     return '<div class="card ds-hero">' +
       '<div class="ds-cap">登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
       '<div class="ds-kv"><span>确认实收</span><span>' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
-      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>自动估算 · 税前</span><span>' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
-      '<div class="ds-kv"><span>到账笔数</span><span>' + sum.count + ' 笔</span></div>' +
+      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>待核对 · 公告税前估算</span><span>' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
+      '<div class="ds-kv"><span>登记笔数</span><span>' + sum.count + ' 笔</span></div>' +
       '<div class="ds-kv"><span>涉及标的</span><span>' + sum.bySymbolList.length + ' 只</span></div>' +
       (sum.pendingCount > 0
         ? '<div class="ds-kv ds-pend" data-anim="A"><span>另有预计到账</span><span>' +
@@ -49,7 +49,7 @@ XJ.views.divsummary = (function () {
         ? '<div class="ds-fun" data-anim="A">这些分红相当于 ' + U.thousands(n) + ' 个月' +
           U.esc(fun.name) + ' 🎵</div>'
         : '') +
-      '<div class="ds-quote">这些都是你的持仓为你赚来的被动收入 🫰</div>' +
+      '<div class="ds-quote">公告估算不代表券商已入账，请按资金流水核对。</div>' +
       '</div>';
   }
 
@@ -59,15 +59,21 @@ XJ.views.divsummary = (function () {
     return '<div class="section-title">按标的</div>' +
       sum.bySymbolList.map(function (g) {
         var isOpen = open === g.symbol;
-        var rows = g.records.map(function (r) {
+        var rows = (isOpen ? g.records.slice().reverse() : []).map(function (r) {
           var qty = U.n0(r.qtyAtRecord);
           return '<div class="ds-rec">' +
-            '<span class="ds-rec-d">' + U.esc(String(r.exDividendDate || '').slice(5)) + '</span>' +
-            '<span class="ds-rec-m">每股 ' + U.money(r.perShareAmount, 3) +
-            ' × ' + U.qtyText(qty) + ' 股</span>' +
+            '<span class="ds-rec-d">' + U.esc(r.exDividendDate || '日期未登记') + '</span>' +
+            '<span class="ds-rec-m">' + U.esc(st.accountName(r.accountId)) + ' · ' +
+            (U.num(r.perShareAmount) !== null && U.num(r.qtyAtRecord) !== null
+              ? '每股 ' + U.money(r.perShareAmount, 3) + ' × ' + U.qtyText(qty) + ' 股'
+              : '按登记金额汇总') + '</span>' +
             '<span class="ds-rec-a" data-anim="B">' + XJ.usdiv.moneyText(st.state, r.symbol, r.amount, undefined, r.exDividendDate) + '</span>' +
             '</div>';
-        }).join('');
+        });
+        var detail = rows.slice(0, 5).join('');
+        if (rows.length > 5) detail += '<details class="ds-more"><summary><span class="ds-more-show">展开其余 ' +
+          (rows.length - 5) + ' 笔</span><span class="ds-more-hide">收起较早记录</span></summary>' +
+          rows.slice(5).join('') + '</details>';
         return '<div class="ds-sym' + (isOpen ? ' open' : '') + '">' +
           '<button class="ds-row" data-act="toggleDivsumSym" data-sym="' + U.esc(g.symbol) + '"' +
           ' aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
@@ -77,7 +83,7 @@ XJ.views.divsummary = (function () {
           '<span class="ds-amt" data-anim="A">' + XJ.calc.dividendAmountText(XJ.calc.dividendAmounts(st.state, g.records, true)) + '</span>' +
           '<span class="chev">' + UI.icon('chevron', 15, 2) + '</span>' +
           '</button>' +
-          (isOpen ? '<div class="ds-detail">' + rows + '</div>' : '') +
+          (isOpen ? '<div class="ds-detail">' + detail + '</div>' : '') +
           '</div>';
       }).join('');
   }
@@ -87,8 +93,7 @@ XJ.views.divsummary = (function () {
   function yearBars(sum) {
     if (sum.years.length < 2) return '';
     var max = Math.max.apply(null, sum.years.map(function (y) { return sum.byYear[y]; }).concat([1]));
-    return '<div class="section-title">按年</div><div class="card">' +
-      sum.years.map(function (y) {
+    var rows = sum.years.map(function (y) {
         var amt = sum.byYear[y];
         var w = Math.max(2, amt / max * 100);
         return '<div class="ds-year">' +
@@ -96,7 +101,11 @@ XJ.views.divsummary = (function () {
           '<span class="c-div ds-year-amt" data-anim="B">' + U.moneySign(amt) + '</span></div>' +
           '<div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
           '</div>';
-      }).join('') + '</div>';
+      });
+    var history = rows.length > 5 ? '<details class="ds-more ds-years-more"><summary>' +
+      '<span class="ds-more-show">展开更早 ' + (rows.length - 5) + ' 年</span>' +
+      '<span class="ds-more-hide">收起较早年份</span></summary>' + rows.slice(5).join('') + '</details>' : '';
+    return '<div class="section-title">按年</div><div class="card">' + rows.slice(0, 5).join('') + history + '</div>';
   }
 
   /* ---------------- 主渲染 ---------------- */
@@ -108,7 +117,7 @@ XJ.views.divsummary = (function () {
 
     if (!st.hasAnyData() && !st.state.received.length) {
       html += UI.emptyState('📒', '还没有数据',
-        '先添加持仓。分红到账后系统会自动登记，这里就会汇总出来。',
+        '先添加持仓。公告派息日后系统会生成待核对估算，这里就会汇总出来。',
         '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>');
       return html;
     }
@@ -141,11 +150,11 @@ XJ.views.divsummary = (function () {
     } else {
       html += '<div class="card"><div class="tiny" style="line-height:1.8">' +
         '这个区间还没有分红到账，另有 <b class="c-div">' + XJ.calc.dividendAmountText(sum.pendingAmounts) +
-        '</b> 预计到账（' + sum.pendingCount + ' 笔）。到账后会自动登记在这里。</div></div>';
+        '</b> 预计到账（' + sum.pendingCount + ' 笔）。公告派息日后会生成待核对估算。</div></div>';
     }
 
     html += '<div class="tiny ds-note">' +
-      '自动登记使用公告税前金额。已核对的记录可填入券商实际到账额。未来派息单独汇总。' +
+      '自动记录是公告税前估算，软件无法查询你的券商实际入账。已核对的记录可填入券商实际到账额。未来派息单独汇总。' +
       'A 股派息日按除权除息日推算，实际到账可能晚 1-2 天。' +
       '</div>';
     return html;
