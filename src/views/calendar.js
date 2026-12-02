@@ -65,7 +65,7 @@ XJ.views.calendar = (function () {
       '<div class="pend-foot">📅 ' + (pend.undatedCount
         ? '除权日尚未公告的方案，金额按当前持股数预估；'
         : '') +
-      '除权日确定后的第二天，会自动排进日历，到账当天系统自动登记</div>' +
+      '除权日确定后的第二天，会自动排进日历，公告派息日后生成待核对估算，实际入账以券商流水为准</div>' +
       '</div>' +
       '</div>';
   }
@@ -82,6 +82,7 @@ XJ.views.calendar = (function () {
     var sub = e.needsReview ? '分红资格待核对，可按券商记录补录'
       : '每股 ' + U.money(e.perShare, 4) + ' ' + XJ.market.currency(e.symbol) + ' · ' +
         (e.estimatedQty ? '预计持股 ' : '登记数量 ') + U.qtyText(e.qty) + ' 股';
+    if (e.soldWithEntitlement) sub += ' · 已清仓，本次仍有分红资格';
     return '<button class="list-row calendar-event" data-date="' + U.esc(e.date) + '" data-type="' + e.type + '" data-act="openSymbol" data-symbol="' + U.esc(e.symbol) + '">' +
       UI.avatar(e.name, e.symbol, 38, C.logoFor(e.symbol)) +
       '<div class="row-main">' +
@@ -147,7 +148,7 @@ XJ.views.calendar = (function () {
       html += pendingCard(st, pend);
     } else if (mv.receivedTotal > 0 || mv.receivedAmounts.missing) {
       html += '<div class="cal-banner" data-anim="A" style="background:var(--payout-banner-grad);border-color:var(--payout-banner-line);color:var(--payout-banner-fg)">' +
-        '本月已登记分红 <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
+        '本月分红登记（可能含未核对估算） <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
     } else {
       html += '<div class="cal-banner" data-anim="A" style="background:var(--card-2);border-color:var(--line);color:var(--text-2)">' +
         '当前没有等待除权的分红方案。</div>';
