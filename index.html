@@ -2132,6 +2132,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .nw-method ul { margin: 0 0 8px; padding-left: 18px; }
 .nw-method li + li { margin-top: 8px; }
 
+/* 分红明细保留完整日期与账户，长历史按需展开。 */
+.ds-rec { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; }
+.ds-rec-d { grid-column:1; grid-row:1; }
+.ds-rec-a { grid-column:2; grid-row:1; }
+.ds-rec-m { grid-column:1 / -1; grid-row:2; white-space:normal; overflow-wrap:anywhere; }
+.ds-more summary { cursor:pointer; color:var(--blue); font-size:12px; padding:12px 0; min-height:44px; box-sizing:border-box; }
+.ds-more summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.ds-more-hide, .ds-more[open] .ds-more-show { display:none; }
+.ds-more[open] .ds-more-hide { display:inline; }
+
 
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
  * 由「浅色 :root」与「@media (prefers-color-scheme: dark) 里的 :root」各复制一份，
@@ -10222,8 +10232,10 @@ XJ.calc = (function () {
    * 派息日字段缺失，统一按「除权除息日 T+1」推算并标注为【预计到账】。
    */
   function dividendEligibility(txs, plan, today) {
-    var date = plan.equityRecordDate || null;
-    if (!date && plan.exDividendDate && !plan.eligibilityUncertain) date = U.addDays(plan.exDividendDate, -1);
+    var isHK = plan.source === 'hk' || /^hk/i.test(plan.symbol || '');
+    // 港股交易流水是成交日口径：除净日起买入不带本次股息，不能用较晚的登记日持股数。
+    var date = isHK ? null : (plan.equityRecordDate || null);
+    if ((isHK || !date) && plan.exDividendDate && !plan.eligibilityUncertain) date = U.addDays(plan.exDividendDate, -1);
     if (!date) return { qty: null, estimated: true };
     return { qty: position(txs, date > today ? today : date).qty, estimated: date > today };
   }
@@ -10254,8 +10266,9 @@ XJ.calc = (function () {
       var plans = plansOf(state, symbol);
       plans.forEach(function (p) {
         if (/取消/.test(p.assignProgress || '')) return;
-        var qty = 0, hasUncertain = false, estimatedQty = false;
+        var qty = 0, currentQty = 0, hasUncertain = false, estimatedQty = false;
         accounts.forEach(function (txs) {
+          currentQty += position(txs, today).qty;
           var eligibility = dividendEligibility(txs, p, today);
           if (eligibility.qty === null && position(txs, today).qty > 0) hasUncertain = true;
           qty += eligibility.qty || 0;
@@ -10294,6 +10307,7 @@ XJ.calc = (function () {
             qty: hasUncertain ? null : qty,
             needsReview: hasUncertain,
             estimatedQty: estimatedQty,
+            soldWithEntitlement: currentQty <= 0 && qty > 0 && !hasUncertain && !estimatedQty,
             amount: e.amount,
             assignProgress: p.assignProgress,
             isImplemented: p.isImplemented,
@@ -11576,14 +11590,46 @@ XJ.calc = (function () {
    * 对「已实施分配且派息日已过」的方案自动生成到账记录。
    * 幂等键 = planId + accountId。返回新增条数。
    */
+  /** 交易或方案修订后同步自动估算；用户确认的实收记录不参与重算。 */
+  function reconcileAutoReceived(state) {
+    var changed = 0, today = U.today();
+    state.received = (state.received || []).filter(function (record) {
+      if (record.source !== 'AUTO') return true;
+      var plan = (state.plans || {})[record.planId];
+      // 缺少原公告不能证明旧记录错误，留待用户核对。
+      if (!plan) return true;
+      var txs = txOf(state, record.accountId, record.symbol);
+      var eligible = dividendEligibility(txs, plan, today);
+      var pay = payoutDate(plan), ps = perSharePretax(plan);
+      var invalid = /取消/.test(plan.assignProgress || '') || !plan.isImplemented ||
+        (eligible.qty !== null && eligible.qty <= 0) || !txs.length ||
+        (pay && pay > today) || (!plan.amountUnknown && ps <= 0);
+      if (invalid) { changed++; return false; }
+      if (eligible.estimated || eligible.qty === null || plan.amountUnknown || !pay) return true;
+      var amount = Math.round(eligible.qty * ps * 100) / 100;
+      if (record.qtyAtRecord !== eligible.qty || record.amount !== amount ||
+          record.perShareAmount !== ps || record.exDividendDate !== pay) {
+        record.qtyAtRecord = eligible.qty;
+        record.perShareAmount = ps;
+        record.amount = amount;
+        record.exDividendDate = pay;
+        record.year = U.yearOf(pay);
+        changed++;
+      }
+      return true;
+    });
+    return changed;
+  }
+
   function applyAutoReceived(state) {
+    reconcileAutoReceived(state);
     var today = U.today();
     var added = 0;
     var keys = Object.keys(state.plans);
 
     for (var i = 0; i < keys.length; i++) {
       var p = state.plans[keys[i]];
-      if (!p || !p.isImplemented) continue;
+      if (!p || !p.isImplemented || /取消/.test(p.assignProgress || '') || p.amountUnknown) continue;
       var payDate = payoutDate(p);
       if (!payDate || payDate > today) continue;
       var ps = perSharePretax(p);
@@ -11859,7 +11905,18 @@ XJ.calc = (function () {
          再没有就退到当日均价 —— 绝不把整只标的从历史日里丢掉。 */
       var fb = (q && U.num(q.price) > 0) ? U.num(q.price)
         : (pts.length ? U.num(pts[pts.length - 1][1]) : null);
+      var accounts = {};
+      stx.forEach(function (t) {
+        var key = t.accountId || '';
+        if (!accounts[key]) accounts[key] = { txs: [], recs: [] };
+        accounts[key].txs.push(t);
+      });
+      recs.forEach(function (r) {
+        var group = accounts[r.accountId || ''];
+        if (group) group.recs.push(r);
+      });
       perSym[sym] = {
+        accounts: accounts,
         txs: stx.sort(cmpTx),
         method: meta.costMethod || defaultCostMethod(),
         /* 注意：这里**不预存**「全量分红合计」—— 分红摊薄成本必须用截至当日已到账的分红
@@ -11894,7 +11951,15 @@ XJ.calc = (function () {
         var info = perSym[sym];
         var px = priceOn(info.points, d);
         var recOn = receivedOn(info.recs, d);
-        var pos = position(info.txs, d, info.method, recOn);
+        // 各账户先独立还原，再汇总；一个账户清仓后不能继续借用另一个账户的股数接受调整。
+        var pos = { qty: 0, costBasis: 0, netInvested: 0, buyAmount: 0, buyFees: 0,
+          sellAmount: 0, sellFees: 0, adjustAmount: 0 };
+        Object.keys(info.accounts).forEach(function (key) {
+          var group = info.accounts[key];
+          var part = position(group.txs, d, info.method, receivedOn(group.recs, d));
+          Object.keys(pos).forEach(function (field) { pos[field] += part[field]; });
+        });
+        pos.avgCost = pos.qty > 0 ? pos.costBasis / pos.qty : 0;
         var rate = fxRate(info.currency, dayFx);
         if (rate === null && (pos.qty > 0 || pos.netInvested || recOn)) missingFx = true;
         /* 外部现金流只由真实交易驱动：用【原币】净投入的差分再按当日汇率折算。
@@ -12777,6 +12842,7 @@ XJ.calc = (function () {
     funEquivalent: funEquivalent,
     DIVSUM_RANGES: DIVSUM_RANGES,
     applyAutoReceived: applyAutoReceived,
+    reconcileAutoReceived: reconcileAutoReceived,
     historyRange: historyRange,
     dedupeDividends: dedupeDividends,
     /* v3 新增 */
@@ -12952,6 +13018,7 @@ XJ.store = (function () {
     commit: function (mutator, opts) {
       this.revision++;
       if (mutator) mutator(this.state);
+      XJ.calc.reconcileAutoReceived(this.state);
       if (!opts || opts.save !== false) XJ.storage.saveSoon(this.state);
       this.notify();
     },
@@ -12960,6 +13027,7 @@ XJ.store = (function () {
     commitNow: function (mutator) {
       this.revision++;
       if (mutator) mutator(this.state);
+      XJ.calc.reconcileAutoReceived(this.state);
       XJ.storage.save(this.state);
       this.notify();
     },
@@ -14866,9 +14934,9 @@ XJ.views.overview = (function () {
       '<strong class="hd-daily-amount">' + U.moneySign(s.totalPredicted / 365, 2) + '</strong>' +
       '<small>按年度预测折算' + (s.missingFx ? ' · 合计不完整' : '') + '</small></div>' +
       '<button class="hd-dividend hd-receipts" data-act="openDivSum" data-range="all">' +
-      '<span class="hd-dividend-label">累计到账分红</span>' + UI.icon('chevron', 14) +
+      '<span class="hd-dividend-label">分红登记总额</span>' + UI.icon('chevron', 14) +
       '<strong class="hd-receipts-amount">' + (s.receivedCount ? XJ.calc.dividendAmountText(s.receivedAmounts, 2) : '暂无到账记录') + '</strong>' +
-      (s.includesAutoReceipts ? '<small>含自动登记的税前估算</small>' : '') + '</button></div>' +
+      (s.includesAutoReceipts ? '<small>含公告税前估算，实际到账待核对</small>' : '') + '</button></div>' +
       /* 当日参考盈亏：现价相对【昨收】的浮动（人民币口径，跨币种已折算）。
          刻意放在 hd-row 下方独立一行、不塞进 HERO_METRICS —— 老用户的
          settings.heroMetrics 里没有这个 key，塞进去会导致它默认不显示。 */
@@ -16123,7 +16191,7 @@ XJ.views.calendar = (function () {
       '<div class="pend-foot">📅 ' + (pend.undatedCount
         ? '除权日尚未公告的方案，金额按当前持股数预估；'
         : '') +
-      '除权日确定后的第二天，会自动排进日历，到账当天系统自动登记</div>' +
+      '除权日确定后的第二天，会自动排进日历，公告派息日后生成待核对估算，实际入账以券商流水为准</div>' +
       '</div>' +
       '</div>';
   }
@@ -16140,6 +16208,7 @@ XJ.views.calendar = (function () {
     var sub = e.needsReview ? '分红资格待核对，可按券商记录补录'
       : '每股 ' + U.money(e.perShare, 4) + ' ' + XJ.market.currency(e.symbol) + ' · ' +
         (e.estimatedQty ? '预计持股 ' : '登记数量 ') + U.qtyText(e.qty) + ' 股';
+    if (e.soldWithEntitlement) sub += ' · 已清仓，本次仍有分红资格';
     return '<button class="list-row calendar-event" data-date="' + U.esc(e.date) + '" data-type="' + e.type + '" data-act="openSymbol" data-symbol="' + U.esc(e.symbol) + '">' +
       UI.avatar(e.name, e.symbol, 38, C.logoFor(e.symbol)) +
       '<div class="row-main">' +
@@ -16205,7 +16274,7 @@ XJ.views.calendar = (function () {
       html += pendingCard(st, pend);
     } else if (mv.receivedTotal > 0 || mv.receivedAmounts.missing) {
       html += '<div class="cal-banner" data-anim="A" style="background:var(--payout-banner-grad);border-color:var(--payout-banner-line);color:var(--payout-banner-fg)">' +
-        '本月已登记分红 <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
+        '本月分红登记（可能含未核对估算） <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
     } else {
       html += '<div class="cal-banner" data-anim="A" style="background:var(--card-2);border-color:var(--line);color:var(--text-2)">' +
         '当前没有等待除权的分红方案。</div>';
@@ -16823,14 +16892,14 @@ XJ.views.divsummary = (function () {
 
   /* ---------------- 主卡 ---------------- */
   function hero(sum, fun) {
-    var n = sum.amounts.missing ? null : XJ.calc.funEquivalent(sum.total, fun.monthly);
+    var n = sum.confirmedAmounts.missing || !sum.confirmedAmounts.total ? null : XJ.calc.funEquivalent(sum.confirmedAmounts.total, fun.monthly);
     return '<div class="card ds-hero">' +
       '<div class="ds-cap">登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
       '<div class="ds-kv"><span>确认实收</span><span>' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
-      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>自动估算 · 税前</span><span>' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
-      '<div class="ds-kv"><span>到账笔数</span><span>' + sum.count + ' 笔</span></div>' +
+      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>待核对 · 公告税前估算</span><span>' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
+      '<div class="ds-kv"><span>登记笔数</span><span>' + sum.count + ' 笔</span></div>' +
       '<div class="ds-kv"><span>涉及标的</span><span>' + sum.bySymbolList.length + ' 只</span></div>' +
       (sum.pendingCount > 0
         ? '<div class="ds-kv ds-pend" data-anim="A"><span>另有预计到账</span><span>' +
@@ -16840,7 +16909,7 @@ XJ.views.divsummary = (function () {
         ? '<div class="ds-fun" data-anim="A">这些分红相当于 ' + U.thousands(n) + ' 个月' +
           U.esc(fun.name) + ' 🎵</div>'
         : '') +
-      '<div class="ds-quote">这些都是你的持仓为你赚来的被动收入 🫰</div>' +
+      '<div class="ds-quote">公告估算不代表券商已入账，请按资金流水核对。</div>' +
       '</div>';
   }
 
@@ -16850,15 +16919,21 @@ XJ.views.divsummary = (function () {
     return '<div class="section-title">按标的</div>' +
       sum.bySymbolList.map(function (g) {
         var isOpen = open === g.symbol;
-        var rows = g.records.map(function (r) {
+        var rows = (isOpen ? g.records.slice().reverse() : []).map(function (r) {
           var qty = U.n0(r.qtyAtRecord);
           return '<div class="ds-rec">' +
-            '<span class="ds-rec-d">' + U.esc(String(r.exDividendDate || '').slice(5)) + '</span>' +
-            '<span class="ds-rec-m">每股 ' + U.money(r.perShareAmount, 3) +
-            ' × ' + U.qtyText(qty) + ' 股</span>' +
+            '<span class="ds-rec-d">' + U.esc(r.exDividendDate || '日期未登记') + '</span>' +
+            '<span class="ds-rec-m">' + U.esc(st.accountName(r.accountId)) + ' · ' +
+            (U.num(r.perShareAmount) !== null && U.num(r.qtyAtRecord) !== null
+              ? '每股 ' + U.money(r.perShareAmount, 3) + ' × ' + U.qtyText(qty) + ' 股'
+              : '按登记金额汇总') + '</span>' +
             '<span class="ds-rec-a" data-anim="B">' + XJ.usdiv.moneyText(st.state, r.symbol, r.amount, undefined, r.exDividendDate) + '</span>' +
             '</div>';
-        }).join('');
+        });
+        var detail = rows.slice(0, 5).join('');
+        if (rows.length > 5) detail += '<details class="ds-more"><summary><span class="ds-more-show">展开其余 ' +
+          (rows.length - 5) + ' 笔</span><span class="ds-more-hide">收起较早记录</span></summary>' +
+          rows.slice(5).join('') + '</details>';
         return '<div class="ds-sym' + (isOpen ? ' open' : '') + '">' +
           '<button class="ds-row" data-act="toggleDivsumSym" data-sym="' + U.esc(g.symbol) + '"' +
           ' aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
@@ -16868,7 +16943,7 @@ XJ.views.divsummary = (function () {
           '<span class="ds-amt" data-anim="A">' + XJ.calc.dividendAmountText(XJ.calc.dividendAmounts(st.state, g.records, true)) + '</span>' +
           '<span class="chev">' + UI.icon('chevron', 15, 2) + '</span>' +
           '</button>' +
-          (isOpen ? '<div class="ds-detail">' + rows + '</div>' : '') +
+          (isOpen ? '<div class="ds-detail">' + detail + '</div>' : '') +
           '</div>';
       }).join('');
   }
@@ -16878,8 +16953,7 @@ XJ.views.divsummary = (function () {
   function yearBars(sum) {
     if (sum.years.length < 2) return '';
     var max = Math.max.apply(null, sum.years.map(function (y) { return sum.byYear[y]; }).concat([1]));
-    return '<div class="section-title">按年</div><div class="card">' +
-      sum.years.map(function (y) {
+    var rows = sum.years.map(function (y) {
         var amt = sum.byYear[y];
         var w = Math.max(2, amt / max * 100);
         return '<div class="ds-year">' +
@@ -16887,7 +16961,11 @@ XJ.views.divsummary = (function () {
           '<span class="c-div ds-year-amt" data-anim="B">' + U.moneySign(amt) + '</span></div>' +
           '<div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
           '</div>';
-      }).join('') + '</div>';
+      });
+    var history = rows.length > 5 ? '<details class="ds-more ds-years-more"><summary>' +
+      '<span class="ds-more-show">展开更早 ' + (rows.length - 5) + ' 年</span>' +
+      '<span class="ds-more-hide">收起较早年份</span></summary>' + rows.slice(5).join('') + '</details>' : '';
+    return '<div class="section-title">按年</div><div class="card">' + rows.slice(0, 5).join('') + history + '</div>';
   }
 
   /* ---------------- 主渲染 ---------------- */
@@ -16899,7 +16977,7 @@ XJ.views.divsummary = (function () {
 
     if (!st.hasAnyData() && !st.state.received.length) {
       html += UI.emptyState('📒', '还没有数据',
-        '先添加持仓。分红到账后系统会自动登记，这里就会汇总出来。',
+        '先添加持仓。公告派息日后系统会生成待核对估算，这里就会汇总出来。',
         '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>');
       return html;
     }
@@ -16932,11 +17010,11 @@ XJ.views.divsummary = (function () {
     } else {
       html += '<div class="card"><div class="tiny" style="line-height:1.8">' +
         '这个区间还没有分红到账，另有 <b class="c-div">' + XJ.calc.dividendAmountText(sum.pendingAmounts) +
-        '</b> 预计到账（' + sum.pendingCount + ' 笔）。到账后会自动登记在这里。</div></div>';
+        '</b> 预计到账（' + sum.pendingCount + ' 笔）。公告派息日后会生成待核对估算。</div></div>';
     }
 
     html += '<div class="tiny ds-note">' +
-      '自动登记使用公告税前金额。已核对的记录可填入券商实际到账额。未来派息单独汇总。' +
+      '自动记录是公告税前估算，软件无法查询你的券商实际入账。已核对的记录可填入券商实际到账额。未来派息单独汇总。' +
       'A 股派息日按除权除息日推算，实际到账可能晚 1-2 天。' +
       '</div>';
     return html;
@@ -19622,7 +19700,7 @@ XJ.views.symbol = (function () {
         (h.costMethod === 'weighted' ? U.signMoney(h.realizedCny) : '摊薄口径下不适用') + '</span></div>' +
         '<div class="kv"><span class="k">持股天数' + C.qmark('自首笔买入日起算') + '</span>' +
         '<span class="v">' + h.holdDays + ' 天' + (h.holdSince ? '（' + U.esc(h.holdSince) + ' 起）' : '') + '</span></div>' +
-        '<div class="kv"><span class="k">累计已获分红</span><span class="v c-div" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
+        '<div class="kv"><span class="k">累计登记分红</span><span class="v c-div" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
         (h.costMethod === 'dividendDiluted'
           ? (h.receivedTotalCny > 0
             ? '<div class="note-line" style="margin-top:8px">' + UI.icon('check', 13) +
@@ -19712,7 +19790,7 @@ XJ.views.symbol = (function () {
         U.clamp(h.recoveryPct, 0, 100).toFixed(1) + '%"></i></div>' +
         '<div class="recover-grid">' +
         '<div class="rc"><div class="k">净投入</div><div class="v" data-anim="A">' + U.moneySign(h.netInvestedCny, 0) + '</div></div>' +
-        '<div class="rc accent"><div class="k">已收回分红</div><div class="v" data-anim="A">' + U.moneySign(h.receivedTotalCny, 0) + '</div></div>' +
+        '<div class="rc accent"><div class="k">登记分红</div><div class="v" data-anim="A">' + U.moneySign(h.receivedTotalCny, 0) + '</div></div>' +
         '<div class="rc"><div class="k">剩余待回收</div><div class="v" data-anim="A">' + U.moneySign(h.remainingCny, 0) + '</div></div>' +
         '</div>' +
         '<div class="kv" style="margin-top:6px"><span class="k">预计回本</span><span class="v" data-anim="A">' +
@@ -19767,7 +19845,7 @@ XJ.views.symbol = (function () {
       (XJ.usdiv.isUs(symbol) ? '<div class="tiny" style="padding:0 16px 8px">' + U.esc(XJ.usdiv.rateNote(st.state, symbol)) + '</div>' : '') +
       '</div>';
     if (!recs.length) {
-      html += '<div style="padding:0 16px 16px" class="tiny">还没有到账记录。已实施且派息日已过的方案会自动登记；历史数据可手动补录。</div>';
+      html += '<div style="padding:0 16px 16px" class="tiny">还没有分红记录。公告派息日后生成待核对估算，并不代表券商已入账；实收记录可手动补录。</div>';
     } else {
       html += '<div class="table-wrap"><table class="tbl"><thead><tr>' +
         '<th>到账日</th><th>每股(税前)</th><th>数量</th><th>金额</th></tr></thead><tbody>';
@@ -19777,7 +19855,7 @@ XJ.views.symbol = (function () {
         var dates = plan ? [['登记', plan.equityRecordDate], ['除息', plan.exDividendDate], ['公告派息', plan.payoutDate]]
           .filter(function (d) { return d[1]; }).map(function (d) { return U.esc(d[0] + ' ' + d[1]); }).join('<br>') : '';
         html += '<tr><td>' + U.esc(r.exDividendDate) + '<div class="tiny">' +
-          (needsReview ? '待核对' : (r.source === 'AUTO' ? '自动估算 · 税前' : '手动登记')) +
+          (needsReview ? '待核对' : (r.source === 'AUTO' ? '待核对 · 公告税前估算' : '手动登记')) +
           (dates ? '<br>' + dates : '') + '</div></td>' +
           '<td>' + (r.perShareAmount > 0 ? U.money(r.perShareAmount, 4) : '<span class="muted">—</span>') + '</td>' +
           '<td>' + (r.qtyAtRecord > 0 ? U.qtyText(r.qtyAtRecord) : '<span class="muted">—</span>') + '</td>' +
@@ -23536,7 +23614,6 @@ XJ.views.symbol = (function () {
         if (!ok) return;
         S.commit(function (s) {
           s.transactions = s.transactions.filter(function (t) { return t.txId !== id; });
-          s.received = s.received.filter(function (r) { return r.source !== 'AUTO'; });
           C.applyAutoReceived(s);
         });
         UI.closeSheet();
@@ -24576,7 +24653,9 @@ XJ.views.symbol = (function () {
          （早期版本的自动登记幂等键拦不住「手工/OCR 补录的同一天同一笔」，会记两次） */
       var dupFixed = 0;
       try { dupFixed = XJ.calc.dedupeDividends(state); } catch (e) { console.warn('[dedupe]', e); }
+      var staleDividends = C.reconcileAutoReceived(state);
       S.init(state);
+      if (staleDividends) XJ.storage.save(state);
       if (dupFixed) {
         XJ.storage.save(state);
         UI.toast('已合并 ' + dupFixed + ' 条重复的分红到账记录');
