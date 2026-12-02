@@ -2112,3 +2112,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .nw-method summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .nw-method ul { margin: 0 0 8px; padding-left: 18px; }
 .nw-method li + li { margin-top: 8px; }
+
+/* 分红明细保留完整日期与账户，长历史按需展开。 */
+.ds-rec { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; }
+.ds-rec-d { grid-column:1; grid-row:1; }
+.ds-rec-a { grid-column:2; grid-row:1; }
+.ds-rec-m { grid-column:1 / -1; grid-row:2; white-space:normal; overflow-wrap:anywhere; }
+.ds-more summary { cursor:pointer; color:var(--blue); font-size:12px; padding:12px 0; min-height:44px; box-sizing:border-box; }
+.ds-more summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.ds-more-hide, .ds-more[open] .ds-more-show { display:none; }
+.ds-more[open] .ds-more-hide { display:inline; }
