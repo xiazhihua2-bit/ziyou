@@ -263,12 +263,32 @@ const PROBE = `(async () => {
   out.dividends = {
     daily: !!daily && daily.textContent === expected && daily.getClientRects().length > 0,
     received: !!receiptAmount && receiptAmount.textContent === '¥234.56' && receiptAmount.getClientRects().length > 0,
-    estimated: !!receipts && receipts.textContent.includes('含自动登记的税前估算'),
+    estimated: !!receipts && receipts.textContent.includes('含公告税前估算，实际到账待核对'),
     oldLabelGone: !document.querySelector('.hero-dark').textContent.includes('今年确认实收'),
   };
   if (receipts) receipts.click();
   out.dividends.detail = XJ.store.ui.subPage === 'divsummary' && XJ.store.ui.divsumRange === 'all' &&
     XJ.store.acc() === 'acc_1' && document.querySelector('.ds-total').textContent === '¥234.56';
+  XJ.store.state.received = Array.from({length:8}, function(_,i) {return {
+    recId:'many-'+i,accountId:'acc_1',symbol:'sh600036',source:'MANUAL',amount:10,
+    exDividendDate: (2018+i)+'-01-02'
+  };});
+  XJ.store.setUI({divsumRange:'all',divsumOpen:'sh600036'});
+  await sleep(120);
+  var detailRows = Array.from(document.querySelectorAll('.ds-rec'));
+  if (detailRows.filter(function(r){return r.checkVisibility();}).length !== 5) throw new Error('分红明细未只显示最近5笔: '+detailRows.length+'/'+detailRows.filter(function(r){return r.checkVisibility();}).length);
+  if (detailRows[0].querySelector('.ds-rec-d').textContent !== '2025-01-02') throw new Error('分红日期缺少年份或顺序错误');
+  if (!detailRows[0].textContent.includes('主账户') || !detailRows[0].textContent.includes('按登记金额汇总')) throw new Error('分红账户/手动金额口径缺失');
+  var more = document.querySelector('.ds-more');
+  if (!more || more.open || !more.textContent.includes('展开其余 3 笔')) throw new Error('分红展开入口异常');
+  more.querySelector('summary').click();
+  if (!more.open || detailRows.filter(function(r){return r.checkVisibility();}).length !== 8) throw new Error('分红记录未完整展开');
+  more.querySelector('summary').click();
+  if (more.open || document.querySelector('.ds-total').textContent !== '¥80.00') throw new Error('折叠改变了分红合计');
+  var yearsMore = document.querySelector('.ds-years-more');
+  if (!yearsMore || Array.from(document.querySelectorAll('.ds-year')).filter(function(r){return r.checkVisibility();}).length !== 5) throw new Error('年度记录未折叠');
+  yearsMore.querySelector('summary').click();
+  if (Array.from(document.querySelectorAll('.ds-year')).filter(function(r){return r.checkVisibility();}).length !== 8) throw new Error('历史年份未完整展开');
   XJ.store.state.received = before;
   XJ.store.state.settings.heroCollapsed = collapsed;
   XJ.store.setUI({ subPage: null, accountId: calc.ALL });
