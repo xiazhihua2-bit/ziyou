@@ -115,6 +115,7 @@ XJ.store = (function () {
     commit: function (mutator, opts) {
       this.revision++;
       if (mutator) mutator(this.state);
+      XJ.calc.reconcileAutoReceived(this.state);
       if (!opts || opts.save !== false) XJ.storage.saveSoon(this.state);
       this.notify();
     },
@@ -123,6 +124,7 @@ XJ.store = (function () {
     commitNow: function (mutator) {
       this.revision++;
       if (mutator) mutator(this.state);
+      XJ.calc.reconcileAutoReceived(this.state);
       XJ.storage.save(this.state);
       this.notify();
     },
