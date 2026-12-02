@@ -3728,7 +3728,6 @@
         if (!ok) return;
         S.commit(function (s) {
           s.transactions = s.transactions.filter(function (t) { return t.txId !== id; });
-          s.received = s.received.filter(function (r) { return r.source !== 'AUTO'; });
           C.applyAutoReceived(s);
         });
         UI.closeSheet();
@@ -4768,7 +4767,9 @@
          （早期版本的自动登记幂等键拦不住「手工/OCR 补录的同一天同一笔」，会记两次） */
       var dupFixed = 0;
       try { dupFixed = XJ.calc.dedupeDividends(state); } catch (e) { console.warn('[dedupe]', e); }
+      var staleDividends = C.reconcileAutoReceived(state);
       S.init(state);
+      if (staleDividends) XJ.storage.save(state);
       if (dupFixed) {
         XJ.storage.save(state);
         UI.toast('已合并 ' + dupFixed + ' 条重复的分红到账记录');
