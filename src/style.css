@@ -609,11 +609,24 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:10px; font-weight:500; color:var(--text-2); padding:3px 7px;
   border-radius:20px; background:var(--dividend-soft); }
 .earning-badge .qmark{ margin-left:0; }
-.earning-amount{ display:flex; align-items:baseline; gap:5px; margin:12px 0 10px;
-  font-size:clamp(32px,10vw,48px); font-weight:700; letter-spacing:-1.5px;
+.earning-columns{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); margin:18px 0 14px; }
+.earning-column{ min-width:0; padding-right:12px; }
+.earning-column + .earning-column{ border-left:1px solid var(--warm-lit-line); padding:0 0 0 12px; }
+.earning-label{ font-size:12px; color:var(--text-2); font-weight:500; }
+.earning-caption{ font-size:10px; color:var(--text-2); line-height:1.5; margin-top:7px; }
+.earning-amount{ display:flex; align-items:baseline; gap:3px; margin:10px 0 0;
+  font-size:clamp(22px,6.1vw,34px); font-weight:700; letter-spacing:-.8px;
   line-height:1.15; color:var(--dividend); font-variant-numeric:tabular-nums; }
 .earning-currency{ font-size:.54em; font-weight:500; letter-spacing:0; }
-#earning-number{ display:inline-block; overflow-wrap:anywhere; min-width:0; }
+.earning-number{ display:inline-block; overflow-wrap:anywhere; min-width:0; }
+.earning-number.is-long{ font-size:.67em; }
+.earning-number.is-very-long{ font-size:.5em; }
+@supports(font-size:1cqw){
+  .earning-column{ container-type:inline-size; }
+  .earning-number, .earning-number.is-long, .earning-number.is-very-long{
+    font-size:min(1em,calc((100cqw - 14px) / var(--earning-units,8))); }
+}
+.earning-number.na-A{ filter:blur(.7px); opacity:.88; }
 .earning-fraction{ font-size:.64em; letter-spacing:-.5px; font-weight:600; }
 .earning-rate{ display:flex; align-items:center; gap:7px; color:var(--text);
   font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
@@ -622,6 +635,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .earning-rate.is-idle i{ background:var(--text-3); box-shadow:none; }
 .earning-note{ margin:12px 0 0; font-size:12px; color:var(--text-2); line-height:1.6; }
 @media(max-width:360px){ .earnings-card{ padding:16px; } .earning-head{ font-size:14px; } }
+@media(max-width:360px){ .earning-column{ padding-right:8px; } .earning-column + .earning-column{ padding-left:8px; } }
 .overview-hero::after{ pointer-events:none; }
 .overview-hero .hd-row{ margin-top:1px; }
 .overview-hero .hd-row > div{ min-width:0; }
@@ -1895,7 +1909,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
  * 模型：基础态常驻 transition（负责「模糊→清晰」的回稳，时长由 JS 按档 inline 覆盖）；
  *       .na-X 只承载模糊态属性值（无 transition → 加上即瞬间模糊，符合「先糊后清」）。
  * JS 端职责：值比对过滤、节流（400ms/微 150ms）、count-up 插值、will-change 只在播放期。 */
-[data-anim], #earning-number{
+[data-anim], .earning-number{
   transition-property: filter, opacity, transform;
   transition-timing-function: cubic-bezier(.25,.8,.3,1);
   transition-duration: .24s;
@@ -1961,7 +1975,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   .fire-big.blur{ filter:none; opacity:.6; transform:none; }
   .fs-range::-webkit-slider-thumb{ transition:none; }
   /* 全局数字动效降级：无模糊、无位移，一律直出 */
-  [data-anim], #earning-number{ transition:none; }
+  [data-anim], .earning-number{ transition:none; }
   .na-S, .na-A, .na-B, .na-M{ filter:none; opacity:1; transform:none; }
 }
 
