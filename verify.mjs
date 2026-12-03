@@ -4318,6 +4318,25 @@ section('【37】FIRE：三档分母 · fireNumber 双口径 · 时间反解 · 
   eq('42.38 报告期状态走 S.ui', viewSrc.indexOf('S.ui.holderPeriod') >= 0, true);
 }
 
+/* 分红时钟：固定北京时间，与设备时区、累计 tick 次数无关。 */
+{
+  const clockSandbox = vm.createContext({ XJ: { util: XJ.util, ui: {} }, document: { addEventListener() {} } });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/views/overview.js'), 'utf8'), clockSandbox);
+  const clock = clockSandbox.XJ.views.overview.dividendClock;
+  const annual = 365 * 86400;
+  const at = (date) => Date.parse(date);
+  eq('43.1 北京时间零点为零', clock(annual, at('2026-12-03T00:00:00+08:00')).amount, 0);
+  eq('43.2 每秒折算一元', clock(annual, at('2026-12-03T12:00:00+08:00')).rate, 1);
+  eq('43.3 正午累计半天', clock(annual, at('2026-12-03T12:00:00+08:00')).amount, 43200);
+  eq('43.4 午夜前一秒', clock(annual, at('2026-12-31T23:59:59+08:00')).amount, 86399);
+  eq('43.5 跨年直接归零', clock(annual, at('2027-01-01T00:00:00+08:00')).amount, 0);
+  eq('43.6 闰年仍按365天', clock(annual, at('2028-02-29T12:00:00+08:00')).amount, 43200);
+  eq('43.7 零分红不增长', clock(0, at('2026-12-03T12:00:00+08:00')).amount, 0);
+  eq('43.8 缺失预测不生成NaN', clock(undefined, at('2026-12-03T12:00:00+08:00')).amount, 0);
+  eq('43.9 新预测立即生效', clock(annual * 2, at('2026-12-03T12:00:00+08:00')).amount, 86400);
+  eq('43.10 亚秒时间不丢精度', clock(annual, at('2026-12-03T00:00:00.500+08:00')).amount, 0.5);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
