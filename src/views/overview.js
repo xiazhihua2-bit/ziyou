@@ -144,56 +144,85 @@ XJ.views.overview = (function () {
     return U.esc(parts[0]) + (parts.length > 1 ? '<span class="earning-fraction">.' + U.esc(parts[1]) + '</span>' : '');
   }
 
-  function writeClockNumber(el, text) { el.innerHTML = clockNumberHtml(text); }
+  function writeClockNumber(el, text) {
+    el.innerHTML = clockNumberHtml(text);
+    el.style.setProperty('--earning-units', text.split('.')[0].length * .62 + 1.9);
+    el.classList.toggle('is-long', text.split('.')[0].length > 7);
+    el.classList.toggle('is-very-long', text.split('.')[0].length > 10);
+  }
 
   function earningsCard(s) {
     var clock = dividendClock(s.totalPredicted);
+    var st = XJ.store;
+    var cumulative = XJ.calc.dividendAccrual(st.state, st.acc());
     var unavailable = s.missingFx;
     var note = unavailable ? '补齐汇率后，查看完整的今日分红估算' :
-      (!s.count ? '添加第一只持仓，让分红开始为你工作' :
+      (!s.count ? (cumulative.from ? '历史持有期间的估算已保留，空仓期间不再增长' : '添加第一只持仓，让分红开始为你工作') :
         clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
       '<div class="earning-head"><span>今天钱替你赚了</span><span class="earning-badge">分红估算' +
-      C.qmark('按当前账户预测年度分红 ÷ 365 ÷ 86400 折算每秒金额，从北京时间零点累计，午夜归零。全天计时，闰年仍按365天折算。这是预测分红的时间展示，不是实际到账或当日行情盈亏。持仓、分红或汇率变化后按最新数据重算。') + '</span></div>' +
+      C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
+      '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
-      '<span id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
+      '<span class="earning-number" id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
+      '<div class="earning-caption">北京时间零点起</div></div>' +
+      '<div class="earning-column"><div class="earning-label">累计钱替你赚了</div>' +
+      '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
+      '<span class="earning-number" id="earning-total-number">' + clockNumberHtml(cumulative.missingFx ? '—' : U.money(cumulative.amount, 4)) + '</span></div>' +
+      '<div class="earning-caption">' + (cumulative.missingFx ? '补齐历史标的汇率后可计算' :
+        (cumulative.from ? '自 ' + cumulative.from + ' 建仓起估算' : '添加持仓后开始累计')) + '</div></div></div>' +
       '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
       (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
       '<p class="earning-note">' + note + '</p></section>';
   }
 
-  var earningTimer = null, earningNode = null, earningAnnual = 0, earningDay = null;
+  var earningTimer = null, earningNode = null, earningTotalNode = null, earningAnnual = 0, earningDay = null, earningCumulative = null;
+  function settleEarnings() {
+    [earningNode, earningTotalNode].forEach(function (node) {
+      if (node && XJ.anim) XJ.anim.patch(node, node.textContent, 'A', writeClockNumber, true);
+    });
+  }
   function unbind() {
     clearTimeout(earningTimer);
     earningTimer = null;
-    if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+    settleEarnings();
     earningNode = null;
+    earningTotalNode = null;
   }
   function tickEarnings(immediate) {
     clearTimeout(earningTimer);
     earningTimer = null;
     if (!earningNode || !document.contains(earningNode) || document.hidden) return;
-    var clock = dividendClock(earningAnnual);
-    var text = U.money(clock.amount, 4);
+    var now = Date.now(), clock = dividendClock(earningAnnual, now);
+    var text = earningAnnual === null ? '—' : U.money(clock.amount, 4);
     if (XJ.anim) XJ.anim.patch(earningNode, text, 'A', writeClockNumber, immediate || clock.day !== earningDay);
     else writeClockNumber(earningNode, text);
+    if (clock.day !== earningDay || now < earningCumulative.at) {
+      var st = XJ.store;
+      earningCumulative = XJ.calc.dividendAccrual(st.state, st.acc(), now);
+    }
+    var totalText = earningCumulative.missingFx ? '—' : U.money(earningCumulative.amount + earningCumulative.rate * (now - earningCumulative.at) / 1000, 4);
+    if (XJ.anim) XJ.anim.patch(earningTotalNode, totalText, 'A', writeClockNumber, immediate);
+    else writeClockNumber(earningTotalNode, totalText);
     earningDay = clock.day;
     earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
   }
   function bind() {
     unbind();
     var card = document.querySelector('.earnings-card');
-    if (!card || card.getAttribute('data-annual') === '') return;
+    if (!card) return;
     earningNode = document.getElementById('earning-number');
-    earningAnnual = Number(card.getAttribute('data-annual'));
+    earningTotalNode = document.getElementById('earning-total-number');
+    earningAnnual = card.getAttribute('data-annual') === '' ? null : Number(card.getAttribute('data-annual'));
+    earningCumulative = XJ.calc.dividendAccrual(XJ.store.state, XJ.store.acc());
     tickEarnings(true);
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       clearTimeout(earningTimer);
       earningTimer = null;
-      if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+      settleEarnings();
     } else tickEarnings(true);
   });
 
