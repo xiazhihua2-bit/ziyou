@@ -618,6 +618,29 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:11.5px; color:var(--hero-dim);
 }
 .hd-badge b{ color:var(--hero-card-accent); font-weight:700; font-size:13px; }
+/* 今日分红时钟：金额始终在首屏，按位等宽，更新不改变卡片尺寸。 */
+.earnings-card{ padding:20px; position:relative; overflow:hidden;
+  background:linear-gradient(125deg,var(--card) 45%,var(--dividend-soft));
+  border:1px solid var(--warm-lit-line); box-shadow:var(--shadow); }
+.earning-head{ display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:15px; font-weight:600; color:var(--text-2); }
+.earning-badge{ display:inline-flex; align-items:center; gap:3px; flex-shrink:0;
+  font-size:10px; font-weight:500; color:var(--text-2); padding:3px 7px;
+  border-radius:20px; background:var(--dividend-soft); }
+.earning-badge .qmark{ margin-left:0; }
+.earning-amount{ display:flex; align-items:baseline; gap:5px; margin:12px 0 10px;
+  font-size:clamp(32px,10vw,48px); font-weight:700; letter-spacing:-1.5px;
+  line-height:1.15; color:var(--dividend); font-variant-numeric:tabular-nums; }
+.earning-currency{ font-size:.54em; font-weight:500; letter-spacing:0; }
+#earning-number{ display:inline-block; overflow-wrap:anywhere; min-width:0; }
+.earning-fraction{ font-size:.64em; letter-spacing:-.5px; font-weight:600; }
+.earning-rate{ display:flex; align-items:center; gap:7px; color:var(--text);
+  font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
+.earning-rate i{ width:7px; height:7px; border-radius:50%; background:var(--payout);
+  box-shadow:0 0 0 3px var(--down-soft); }
+.earning-rate.is-idle i{ background:var(--text-3); box-shadow:none; }
+.earning-note{ margin:12px 0 0; font-size:12px; color:var(--text-2); line-height:1.6; }
+@media(max-width:360px){ .earnings-card{ padding:16px; } .earning-head{ font-size:14px; } }
 .overview-hero::after{ pointer-events:none; }
 .overview-hero .hd-row{ margin-top:1px; }
 .overview-hero .hd-row > div{ min-width:0; }
@@ -1891,7 +1914,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
  * 模型：基础态常驻 transition（负责「模糊→清晰」的回稳，时长由 JS 按档 inline 覆盖）；
  *       .na-X 只承载模糊态属性值（无 transition → 加上即瞬间模糊，符合「先糊后清」）。
  * JS 端职责：值比对过滤、节流（400ms/微 150ms）、count-up 插值、will-change 只在播放期。 */
-[data-anim]{
+[data-anim], #earning-number{
   transition-property: filter, opacity, transform;
   transition-timing-function: cubic-bezier(.25,.8,.3,1);
   transition-duration: .24s;
@@ -1957,7 +1980,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   .fire-big.blur{ filter:none; opacity:.6; transform:none; }
   .fs-range::-webkit-slider-thumb{ transition:none; }
   /* 全局数字动效降级：无模糊、无位移，一律直出 */
-  [data-anim]{ transition:none; }
+  [data-anim], #earning-number{ transition:none; }
   .na-S, .na-A, .na-B, .na-M{ filter:none; opacity:1; transform:none; }
 }
 
@@ -13379,7 +13402,7 @@ XJ.anim = (function () {
     });
   }
 
-  function play(el, tier, oldTxt, newTxt, key) {
+  function play(el, tier, oldTxt, newTxt, key, write) {
     if (tier === 'S' || tier === 'A') { if (LOWEND) tier = 'B'; }  // 低端机：重模糊档降为轻档
     var isM = tier === 'M';
     var now = U.nowMs ? U.nowMs() : Date.now();
@@ -13393,26 +13416,34 @@ XJ.anim = (function () {
 
     if (pair) {
       var dur = Math.min(560, Math.max(320, 320 + Math.abs(pair.b - pair.a) / (Math.abs(pair.b) + 1) * 240));
-      countUp(el, tier, pair, dur, key);
+      countUp(el, tier, pair, dur, key, write);
     } else {
       el.classList.add('na-' + tier);
       void el.offsetWidth;                                       // 强制 reflow：让「瞬间模糊」生效
-      el.textContent = newTxt;
+      if (write) write(el, newTxt); else el.textContent = newTxt;
       settle(el, tier, key, 2);                                  // 双 rAF：确保模糊帧已绘制再回清晰
     }
   }
 
-  /** 单元素便捷入口（滑杆高频路径 firePatchDom 用）：值变才播，等价 snapshot+diff 的单元素版 */
-  function patch(el, newTxt, tier) {
+  /** 单元素入口：可选 write 保留整数/小数排版；immediate 校准并停止旧动画。原有调用不变。 */
+  function patch(el, newTxt, tier, write, immediate) {
     if (!el) return;
-    if (REDUCED) { if (el.textContent !== newTxt) el.textContent = newTxt; return; }
+    var key = 'patch|' + (el.id || el.getAttribute('data-anim-key') || 'anon');
+    if (REDUCED || immediate) {
+      stop(key);
+      delete lastPlay[key]; // 恢复/校时后，不沿用旧时钟的节流时间戳
+      el.classList.remove('na-S', 'na-A', 'na-B', 'na-M');
+      el.style.willChange = '';
+      el.style.transitionDuration = '';
+      if (write) write(el, newTxt); else el.textContent = newTxt;
+      return;
+    }
     var oldTxt = el.textContent;
     if (oldTxt === newTxt) return;
-    var key = 'patch|' + (el.id || el.getAttribute('data-anim-key') || 'anon');
-    play(el, tier || 'M', oldTxt, newTxt, key);
+    play(el, tier || 'M', oldTxt, newTxt, key, write);
   }
 
-  function countUp(el, tier, pair, dur, key) {
+  function countUp(el, tier, pair, dur, key, write) {
     el.classList.add('na-' + tier);
     void el.offsetWidth;
     var t0 = null;
@@ -13421,9 +13452,10 @@ XJ.anim = (function () {
       if (t0 === null) t0 = ts;
       var p = Math.min(1, (ts - t0) / dur);
       var e = 1 - Math.pow(1 - p, 3);                            // easeOutCubic：苹果的减速手感
-      el.textContent = pair.pre + fmtNum(pair.a + (pair.b - pair.a) * e, pair.dec) + pair.post;
+      var text = pair.pre + fmtNum(pair.a + (pair.b - pair.a) * e, pair.dec) + pair.post;
+      if (write) write(el, text); else el.textContent = text;
       if (p < 1) { rafId[key] = requestAnimationFrame(step); return; }
-      el.textContent = pair.raw;                                 // 末帧回到新值原样（保证格式逐位一致）
+      if (write) write(el, pair.raw); else el.textContent = pair.raw; // 末帧回到目标值
       settle(el, tier, key, 1);
     };
     rafId[key] = requestAnimationFrame(step);
@@ -14859,6 +14891,73 @@ XJ.views.common = (function () {
 XJ.views.overview = (function () {
   var U = XJ.util, UI = XJ.ui, C = XJ.views.common;
 
+  /* 分红时钟只是年度预测的时间折算，不产生到账记录。固定北京时间、365 天口径。 */
+  function dividendClock(annual, now) {
+    var ms = now === undefined ? Date.now() : now;
+    var shifted = ms + 8 * 3600000;
+    var elapsed = ((shifted % 86400000) + 86400000) % 86400000;
+    var rate = Math.max(0, U.num(annual) || 0) / 365 / 86400;
+    return { rate: rate, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+  }
+
+  function clockNumberHtml(text) {
+    var parts = text.split('.');
+    return U.esc(parts[0]) + (parts.length > 1 ? '<span class="earning-fraction">.' + U.esc(parts[1]) + '</span>' : '');
+  }
+
+  function writeClockNumber(el, text) { el.innerHTML = clockNumberHtml(text); }
+
+  function earningsCard(s) {
+    var clock = dividendClock(s.totalPredicted);
+    var unavailable = s.missingFx;
+    var note = unavailable ? '补齐汇率后，查看完整的今日分红估算' :
+      (!s.count ? '添加第一只持仓，让分红开始为你工作' :
+        clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
+    return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
+      (unavailable ? '' : s.totalPredicted) + '">' +
+      '<div class="earning-head"><span>今天钱替你赚了</span><span class="earning-badge">分红估算' +
+      C.qmark('按当前账户预测年度分红 ÷ 365 ÷ 86400 折算每秒金额，从北京时间零点累计，午夜归零。全天计时，闰年仍按365天折算。这是预测分红的时间展示，不是实际到账或当日行情盈亏。持仓、分红或汇率变化后按最新数据重算。') + '</span></div>' +
+      '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
+      '<span id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
+      '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
+      (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
+      '<p class="earning-note">' + note + '</p></section>';
+  }
+
+  var earningTimer = null, earningNode = null, earningAnnual = 0, earningDay = null;
+  function unbind() {
+    clearTimeout(earningTimer);
+    earningTimer = null;
+    if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+    earningNode = null;
+  }
+  function tickEarnings(immediate) {
+    clearTimeout(earningTimer);
+    earningTimer = null;
+    if (!earningNode || !document.contains(earningNode) || document.hidden) return;
+    var clock = dividendClock(earningAnnual);
+    var text = U.money(clock.amount, 4);
+    if (XJ.anim) XJ.anim.patch(earningNode, text, 'A', writeClockNumber, immediate || clock.day !== earningDay);
+    else writeClockNumber(earningNode, text);
+    earningDay = clock.day;
+    earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
+  }
+  function bind() {
+    unbind();
+    var card = document.querySelector('.earnings-card');
+    if (!card || card.getAttribute('data-annual') === '') return;
+    earningNode = document.getElementById('earning-number');
+    earningAnnual = Number(card.getAttribute('data-annual'));
+    tickEarnings(true);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      clearTimeout(earningTimer);
+      earningTimer = null;
+      if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+    } else tickEarnings(true);
+  });
+
   function sortHoldings(rows, mode) {
     var list = rows.slice();
     /* 排序一律用人民币口径：混币排序会让港股/美股的名次失真（港币数值天然更大） */
@@ -15294,6 +15393,7 @@ XJ.views.overview = (function () {
     var html = '';
     html += C.statusBanner();
     html += C.accountSwitcher();
+    html += earningsCard(s);
 
     if (!st.hasAnyData() && !s.receivedCount) {
       html += heroCard(st, s);
@@ -15354,6 +15454,9 @@ XJ.views.overview = (function () {
 
   return {
     render: render,
+    bind: bind,
+    unbind: unbind,
+    dividendClock: dividendClock,
     updateSearch: updateSearch,
     sortHoldings: sortHoldings,
     holdingCard: holdingCard,
@@ -20070,6 +20173,7 @@ XJ.views.symbol = (function () {
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
+    XJ.views.overview.unbind(); // 全量重建或离页时释放分红时钟
     body.innerHTML = viewHtml();
     tabs.innerHTML = tabsHtml();
     if (searching) {
