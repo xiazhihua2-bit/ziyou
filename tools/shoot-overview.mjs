@@ -67,12 +67,21 @@ const PROBE = `(async () => {
     var amount = function () { return Number(number.textContent.replace(/,/g, '')); };
     var expected = function (seconds) { return Number((annual / 365 / 86400 * seconds).toFixed(4)); };
     var initial = amount();
+    var totalNumber = document.getElementById('earning-total-number');
+    var totalAmount = function () { return Number(totalNumber.textContent.replace(/,/g, '')); };
+    var initialTotal = totalAmount();
+    var totalExpected = function () { return Number((annual / 365 / 86400000 * (clockNow - Date.parse('2024-01-10T00:00:00+08:00'))).toFixed(4)); };
+    var initialTotalExpected = totalExpected();
     var input = document.getElementById('holding-search');
     input.focus(); input.value = '招商'; input.setSelectionRange(1, 2);
     clockNow += 1000;
     await sleep(1750);
     out.earnings = {
       startsAtNow: initial === expected(43200),
+      cumulativeStart: initialTotal === initialTotalExpected,
+      cumulativeTicks: totalAmount() === totalExpected() && totalAmount() > initialTotal,
+      cumulativeFraction: !!totalNumber.querySelector('.earning-fraction'),
+      sideBySide: totalNumber.getBoundingClientRect().left > number.getBoundingClientRect().right,
       ticks: amount() === expected(43201) && amount() > initial,
       localOnly: number === document.getElementById('earning-number') && input === document.activeElement && input.selectionStart === 1,
       topCard: !!(card.compareDocumentPosition(document.querySelector('.overview-hero')) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -82,18 +91,23 @@ const PROBE = `(async () => {
     document.dispatchEvent(new Event('visibilitychange'));
     clockNow += 10000;
     var frozen = amount();
+    var frozenTotal = totalAmount();
     await sleep(1100);
     out.earnings.backgroundPaused = amount() === frozen;
+    out.earnings.totalBackgroundPaused = totalAmount() === frozenTotal;
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
     document.dispatchEvent(new Event('visibilitychange'));
     out.earnings.foreground = amount() === expected(43211);
+    out.earnings.totalForeground = totalAmount() === totalExpected();
     clockNow = Date.parse('2026-12-04T00:00:00+08:00');
-    await sleep(1100);
+    await sleep(1750);
     out.earnings.midnight = amount() === 0 && !!number.querySelector('.earning-fraction');
+    out.earnings.totalMidnight = totalAmount() === totalExpected() && totalAmount() > initialTotal;
     XJ.store.state.accounts.push({accountId:'clock-empty',name:'空账户',type:'BROKER',sortOrder:2});
     input.blur();
     XJ.store.setUI({accountId:'clock-empty'});
     out.earnings.account = document.getElementById('earning-number').textContent === '0.0000';
+    out.earnings.totalAccount = document.getElementById('earning-total-number').textContent === '0.0000';
     clockNow += 5000;
     await sleep(1100);
     out.earnings.zero = document.getElementById('earning-number').textContent === '0.0000';
@@ -817,12 +831,18 @@ try {
     await browser.send('Emulation.setDeviceMetricsOverride', {width,height:900,deviceScaleFactor:2,mobile:true}, sessionId);
     await browser.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:process.argv.includes('--reduced')?'reduce':'no-preference'}]}, sessionId);
     await sleep(650);
-    const layout = await browser.send('Runtime.evaluate', {expression:'(()=>{var c=document.querySelector(".earnings-card").getBoundingClientRect(), n=document.getElementById("earning-number").getBoundingClientRect();return c.top>=0 && c.bottom<innerHeight && n.right<=c.right && document.documentElement.scrollWidth<=innerWidth;})()',returnByValue:true}, sessionId);
+    const layout = await browser.send('Runtime.evaluate', {expression:'(()=>{var c=document.querySelector(".earnings-card").getBoundingClientRect();return c.top>=0 && c.bottom<innerHeight && [...document.querySelectorAll(".earning-number")].every(n=>n.getBoundingClientRect().right<=n.closest(".earning-column").getBoundingClientRect().right) && document.documentElement.scrollWidth<=innerWidth;})()',returnByValue:true}, sessionId);
     if (!layout.result.value) throw new Error('分红卡片布局溢出 '+width+' '+theme);
     const shot = await browser.send('Page.captureScreenshot', {}, sessionId);
     fs.writeFileSync(path.join(PROJ,'shots','overview','earnings-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
   }
   ok('动态分红卡片 390/320px、深浅主题首屏布局通过');
+  await browser.send('Runtime.evaluate', {expression:'XJ.store.state.transactions[0].quantity=2000000; XJ.store.setUI({tab:"overview"});'}, sessionId);
+  const largeLayout = await browser.send('Runtime.evaluate', {expression:'[...document.querySelectorAll(".earning-number")].every(n=>n.getBoundingClientRect().height<parseFloat(getComputedStyle(n).fontSize)*1.5 && n.getBoundingClientRect().right<=n.closest(".earning-column").getBoundingClientRect().right)',returnByValue:true}, sessionId);
+  if (!largeLayout.result.value) throw new Error('千万级累计金额在320px屏幕换行或溢出');
+  const largeShot = await browser.send('Page.captureScreenshot', {}, sessionId);
+  fs.writeFileSync(path.join(PROJ,'shots','overview','earnings-large-320.png'),Buffer.from(largeShot.data,'base64'));
+  ok('千万级累计金额在320px窄屏保持单行');
   browser.close();
 } catch (e) {
   bad('异常: ' + (e && e.message ? e.message : String(e)));
