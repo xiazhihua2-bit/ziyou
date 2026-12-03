@@ -184,6 +184,7 @@
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
+    XJ.views.overview.unbind(); // 全量重建或离页时释放分红时钟
     body.innerHTML = viewHtml();
     tabs.innerHTML = tabsHtml();
     if (searching) {
