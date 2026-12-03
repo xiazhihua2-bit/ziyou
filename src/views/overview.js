@@ -130,6 +130,73 @@ XJ.views.common = (function () {
 XJ.views.overview = (function () {
   var U = XJ.util, UI = XJ.ui, C = XJ.views.common;
 
+  /* 分红时钟只是年度预测的时间折算，不产生到账记录。固定北京时间、365 天口径。 */
+  function dividendClock(annual, now) {
+    var ms = now === undefined ? Date.now() : now;
+    var shifted = ms + 8 * 3600000;
+    var elapsed = ((shifted % 86400000) + 86400000) % 86400000;
+    var rate = Math.max(0, U.num(annual) || 0) / 365 / 86400;
+    return { rate: rate, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+  }
+
+  function clockNumberHtml(text) {
+    var parts = text.split('.');
+    return U.esc(parts[0]) + (parts.length > 1 ? '<span class="earning-fraction">.' + U.esc(parts[1]) + '</span>' : '');
+  }
+
+  function writeClockNumber(el, text) { el.innerHTML = clockNumberHtml(text); }
+
+  function earningsCard(s) {
+    var clock = dividendClock(s.totalPredicted);
+    var unavailable = s.missingFx;
+    var note = unavailable ? '补齐汇率后，查看完整的今日分红估算' :
+      (!s.count ? '添加第一只持仓，让分红开始为你工作' :
+        clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
+    return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
+      (unavailable ? '' : s.totalPredicted) + '">' +
+      '<div class="earning-head"><span>今天钱替你赚了</span><span class="earning-badge">分红估算' +
+      C.qmark('按当前账户预测年度分红 ÷ 365 ÷ 86400 折算每秒金额，从北京时间零点累计，午夜归零。全天计时，闰年仍按365天折算。这是预测分红的时间展示，不是实际到账或当日行情盈亏。持仓、分红或汇率变化后按最新数据重算。') + '</span></div>' +
+      '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
+      '<span id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
+      '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
+      (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
+      '<p class="earning-note">' + note + '</p></section>';
+  }
+
+  var earningTimer = null, earningNode = null, earningAnnual = 0, earningDay = null;
+  function unbind() {
+    clearTimeout(earningTimer);
+    earningTimer = null;
+    if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+    earningNode = null;
+  }
+  function tickEarnings(immediate) {
+    clearTimeout(earningTimer);
+    earningTimer = null;
+    if (!earningNode || !document.contains(earningNode) || document.hidden) return;
+    var clock = dividendClock(earningAnnual);
+    var text = U.money(clock.amount, 4);
+    if (XJ.anim) XJ.anim.patch(earningNode, text, 'A', writeClockNumber, immediate || clock.day !== earningDay);
+    else writeClockNumber(earningNode, text);
+    earningDay = clock.day;
+    earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
+  }
+  function bind() {
+    unbind();
+    var card = document.querySelector('.earnings-card');
+    if (!card || card.getAttribute('data-annual') === '') return;
+    earningNode = document.getElementById('earning-number');
+    earningAnnual = Number(card.getAttribute('data-annual'));
+    tickEarnings(true);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      clearTimeout(earningTimer);
+      earningTimer = null;
+      if (earningNode && XJ.anim) XJ.anim.patch(earningNode, earningNode.textContent, 'A', writeClockNumber, true);
+    } else tickEarnings(true);
+  });
+
   function sortHoldings(rows, mode) {
     var list = rows.slice();
     /* 排序一律用人民币口径：混币排序会让港股/美股的名次失真（港币数值天然更大） */
@@ -565,6 +632,7 @@ XJ.views.overview = (function () {
     var html = '';
     html += C.statusBanner();
     html += C.accountSwitcher();
+    html += earningsCard(s);
 
     if (!st.hasAnyData() && !s.receivedCount) {
       html += heroCard(st, s);
@@ -625,6 +693,9 @@ XJ.views.overview = (function () {
 
   return {
     render: render,
+    bind: bind,
+    unbind: unbind,
+    dividendClock: dividendClock,
     updateSearch: updateSearch,
     sortHoldings: sortHoldings,
     holdingCard: holdingCard,
