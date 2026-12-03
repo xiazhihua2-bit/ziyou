@@ -820,6 +820,46 @@ XJ.calc = (function () {
     };
   }
 
+  /** 历史持仓的累计分红估算。交易只有日期，按北京时间当日零点生效；
+      以最新年度每股分红、当前汇率回算，非历史实际到账。每账户分别回放，避免跨账户抵消卖出。 */
+  function dividendAccrual(state, accountId, now) {
+    var at = now === undefined ? Date.now() : now;
+    var groups = {}, amount = 0, rate = 0, missingFx = false, from = null;
+    (state.transactions || []).forEach(function (t) {
+      if (accountId && accountId !== ALL && t.accountId !== accountId) return;
+      if (t.action !== 'BUY' && t.action !== 'SELL') return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) return;
+      var date = Date.parse(t.date + 'T00:00:00+08:00');
+      if (!isFinite(date) || date > at) return;
+      var key = t.accountId + '|' + t.symbol;
+      (groups[key] || (groups[key] = [])).push(t);
+    });
+    Object.keys(groups).forEach(function (key) {
+      var list = groups[key].slice().sort(cmpTx), sym = list[0].symbol;
+      var qty = 0, shareMs = 0, cursor = Date.parse(list[0].date + 'T00:00:00+08:00');
+      list.forEach(function (t) {
+        var time = Date.parse(t.date + 'T00:00:00+08:00');
+        shareMs += qty * (time - cursor);
+        var q = Math.max(0, U.n0(t.quantity));
+        if (t.action === 'BUY') {
+          qty += q;
+          if (q > 0 && (from === null || t.date < from)) from = t.date;
+        } else qty = Math.max(0, qty - q);
+        if (qty <= 1e-9) qty = 0;
+        cursor = time;
+      });
+      shareMs += qty * (at - cursor);
+      var meta = (state.symbols || {})[sym] || {};
+      var perShare = Math.max(0, annualBasePerShare(plansOf(state, sym), meta.dividendBasis).perShare || 0);
+      if (!perShare || (!shareMs && !qty)) return;
+      var fx = fxRate(XJ.market.currency(sym), (state.settings && state.settings.fx) || {});
+      if (fx === null) { missingFx = true; return; }
+      amount += shareMs / (365 * 86400000) * perShare * fx;
+      rate += qty * perShare * fx / (365 * 86400);
+    });
+    return { amount: amount, rate: rate, at: at, missingFx: missingFx, from: from };
+  }
+
   /* ---------------- 分红日历事件 ---------------- */
 
   /**
@@ -3413,6 +3453,7 @@ XJ.calc = (function () {
     txOf: txOf,
     holdings: holdings,
     summary: summary,
+    dividendAccrual: dividendAccrual,
     calendarEvents: calendarEvents,
     upcomingPayouts: upcomingPayouts,
     monthView: monthView,
