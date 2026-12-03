@@ -103,7 +103,7 @@ XJ.anim = (function () {
     });
   }
 
-  function play(el, tier, oldTxt, newTxt, key) {
+  function play(el, tier, oldTxt, newTxt, key, write) {
     if (tier === 'S' || tier === 'A') { if (LOWEND) tier = 'B'; }  // 低端机：重模糊档降为轻档
     var isM = tier === 'M';
     var now = U.nowMs ? U.nowMs() : Date.now();
@@ -117,26 +117,34 @@ XJ.anim = (function () {
 
     if (pair) {
       var dur = Math.min(560, Math.max(320, 320 + Math.abs(pair.b - pair.a) / (Math.abs(pair.b) + 1) * 240));
-      countUp(el, tier, pair, dur, key);
+      countUp(el, tier, pair, dur, key, write);
     } else {
       el.classList.add('na-' + tier);
       void el.offsetWidth;                                       // 强制 reflow：让「瞬间模糊」生效
-      el.textContent = newTxt;
+      if (write) write(el, newTxt); else el.textContent = newTxt;
       settle(el, tier, key, 2);                                  // 双 rAF：确保模糊帧已绘制再回清晰
     }
   }
 
-  /** 单元素便捷入口（滑杆高频路径 firePatchDom 用）：值变才播，等价 snapshot+diff 的单元素版 */
-  function patch(el, newTxt, tier) {
+  /** 单元素入口：可选 write 保留整数/小数排版；immediate 校准并停止旧动画。原有调用不变。 */
+  function patch(el, newTxt, tier, write, immediate) {
     if (!el) return;
-    if (REDUCED) { if (el.textContent !== newTxt) el.textContent = newTxt; return; }
+    var key = 'patch|' + (el.id || el.getAttribute('data-anim-key') || 'anon');
+    if (REDUCED || immediate) {
+      stop(key);
+      delete lastPlay[key]; // 恢复/校时后，不沿用旧时钟的节流时间戳
+      el.classList.remove('na-S', 'na-A', 'na-B', 'na-M');
+      el.style.willChange = '';
+      el.style.transitionDuration = '';
+      if (write) write(el, newTxt); else el.textContent = newTxt;
+      return;
+    }
     var oldTxt = el.textContent;
     if (oldTxt === newTxt) return;
-    var key = 'patch|' + (el.id || el.getAttribute('data-anim-key') || 'anon');
-    play(el, tier || 'M', oldTxt, newTxt, key);
+    play(el, tier || 'M', oldTxt, newTxt, key, write);
   }
 
-  function countUp(el, tier, pair, dur, key) {
+  function countUp(el, tier, pair, dur, key, write) {
     el.classList.add('na-' + tier);
     void el.offsetWidth;
     var t0 = null;
@@ -145,9 +153,10 @@ XJ.anim = (function () {
       if (t0 === null) t0 = ts;
       var p = Math.min(1, (ts - t0) / dur);
       var e = 1 - Math.pow(1 - p, 3);                            // easeOutCubic：苹果的减速手感
-      el.textContent = pair.pre + fmtNum(pair.a + (pair.b - pair.a) * e, pair.dec) + pair.post;
+      var text = pair.pre + fmtNum(pair.a + (pair.b - pair.a) * e, pair.dec) + pair.post;
+      if (write) write(el, text); else el.textContent = text;
       if (p < 1) { rafId[key] = requestAnimationFrame(step); return; }
-      el.textContent = pair.raw;                                 // 末帧回到新值原样（保证格式逐位一致）
+      if (write) write(el, pair.raw); else el.textContent = pair.raw; // 末帧回到目标值
       settle(el, tier, key, 1);
     };
     rafId[key] = requestAnimationFrame(step);
