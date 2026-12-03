@@ -599,6 +599,29 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:11.5px; color:var(--hero-dim);
 }
 .hd-badge b{ color:var(--hero-card-accent); font-weight:700; font-size:13px; }
+/* 今日分红时钟：金额始终在首屏，按位等宽，更新不改变卡片尺寸。 */
+.earnings-card{ padding:20px; position:relative; overflow:hidden;
+  background:linear-gradient(125deg,var(--card) 45%,var(--dividend-soft));
+  border:1px solid var(--warm-lit-line); box-shadow:var(--shadow); }
+.earning-head{ display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:15px; font-weight:600; color:var(--text-2); }
+.earning-badge{ display:inline-flex; align-items:center; gap:3px; flex-shrink:0;
+  font-size:10px; font-weight:500; color:var(--text-2); padding:3px 7px;
+  border-radius:20px; background:var(--dividend-soft); }
+.earning-badge .qmark{ margin-left:0; }
+.earning-amount{ display:flex; align-items:baseline; gap:5px; margin:12px 0 10px;
+  font-size:clamp(32px,10vw,48px); font-weight:700; letter-spacing:-1.5px;
+  line-height:1.15; color:var(--dividend); font-variant-numeric:tabular-nums; }
+.earning-currency{ font-size:.54em; font-weight:500; letter-spacing:0; }
+#earning-number{ display:inline-block; overflow-wrap:anywhere; min-width:0; }
+.earning-fraction{ font-size:.64em; letter-spacing:-.5px; font-weight:600; }
+.earning-rate{ display:flex; align-items:center; gap:7px; color:var(--text);
+  font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
+.earning-rate i{ width:7px; height:7px; border-radius:50%; background:var(--payout);
+  box-shadow:0 0 0 3px var(--down-soft); }
+.earning-rate.is-idle i{ background:var(--text-3); box-shadow:none; }
+.earning-note{ margin:12px 0 0; font-size:12px; color:var(--text-2); line-height:1.6; }
+@media(max-width:360px){ .earnings-card{ padding:16px; } .earning-head{ font-size:14px; } }
 .overview-hero::after{ pointer-events:none; }
 .overview-hero .hd-row{ margin-top:1px; }
 .overview-hero .hd-row > div{ min-width:0; }
@@ -1872,7 +1895,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
  * 模型：基础态常驻 transition（负责「模糊→清晰」的回稳，时长由 JS 按档 inline 覆盖）；
  *       .na-X 只承载模糊态属性值（无 transition → 加上即瞬间模糊，符合「先糊后清」）。
  * JS 端职责：值比对过滤、节流（400ms/微 150ms）、count-up 插值、will-change 只在播放期。 */
-[data-anim]{
+[data-anim], #earning-number{
   transition-property: filter, opacity, transform;
   transition-timing-function: cubic-bezier(.25,.8,.3,1);
   transition-duration: .24s;
@@ -1938,7 +1961,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   .fire-big.blur{ filter:none; opacity:.6; transform:none; }
   .fs-range::-webkit-slider-thumb{ transition:none; }
   /* 全局数字动效降级：无模糊、无位移，一律直出 */
-  [data-anim]{ transition:none; }
+  [data-anim], #earning-number{ transition:none; }
   .na-S, .na-A, .na-B, .na-M{ filter:none; opacity:1; transform:none; }
 }
 
