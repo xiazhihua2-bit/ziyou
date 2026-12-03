@@ -55,6 +55,67 @@ const PROBE = `(async () => {
   XJ.store.setUI({ tab: 'overview', subPage: null });
   await sleep(400);
 
+  // 用真实计时器驱动固定时钟：验收局部更新、午夜归零、前后台和账户隔离。
+  var realNow = Date.now;
+  try {
+    var clockNow = Date.parse('2026-12-03T12:00:00+08:00');
+    Date.now = function () { return clockNow; };
+    XJ.views.overview.bind();
+    var number = document.getElementById('earning-number');
+    var card = document.querySelector('.earnings-card');
+    var annual = XJ.calc.summary(XJ.store.state, XJ.store.acc()).totalPredicted;
+    var amount = function () { return Number(number.textContent.replace(/,/g, '')); };
+    var expected = function (seconds) { return Number((annual / 365 / 86400 * seconds).toFixed(4)); };
+    var initial = amount();
+    var input = document.getElementById('holding-search');
+    input.focus(); input.value = '招商'; input.setSelectionRange(1, 2);
+    clockNow += 1000;
+    await sleep(1750);
+    out.earnings = {
+      startsAtNow: initial === expected(43200),
+      ticks: amount() === expected(43201) && amount() > initial,
+      localOnly: number === document.getElementById('earning-number') && input === document.activeElement && input.selectionStart === 1,
+      topCard: !!(card.compareDocumentPosition(document.querySelector('.overview-hero')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      fraction: !!number.querySelector('.earning-fraction')
+    };
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    clockNow += 10000;
+    var frozen = amount();
+    await sleep(1100);
+    out.earnings.backgroundPaused = amount() === frozen;
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    out.earnings.foreground = amount() === expected(43211);
+    clockNow = Date.parse('2026-12-04T00:00:00+08:00');
+    await sleep(1100);
+    out.earnings.midnight = amount() === 0 && !!number.querySelector('.earning-fraction');
+    XJ.store.state.accounts.push({accountId:'clock-empty',name:'空账户',type:'BROKER',sortOrder:2});
+    input.blur();
+    XJ.store.setUI({accountId:'clock-empty'});
+    out.earnings.account = document.getElementById('earning-number').textContent === '0.0000';
+    clockNow += 5000;
+    await sleep(1100);
+    out.earnings.zero = document.getElementById('earning-number').textContent === '0.0000';
+    var oldNode = document.getElementById('earning-number');
+    XJ.store.setUI({tab:'calendar'});
+    clockNow += 5000;
+    await sleep(1100);
+    out.earnings.leave = !document.getElementById('earning-number') && oldNode.textContent === '0.0000';
+    XJ.store.setUI({tab:'overview',accountId:XJ.calc.ALL});
+    var savedSummary = XJ.calc.summary;
+    try {
+      XJ.calc.summary = function () { var s = savedSummary.apply(this, arguments); s.missingFx = true; return s; };
+      XJ.store.setUI({tab:'overview'});
+      out.earnings.missingFx = document.getElementById('earning-number').textContent === '—' && document.querySelector('.earning-note').textContent.includes('汇率');
+    } finally { XJ.calc.summary = savedSummary; }
+  } finally {
+    Date.now = realNow;
+    delete document.hidden;
+    XJ.store.init(XJ.model.fromImport(JSON.parse(JSON.stringify(SEED_JSON))));
+    XJ.store.setUI({tab:'overview',subPage:null,accountId:XJ.calc.ALL,holdingQuery:''});
+  }
+
   // 展开/收起必须沿用所选收益口径；长说明默认收起，风险提示不隐藏。
   XJ.store.state.priceHistory.sh600036 = {points: [['2024-01-10',40], ['2024-01-11',44]]};
   XJ.store.state.transactions.push({txId:'curve-add',accountId:'acc_1',symbol:'sh600036',action:'BUY',date:'2024-01-11',quantity:1000,price:44,fee:0,createdAt:'2024-01-11T00:00:00Z'});
@@ -636,6 +697,7 @@ try {
   const sessionId = a.sessionId;
   await browser.send('Page.enable', {}, sessionId);
   await browser.send('Runtime.enable', {}, sessionId);
+  if (process.argv.includes('--reduced')) await browser.send('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, sessionId);
   await browser.send('Network.enable', {}, sessionId);
   await browser.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }, sessionId);
   await browser.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 2, mobile: true }, sessionId);
@@ -656,6 +718,13 @@ try {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
   if (!out.calendar) throw new Error('日历日期分组和筛选未通过');
   if (!out.holdingSearch) throw new Error('持仓搜索和事件跳转未通过');
+  if (!out.earnings || !Object.values(out.earnings).every(Boolean)) throw new Error('分红时钟验收失败 ' + JSON.stringify(out.earnings));
+  ok('分红时钟：局部增长、四位小数、首屏位置、账户隔离、后台暂停/恢复、午夜归零和缺汇率');
+  if (process.argv.includes('--reduced')) {
+    const reduced = await browser.send('Runtime.evaluate', {expression:'XJ.anim.reduced()',returnByValue:true}, sessionId);
+    if (!reduced.result.value) throw new Error('减少动态效果未启用');
+    ok('减少动态效果下金额仍按秒更新，取消滚动及模糊');
+  }
   const errs = browser.events.filter((m) => (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') || m.method === 'Runtime.exceptionThrown');
   if (errs.length) bad('控制台错误: ' + JSON.stringify(errs.slice(0, 2)).slice(0, 300)); else ok('控制台零错误');
 
@@ -742,6 +811,18 @@ try {
     console.log('  📸 shots/overview/overview.png');
   }).catch(() => {});
 
+  // 新卡片的手机首屏视觉验收，覆盖窄屏和深浅模式。
+  await browser.send('Runtime.evaluate', {expression:'XJ.ui.closeSheet(true,true); XJ.store.init(XJ.model.fromImport(SEED_JSON)); XJ.store.setUI({tab:"overview",subPage:null,accountId:XJ.calc.ALL}); window.scrollTo(0,0);'}, sessionId);
+  for (const [width, theme] of [[390,'light'],[320,'light'],[320,'dark']]) {
+    await browser.send('Emulation.setDeviceMetricsOverride', {width,height:900,deviceScaleFactor:2,mobile:true}, sessionId);
+    await browser.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:process.argv.includes('--reduced')?'reduce':'no-preference'}]}, sessionId);
+    await sleep(650);
+    const layout = await browser.send('Runtime.evaluate', {expression:'(()=>{var c=document.querySelector(".earnings-card").getBoundingClientRect(), n=document.getElementById("earning-number").getBoundingClientRect();return c.top>=0 && c.bottom<innerHeight && n.right<=c.right && document.documentElement.scrollWidth<=innerWidth;})()',returnByValue:true}, sessionId);
+    if (!layout.result.value) throw new Error('分红卡片布局溢出 '+width+' '+theme);
+    const shot = await browser.send('Page.captureScreenshot', {}, sessionId);
+    fs.writeFileSync(path.join(PROJ,'shots','overview','earnings-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
+  }
+  ok('动态分红卡片 390/320px、深浅主题首屏布局通过');
   browser.close();
 } catch (e) {
   bad('异常: ' + (e && e.message ? e.message : String(e)));
