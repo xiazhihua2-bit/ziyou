@@ -4337,6 +4337,45 @@ section('【37】FIRE：三档分母 · fireNumber 双口径 · 时间反解 · 
   eq('43.10 亚秒时间不丢精度', clock(annual, at('2026-12-03T00:00:00.500+08:00')).amount, 0.5);
 }
 
+/* 累计估算独立场景：每股年分红365元，故每持有一股一天应累计1元。 */
+{
+  const sample = { transactions: [], symbols: {}, plans: {
+    p: {symbol:'sh600036',reportDate:'2025-12-31',isImplemented:true,pretaxBonusPer10:3650}
+  }, settings:{fx:{}}, received:[{amount:999999}] };
+  const add = (id,date,action,quantity,accountId='a',symbol='sh600036') => sample.transactions.push({txId:id,date,action,quantity,accountId,symbol});
+  add('b1','2026-01-01','BUY',100);
+  add('b2','2026-01-03','BUY',100);
+  add('s1','2026-01-04','SELL',50);
+  add('s2','2026-01-05','SELL',500);
+  add('b3','2026-01-07','BUY',20);
+  add('future','2026-01-10','BUY',999);
+  add('adjust','2026-01-04','ADJUST',10000);
+  const calc = (day, account='a') => XJ.calc.dividendAccrual(sample, account, Date.parse(day+'+08:00'));
+  eq('44.1 分段持仓累计：加减仓、清仓、重建仓', calc('2026-01-08T12:00:00').amount, 580, 1e-9);
+  eq('44.2 当前每秒速率仅按剩余20股', calc('2026-01-08T12:00:00').rate, 20/86400, 1e-12);
+  eq('44.3 清仓时保留历史累计', calc('2026-01-06T00:00:00').amount, 550, 1e-9);
+  eq('44.4 空仓期间零速率', calc('2026-01-06T00:00:00').rate, 0);
+  eq('44.5 午夜累计不归零', calc('2026-01-09T00:00:00').amount, 590, 1e-9);
+  eq('44.6 首次买入日期', calc('2026-01-09T00:00:00').from, '2026-01-01');
+  eq('44.7 建仓前累计为零', calc('2025-12-31T12:00:00').amount, 0);
+  eq('44.8 空账户为零', calc('2026-01-09T00:00:00','empty').amount, 0);
+  add('b-other','2026-01-02','BUY',10,'b');
+  eq('44.9 全账户分别回放，不跨账户超卖', calc('2026-01-08T12:00:00',XJ.calc.ALL).amount, 645, 1e-9);
+  eq('44.10 单账户金额保持隔离', calc('2026-01-08T12:00:00','b').amount, 65, 1e-9);
+  sample.plans.hk = {symbol:'hk00700',reportDate:'2025-12-31',isImplemented:true,pretaxBonusPer10:3650};
+  add('hk-buy','2026-01-08','BUY',10,'h','hk00700');
+  sample.settings.fx.HKD = 0.9;
+  eq('44.11 港币按当前汇率折成人民币', calc('2026-01-09T00:00:00','h').amount, 9, 1e-9);
+  delete sample.settings.fx.HKD;
+  eq('44.12 缺汇率标记不完整', calc('2026-01-09T00:00:00','h').missingFx, true);
+  add('hk-sell','2026-01-09','SELL',10,'h','hk00700');
+  eq('44.13 历史清仓标的缺汇率仍需提示', calc('2026-01-10T00:00:00','h').missingFx, true);
+  sample.settings.fx.HKD = 0.9;
+  eq('44.14 清仓后累计保留且不增长', calc('2026-01-10T00:00:00','h').amount, 9, 1e-9);
+  sample.plans = {};
+  eq('44.15 无分红方案不虚构累计', calc('2026-01-09T00:00:00').amount, 0);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
