@@ -2089,6 +2089,164 @@ XJ.calc = (function () {
     };
   }
 
+  function forecastReportKey(plan, shift) {
+    if (!plan || plan.source === 'fund' || /^(us|of)/i.test(plan.symbol)) return '';
+    var year = reportYear(plan);
+    return year ? (year + shift) + plan.reportDate.slice(4) + '|' + (plan.reportType || '') : '';
+  }
+
+  function forecastDateInYear(date, year) {
+    var month = U.monthOf(date);
+    var day = Math.min(Number(date.slice(8, 10)), new Date(year, month, 0).getDate());
+    return year + '-' + U.pad2(month) + '-' + U.pad2(day);
+  }
+
+  function forecastHistory(plans, receipts, cutoff, today) {
+    var history = [], latestReport = new Map();
+    plans.forEach(function (p) {
+      var date = payoutDate(p);
+      if (!p.isImplemented || /取消/.test(p.assignProgress || '') || p.amountUnknown ||
+          !(perSharePretax(p) > 0) || !date || date <= cutoff || date > today) return;
+      var key = forecastReportKey(p, -U.yearOf(date));
+      if (key && (!latestReport.has(key) || p.reportDate > latestReport.get(key))) latestReport.set(key, p.reportDate);
+      history.push({ date: date, plan: p, key: key, source: 'history', perShare: perSharePretax(p) });
+    });
+    if (history.length) {
+      return history.filter(function (entry) { return !entry.key || entry.plan.reportDate === latestReport.get(entry.key); });
+    }
+    // 同一次派息可能在多个账户中各登记一笔，选持股数最多的记录作为每股金额依据。
+    var byDate = new Map();
+    receipts.forEach(function (r) {
+      var date = r.exDividendDate;
+      if (r.source === 'AUTO' || !date || date <= cutoff || date > today ||
+          !(r.qtyAtRecord > 0) || !(r.perShareAmount > 0) || !(r.amount > 0)) return;
+      var prev = byDate.get(date);
+      if (!prev || r.qtyAtRecord > prev.qtyAtRecord) byDate.set(date, r);
+    });
+    return Array.from(byDate.values(), function (r) {
+      return { date: r.exDividendDate, plan: null, source: 'receipt', perShare: U.n0(r.perShareAmount) };
+    });
+  }
+
+  function matchForecastSlot(slots, plan, date) {
+    var key = forecastReportKey(plan, 0);
+    var match = null, best = Infinity;
+    slots.forEach(function (slot) {
+      if (slot.used || (!date && (!key || slot.key !== key)) || (key && slot.key && slot.key !== key)) return;
+      var sameReport = key && slot.key === key;
+      var distance = date ? Math.abs(U.daysBetween(date, slot.date)) : 0;
+      if (!sameReport && distance > 35) return;
+      var rank = distance + (sameReport ? 0 : 366);
+      if (rank < best) { best = rank; match = slot; }
+    });
+    if (match) match.used = true;
+    return match;
+  }
+
+  function annualForecast(state, accountId, year, today) {
+    today = today || U.today();
+    var firstYear = Math.max(2027, U.yearOf(today));
+    if (year < firstYear) return null;
+
+    var groups = new Map(), cutoff = U.addDays(today, -365);
+    var byMonth = Array.from({ length: 12 }, function () { return []; });
+    var undated = [];
+    txOf(state, accountId).forEach(function (t) {
+      if (!groups.has(t.symbol)) groups.set(t.symbol, { accounts: new Map(), plans: [], receipts: [] });
+      var accounts = groups.get(t.symbol).accounts;
+      if (!accounts.has(t.accountId)) accounts.set(t.accountId, []);
+      accounts.get(t.accountId).push(t);
+    });
+    Object.values(state.plans).forEach(function (p) {
+      if (p && groups.has(p.symbol)) groups.get(p.symbol).plans.push(p);
+    });
+    state.received.forEach(function (r) {
+      if (groups.has(r.symbol) && (!accountId || accountId === ALL || accountId === r.accountId)) {
+        groups.get(r.symbol).receipts.push(r);
+      }
+    });
+
+    groups.forEach(function (group, symbol) {
+      var positions = Array.from(group.accounts, function (entry) {
+        return { id: entry[0], txs: entry[1], qty: position(entry[1], today).qty };
+      });
+      var currentQty = U.sum(positions, function (entry) { return entry.qty; });
+      var slots = [];
+      forecastHistory(group.plans, group.receipts, cutoff, today).forEach(function (entry) {
+        // 邻年也参与匹配，让跨年改期的公告能替换原月份的预测。
+        for (var y = year - 1; y <= year + 1; y++) {
+          slots.push({ date: forecastDateInYear(entry.date, y), history: entry,
+            key: forecastReportKey(entry.plan, y - U.yearOf(entry.date)), used: false });
+        }
+      });
+      function row(source, ps, qty, details) {
+        return Object.assign({ symbol: symbol, source: source, perShare: ps, qty: qty,
+          amount: Math.round(ps * qty * 100) / 100 }, details);
+      }
+      function add(date, item) {
+        if (date >= today && U.yearOf(date) === year) byMonth[U.monthOf(date) - 1].push(item);
+      }
+      var plans = group.plans.map(function (p) { return { plan: p, pay: payoutInfo(p) }; });
+      // 先匹配有日期的方案，再用历史月份推算待定的方案。
+      plans.sort(function (a, b) { return (a.pay.date || '9999').localeCompare(b.pay.date || '9999'); });
+      plans.forEach(function (entry) {
+        var p = entry.plan, pay = entry.pay, ps = perSharePretax(p);
+        var cancelled = /取消/.test(p.assignProgress || '');
+        if (cancelled || (!p.amountUnknown && U.num(p.pretaxBonusPer10) === 0)) {
+          matchForecastSlot(slots, p, pay.date);
+          return;
+        }
+        if (p.amountUnknown || !(ps > 0)) return;
+        if (pay.date) {
+          matchForecastSlot(slots, p, pay.date);
+          if (pay.date < today || U.yearOf(pay.date) !== year) return;
+          var qty = 0, estimated = false, needsReview = false;
+          positions.forEach(function (pos) {
+            var eligible = dividendEligibility(pos.txs, p, today);
+            var shares = eligible.qty === null ? pos.qty : eligible.qty;
+            if (!(shares > 0)) return;
+            if (group.receipts.some(function (r) {
+              return r.accountId === pos.id && ((p.planId && r.planId === p.planId) || U.sameDividend(r, {
+                accountId: pos.id, symbol: symbol, exDividendDate: pay.date, amount: ps * shares,
+              }));
+            })) return;
+            qty += shares;
+            estimated = estimated || eligible.estimated;
+            needsReview = needsReview || eligible.qty === null;
+          });
+          if (qty > 0) add(pay.date, row('scheduled', ps, qty, {
+            date: pay.date, exact: pay.exact, estimatedQty: estimated, needsReview: needsReview,
+          }));
+          return;
+        }
+        var age = U.daysBetween(p.reportDate, today);
+        if (p.isImplemented || !currentQty || age === null || age > PENDING_UNDATED_WINDOW) return;
+        var matched = matchForecastSlot(slots, p, null);
+        if (matched && matched.date >= today) {
+          add(matched.date, row('inferred', ps, currentQty, { historyDate: matched.history.date }));
+        } else if (year === firstYear) {
+          undated.push(row('undated', ps, currentQty));
+        }
+      });
+
+      if (!currentQty) return;
+      slots.forEach(function (slot) {
+        if (!slot.used) add(slot.date, row(slot.history.source, slot.history.perShare, currentQty, { historyDate: slot.history.date }));
+      });
+    });
+
+    byMonth.forEach(function (rows) {
+      rows.sort(function (a, b) { return (a.date || '9999').localeCompare(b.date || '9999') || b.amount - a.amount; });
+    });
+    return {
+      byMonth: byMonth,
+      monthAmounts: byMonth.map(function (rows) { return dividendAmounts(state, rows, false); }),
+      amounts: dividendAmounts(state, [].concat.apply([], byMonth), false),
+      undated: undated,
+      undatedAmounts: dividendAmounts(state, undated, false),
+    };
+  }
+
   /** 可选年份：有到账记录或交易的年份 + 当前年，降序 */
   function availableYears(state, accountId) {
     var acc = accountId || ALL;
@@ -3490,6 +3648,7 @@ XJ.calc = (function () {
     pendingExDiv: pendingExDiv,
     statDays: statDays,
     annualView: annualView,
+    annualForecast: annualForecast,
     availableYears: availableYears,
     analytics: analytics,
     /* v4 新增：持仓总市值历史 */
