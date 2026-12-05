@@ -247,6 +247,38 @@ const PROBE = `
     document.querySelector('[data-act="setCalView"][data-v="calendar"]').click();
   } catch (e) { out.subviews.annual = { error: String(e && e.message) }; }
 
+  {
+    const today = XJ.util.today;
+    const plans = XJ.store.state.plans;
+    const id = 'sh600023_2026-12-31';
+    const original = plans[id];
+    try {
+      XJ.util.today = () => '2026-09-10';
+      plans[id] = Object.assign({}, plans['sh600023_2025-12-31'], {
+        planId: id, reportDate: '2026-12-31', exDividendDate: '2027-08-21', equityRecordDate: '2027-08-20',
+      });
+      XJ.store.setUI({ calView: 'annual', annualYear: 2026, annualMonth: null });
+      document.querySelector('[data-act="annualNext"]').click();
+      const count = document.querySelectorAll('.forecast-bars [data-act="selAnnualMonth"]').length;
+      document.querySelector('.forecast-bars [data-m="8"]').click();
+      const aug = document.querySelector('.annual-forecast-heading + .list [data-symbol="sh600023"]');
+      document.querySelector('.forecast-bars [data-m="6"]').click();
+      const replaced = !document.querySelector('.annual-forecast-heading + .list [data-symbol="sh600023"]');
+      const layout = measure();
+      document.querySelector('[data-act="annualNext"]').click();
+      const next = document.querySelector('.annual-forecast-card').textContent.includes('2028 年');
+      out.subviews.annualForecast = count === 12 && aug && aug.textContent.includes('2027-08-21 预计派息') &&
+        replaced && next && layout.docW <= layout.vw + 1 && layout.overflowCount === 0;
+    } catch (e) {
+      out.subviews.annualForecast = String(e && e.message);
+    } finally {
+      if (original) plans[id] = original;
+      else delete plans[id];
+      XJ.util.today = today;
+      XJ.store.setUI({ calView: 'calendar', annualYear: null, annualMonth: null });
+    }
+  }
+
   /* 历史行情种子：首页资产走势卡与账户分析里的资产走势卡都要用（分析页断言在前面，必须先备好） */
   function seedHistoryData() {
     var s = XJ.store.state;
@@ -1802,6 +1834,8 @@ try {
     const r = res.result.value;
     if (!r) { bad('探针未返回结果'); continue; }
     if (r.fatal) { bad(r.fatal); continue; }
+    if (r.subviews.annualForecast === true) console.log('      ✓ 2027 / 2028 年度分红预测、月份明细与公告替换');
+    else bad('年度分红预测异常: ' + JSON.stringify(r.subviews.annualForecast));
 
     console.log('      视口实测 innerWidth=' + r.viewport + ' · 存储=' + r.storageMode +
       (r.numbers ? ' · 持仓 ' + r.numbers.holdings + ' 只 / 分红 ¥' + r.numbers.predicted : ''));
