@@ -1188,6 +1188,21 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .bar-legend{ display:flex; gap:14px; justify-content:center; margin-top:10px; font-size:11px; color:var(--text-2); flex-wrap:wrap; }
 .bar-legend i{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
 
+.annual-forecast-card{ background:var(--card-2); }
+.annual-forecast-total{ margin:4px 0; color:var(--blue); font-size:clamp(20px,6vw,32px); font-weight:750; overflow-wrap:anywhere; }
+.annual-forecast-heading{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.annual-forecast-heading strong{ text-align:right; overflow-wrap:anywhere; }
+.forecast-empty{ text-align:center; }
+.forecast-bars{ padding-top:16px; }
+.forecast-bars .bar-col .amt{ color:var(--text-2); font-size:8px; }
+.forecast-stack{ display:flex; flex-direction:column-reverse; overflow:hidden; width:100%; max-width:26px;
+  flex:0 1 auto; min-height:4px; border-radius:5px 5px 3px 3px; background:var(--fill); }
+.forecast-bars .sel .forecast-stack{ outline:2px solid var(--blue); outline-offset:1px; }
+.forecast-bars .sel .mm{ color:var(--blue); }
+.forecast-actual{ background:var(--dividend-mid); }
+.forecast-expected{ background:var(--blue); }
+.annual-forecast-heading + .list .row-s{ white-space:normal; }
+
 /* ==================== 风险提醒卡 ==================== */
 .warn-card{
   background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:var(--radius-sm);
