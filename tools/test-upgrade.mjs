@@ -218,27 +218,42 @@ const handlers = {}, deleted = [], written = [];
 const scope = 'https://example.test/ziyou/';
 const html = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html' } });
 const cached = html('saved shell');
+const previousCache = 'ziyou:' + scope + ':previous';
+const previousSnapshot = scope + 'pool-0011223344556677.js';
+let skips = 0, claims = 0;
 let network = () => Promise.resolve(html('server failure', 500));
 vm.runInNewContext(source('assets/sw.template.js').replace('__XJ_SNAPSHOTS__', '[]'), {
   URL, Response, setTimeout: (fn) => setTimeout(fn, 2), clearTimeout,
   fetch: () => network(),
   self: { registration: { scope }, addEventListener: (name, fn) => { handlers[name] = fn; },
-    clients: { claim: async () => {} }, skipWaiting: async () => {} },
+    clients: { claim: async () => { claims++; } }, skipWaiting: async () => { skips++; } },
   caches: {
-    keys: async () => ['other-app-cache', 'ziyou:' + scope + ':old', 'ziyou:' + scope + ':__XJ_VERSION__'],
+    keys: async () => ['other-app-cache', 'ziyou:' + scope + ':old', previousCache,
+      'ziyou:' + scope + ':__XJ_VERSION__', 'ziyou:' + scope + ':installing'],
     delete: async (key) => deleted.push(key),
-    open: async () => ({ match: async () => cached.clone(), put: async (key) => written.push(key), add: async () => {} }),
+    open: async () => ({ match: async (request) => request === './index.html' ? cached.clone() : undefined,
+      put: async (key) => written.push(key), add: async () => {} }),
+    match: async (request, opts) => opts.cacheName === previousCache && request.url === previousSnapshot
+      ? html('previous snapshot') : undefined,
   },
 });
 function dispatch(type, request) {
   return new Promise((resolve) => handlers[type]({ request, waitUntil: resolve, respondWith: resolve }));
 }
+await assert.rejects(dispatch('install'), /Missing/);
+assert.equal(skips, 0);
+network = () => Promise.resolve(html('new shell'));
+await dispatch('install');
+assert.deepEqual(written.splice(0), ['./index.html']);
+assert.equal(skips, 1);
 await dispatch('activate');
+assert.equal(claims, 1);
 assert.deepEqual(deleted, ['ziyou:' + scope + ':old']);
 assert.equal(await (await dispatch('fetch', { url: scope, method: 'GET', mode: 'navigate' })).text(), 'saved shell');
 assert.equal(written.length, 0);
 network = () => new Promise(() => {});
 assert.equal(await (await dispatch('fetch', { url: scope, method: 'GET', mode: 'navigate' })).text(), 'saved shell');
+assert.equal(await (await dispatch('fetch', { url: previousSnapshot, method: 'GET', mode: 'same-origin' })).text(), 'previous snapshot');
 network = () => Promise.resolve(html('new shell'));
 assert.equal(await (await dispatch('fetch', { url: scope, method: 'GET', mode: 'navigate' })).text(), 'saved shell');
 assert.deepEqual(written, []);
