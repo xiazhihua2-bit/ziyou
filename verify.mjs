@@ -4376,6 +4376,73 @@ section('【37】FIRE：三档分母 · fireNumber 双口径 · 时间反解 · 
   eq('44.15 无分红方案不虚构累计', calc('2026-01-09T00:00:00').amount, 0);
 }
 
+section('【45】年度总览 · 2027 年起按月预测到账');
+{
+  const C = XJ.calc;
+  const s = { plans: {}, transactions: [], received: [], settings: { fx: {} } };
+  function trade(symbol, accountId, date, quantity, action = 'BUY') {
+    s.transactions.push({ txId: 'forecast_' + s.transactions.length, symbol, accountId, date, quantity, action, price: 10 });
+  }
+  function dividend(id, symbol, report, per10, status, ex, extras) {
+    s.plans[id] = Object.assign(plan(id, symbol, report, per10, status, ex, ex), extras);
+    return s.plans[id];
+  }
+  const bank = 'sh600036', energy = 'sh600023', manual = 'sz000858', us = 'usAAPL';
+  const a = 'acc_a', b = 'acc_b';
+  trade(bank, a, '2025-01-01', 100);
+  trade(bank, b, '2025-01-01', 40);
+  trade(energy, a, '2026-01-01', 20);
+  trade(manual, a, '2025-01-01', 150);
+  trade(manual, b, '2025-01-01', 50);
+  trade(us, a, '2026-01-01', 10);
+  dividend('bank-last', bank, '2025-12-31', 5, '实施分配', '2026-07-11');
+  dividend('bank-interim', bank, '2025-06-30', 2, '实施分配', '2025-11-13');
+  dividend('bank-old', bank, '2024-12-31', 10, '实施分配', '2025-07-03');
+  dividend('bank-cancelled', bank, '2027-06-30', 2, '取消分配', '2027-11-13');
+  dividend('energy-pending', energy, '2026-06-30', 3, '董事会决议通过', null);
+  dividend('us-last', us, '2026-12-31', 2.5, '实施分配', '2026-04-10', { source: 'us', payoutDate: '2026-05-02' });
+  dividend('us-future', us, '2027-12-31', 3, '公告预案', '2027-04-22', { source: 'us', payoutDate: '2027-04-29' });
+  s.received.push(
+    { accountId: a, symbol: manual, exDividendDate: '2026-03-01', qtyAtRecord: 75, perShareAmount: 1, amount: 75, source: 'MANUAL' },
+    { accountId: b, symbol: manual, exDividendDate: '2026-03-01', qtyAtRecord: 50, perShareAmount: 1, amount: 50, source: 'MANUAL' }
+  );
+
+  eq('2026 维持到账总览', C.annualForecast(s, a, 2026, REF_TODAY), null);
+  const draft = dividend('bank-draft', bank, '2026-12-31', 6, '董事会决议通过', null);
+  let f = C.annualForecast(s, a, 2027, REF_TODAY);
+  eq('始终返回 12 个月', f.byMonth.length, 12);
+  eq('已公告但日期待定优先采用公告每股金额', f.monthAmounts[6].total, 60);
+  eq('同类公告日期待定落入历史月份', f.byMonth[6][0].source, 'inferred');
+  eq('取消公告替换旧预测', f.byMonth[10].length, 0);
+  eq('无可匹配月份的方案单列，不计入年度预测', f.undatedAmounts.total, 6);
+  eq('公告派息跨月替换历史月份', f.byMonth[4].length, 0);
+  eq('外币用真实派息月份，缺汇率按原币保留', f.monthAmounts[3].unconverted.USD, 3);
+  eq('到账记录每股金额乘当前持股', f.monthAmounts[2].total, 150);
+  eq('全部账户金额合并，同日手工记录只形成一次派息预测', C.annualForecast(s, C.ALL, 2027, REF_TODAY).monthAmounts[2].total, 200);
+  eq('公告日期更新前的年度人民币合计', f.amounts.total, 210);
+
+  draft.exDividendDate = '2027-08-02';
+  draft.equityRecordDate = '2027-08-01';
+  s.settings.fx.USD = 7;
+  f = C.annualForecast(s, a, 2027, REF_TODAY);
+  eq('公告更新后移至 8 月，原 7 月预测移除', f.byMonth[6].length + '/' + f.monthAmounts[7].total, '0/60');
+  eq('A 股日期按除息日推算', f.byMonth[7][0].exact, false);
+  eq('账户选取改变公告估算金额', C.annualForecast(s, b, 2027, REF_TODAY).monthAmounts[7].total, 24);
+  eq('汇率可用后年度合计折人民币', f.amounts.total, 231);
+  const later = C.annualForecast(s, a, 2028, REF_TODAY);
+  eq('后续年份用最近实际派息金额补足', later.monthAmounts[6].total, 50);
+  eq('待定金额不重复出现在后续年度', later.undated.length, 0);
+
+  const receivedDate = '2027-08-02';
+  trade(bank, a, receivedDate, 100, 'SELL');
+  f = C.annualForecast(s, a, 2027, receivedDate);
+  eq('登记后清仓仍保留本次派息资格', f.byMonth[7][0].qty, 100);
+  eq('过去月份不再预测', f.byMonth.slice(0, 7).flat().length, 0);
+  s.received.push({ accountId: a, symbol: bank, planId: draft.planId, exDividendDate: receivedDate, amount: 60 });
+  eq('已登记的本次派息不再进入预测', C.annualForecast(s, a, 2027, receivedDate).byMonth[7].length, 0);
+  eq('计算预测不生成到账记录', s.received.length, 3);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
