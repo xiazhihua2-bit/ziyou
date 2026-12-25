@@ -3,8 +3,8 @@
  * 项目零依赖，所以不引 npm 图形库，改用「CDP 驱动 headless Chrome + Canvas 2D」画好再导出 PNG，
  * 复用的正是 uitest.mjs 里已验证的那套 CDP 模式。
  *
- * 图标设计：稿 B「光斑水滴」（2026-10 定稿）—— 玻璃水滴内含橙红「分红」色斑，
- * 意象是「息如水滴积攒」。maskable 版整体收进中心 80% 安全区。
+ * 图标设计：SpaceX 轨道发射徽章 —— 深空黑曜底色 + 星野微粒 + 钛金属轨道环 +
+ * 锐利几何 X 与斜穿右上方的星舰轨道弧光。maskable 版整体收进中心 80% 安全区。
  *
  * 用法： node tools/make-icons.mjs
  * 只有主色或图形变了才需要重跑；产物提交进仓库，build.mjs 只做复制。
@@ -63,56 +63,79 @@ function drawExpr(size, maskable) {
   var S=${size}, MASK=${maskable}, c=document.createElement('canvas'); c.width=c.height=S;
   var g=c.getContext('2d');
   var u=S/512;
-  /* 背景：冷调浅灰蓝渐变（maskable 需要铺满全画布，内容收进中心 80% 安全区） */
-  var bg=g.createLinearGradient(0,0,0,S);
-  bg.addColorStop(0,'#F2F4F9'); bg.addColorStop(1,'#E4E9F4');
+  /* 深空黑曜径向背景 */
+  var bg=g.createRadialGradient(S*0.5,S*0.36,S*0.04,S*0.5,S*0.5,S*0.72);
+  bg.addColorStop(0,'#0B1220'); bg.addColorStop(0.6,'#06090F'); bg.addColorStop(1,'#04060A');
   g.fillStyle=bg; g.fillRect(0,0,S,S);
-  var cx=S/2, cy=S*0.55, R=S*0.30;
-  if (MASK) {
-    /* 水滴总高约 R*2.6，整体缩到中心 80% 圆内：R × 0.72 且居中 */
-    R = S*0.216;
-    cx = S/2; cy = S/2 + R*0.12;
+  /* 确定性星野微粒 */
+  var stars=[[0.12,0.18,1.5],[0.24,0.12,1.1],[0.78,0.16,1.4],[0.86,0.28,1.0],[0.15,0.74,1.2],[0.82,0.72,1.5],[0.68,0.85,1.0],[0.32,0.86,1.3],[0.09,0.46,1.0],[0.91,0.52,1.2],[0.45,0.11,1.0],[0.62,0.24,0.9],[0.36,0.68,0.9],[0.74,0.44,1.1]];
+  for(var i=0;i<stars.length;i++){
+    g.fillStyle='rgba(226,242,255,'+(0.35+(i%3)*0.2)+')';
+    g.beginPath(); g.arc(stars[i][0]*S,stars[i][1]*S,stars[i][2]*u,0,Math.PI*2); g.fill();
   }
-  /* 水滴投影 */
-  g.save(); g.shadowColor='rgba(40,60,90,.28)'; g.shadowBlur=44*u; g.shadowOffsetY=16*u;
-  var body=g.createRadialGradient(cx-R*0.35,cy-R*0.45,R*0.1,cx,cy,R);
-  body.addColorStop(0,'rgba(255,255,255,.98)');
-  body.addColorStop(0.55,'rgba(235,240,250,.92)');
-  body.addColorStop(1,'rgba(205,216,238,.88)');
-  g.fillStyle=body;
+  var cx=S/2, cy=S/2;
+  var scale = MASK ? 0.72 : 0.88;
+  var r = S*0.42*scale;
+  /* 轨道纬线/经线极细工程圆弧 */
+  g.save();
+  g.strokeStyle='rgba(148,197,255,0.14)'; g.lineWidth=1.5*u;
+  g.beginPath(); g.arc(cx,cy,r,0,Math.PI*2); g.stroke();
+  g.strokeStyle='rgba(56,189,248,0.10)'; g.lineWidth=1.2*u;
+  g.beginPath(); g.ellipse(cx,cy,r*1.08,r*0.36,-0.32,0,Math.PI*2); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.14)'; g.lineWidth=2.2*u;
+  g.beginPath(); g.arc(cx,cy,r*0.86,0,Math.PI*2); g.stroke();
+  /* 十字刻度线 */
+  g.strokeStyle='rgba(148,197,255,0.28)'; g.lineWidth=1.5*u;
+  var tk=10*u;
   g.beginPath();
-  /* 上尖下圆的滴形 */
-  g.moveTo(cx, cy-R*1.52);
-  g.bezierCurveTo(cx+R*0.92, cy-R*0.42, cx+R, cy+R*0.18, cx+R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx+R*0.68, cy+R*1.02, cx-R*0.68, cy+R*1.02, cx-R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx-R, cy+R*0.18, cx-R*0.92, cy-R*0.42, cx, cy-R*1.52);
-  g.closePath(); g.fill(); g.restore();
-  /* 滴内橙红「分红」色斑（下缘光晕） */
-  var inner=g.createRadialGradient(cx, cy+R*0.55, R*0.05, cx, cy+R*0.4, R*0.95);
-  inner.addColorStop(0,'rgba(232,70,31,.78)');
-  inner.addColorStop(0.5,'rgba(240,122,60,.38)');
-  inner.addColorStop(1,'rgba(240,122,60,0)');
-  g.fillStyle=inner;
+  g.moveTo(cx,cy-r-tk*0.6); g.lineTo(cx,cy-r+tk*0.6);
+  g.moveTo(cx,cy+r-tk*0.6); g.lineTo(cx,cy+r+tk*0.6);
+  g.moveTo(cx-r-tk*0.6,cy); g.lineTo(cx-r+tk*0.6,cy);
+  g.moveTo(cx+r-tk*0.6,cy); g.lineTo(cx+r+tk*0.6,cy);
+  g.stroke();
+  /* 几何 SpaceX 主体 X */
+  g.translate(cx,cy);
+  var k = scale * u;
+  g.fillStyle='#F0F4F8';
+  /* 左上→右下粗锋 */
   g.beginPath();
-  g.moveTo(cx, cy-R*1.52);
-  g.bezierCurveTo(cx+R*0.92, cy-R*0.42, cx+R, cy+R*0.18, cx+R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx+R*0.68, cy+R*1.02, cx-R*0.68, cy+R*1.02, cx-R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx-R, cy+R*0.18, cx-R*0.92, cy-R*0.42, cx, cy-R*1.52);
+  g.moveTo(-118*k,-112*k);
+  g.lineTo(-56*k,-112*k);
+  g.lineTo(118*k,112*k);
+  g.lineTo(56*k,112*k);
   g.closePath(); g.fill();
-  /* 滴身高光描边 */
-  g.strokeStyle='rgba(255,255,255,.95)'; g.lineWidth=5*u;
+  /* 左下短折锋 */
   g.beginPath();
-  g.moveTo(cx, cy-R*1.52);
-  g.bezierCurveTo(cx+R*0.92, cy-R*0.42, cx+R, cy+R*0.18, cx+R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx+R*0.68, cy+R*1.02, cx-R*0.68, cy+R*1.02, cx-R*0.86, cy+R*0.52);
-  g.bezierCurveTo(cx-R, cy+R*0.18, cx-R*0.92, cy-R*0.42, cx, cy-R*1.52);
-  g.closePath(); g.stroke();
-  /* 左上反光弧 */
-  g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=10*u; g.lineCap='round';
-  g.beginPath(); g.arc(cx-R*0.1, cy-R*0.28, R*0.52, Math.PI*1.05, Math.PI*1.55); g.stroke();
-  /* 右下小光点 */
-  g.fillStyle='rgba(255,255,255,.85)';
-  g.beginPath(); g.arc(cx+R*0.42, cy+R*0.52, R*0.07, 0, Math.PI*2); g.fill();
+  g.moveTo(-120*k,112*k);
+  g.lineTo(-68*k,112*k);
+  g.lineTo(-6*k,36*k);
+  g.lineTo(-34*k,6*k);
+  g.closePath(); g.fill();
+  /* 星舰轨道弧光扫掠（右上方青白渐变） */
+  var arcGrad=g.createLinearGradient(-40*k,96*k,172*k,-148*k);
+  arcGrad.addColorStop(0,'rgba(56,189,248,0.12)');
+  arcGrad.addColorStop(0.32,'#38BDF8');
+  arcGrad.addColorStop(0.75,'#E6F7FF');
+  arcGrad.addColorStop(1,'#FFFFFF');
+  g.save();
+  g.shadowColor='rgba(56,189,248,0.65)'; g.shadowBlur=18*k;
+  g.strokeStyle=arcGrad; g.lineCap='round'; g.lineWidth=18*k;
+  g.beginPath();
+  g.moveTo(-48*k,106*k);
+  g.bezierCurveTo(6*k,10*k,76*k,-74*k,166*k,-140*k);
+  g.stroke();
+  /* 弧光内芯高光 */
+  g.strokeStyle='#FFFFFF'; g.lineWidth=6*k;
+  g.beginPath();
+  g.moveTo(8*k,28*k);
+  g.bezierCurveTo(46*k,-34*k,98*k,-92*k,166*k,-140*k);
+  g.stroke();
+  /* 推进器星点 */
+  g.shadowColor='#38BDF8'; g.shadowBlur=22*k;
+  g.fillStyle='#FFFFFF';
+  g.beginPath(); g.arc(166*k,-140*k,11*k,0,Math.PI*2); g.fill();
+  g.restore();
+  g.restore();
   return c.toDataURL('image/png');
 })()`;
 }
@@ -156,7 +179,7 @@ async function main() {
 
   chrome.kill();
   console.log('\n输出目录: ' + OUT_DIR);
-  console.log('设计：光斑水滴（玻璃水滴 + 橙红「分红」色斑）');
+  console.log('设计：SpaceX 轨道发射徽章（深空黑曜 + 钛环 + 星舰弧光 X）');
 }
 
 main().catch((e) => { console.error('生成图标失败:', e.message); process.exit(1); });
