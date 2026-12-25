@@ -161,7 +161,7 @@ XJ.views.overview = (function () {
         clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
-      '<div class="earning-head"><span>今天钱替你赚了</span><span class="earning-badge">分红估算' +
+      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">LIVE · 分红估算' +
       C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
@@ -212,7 +212,9 @@ XJ.views.overview = (function () {
     var st = XJ.store;
     if (!XJ.app || !XJ.app.ensureLogosFor) return;
     if (!st.state || st.state.settings.showLogo === false) return;
-    var syms = XJ.calc.holdings(st.state, st.acc()).map(function (h) { return h.symbol; });
+    var syms = XJ.calc.holdings(st.state, st.acc())
+      .filter(function (h) { return !C.logoOf(h); })
+      .map(function (h) { return h.symbol; });
     if (syms.length) XJ.app.ensureLogosFor(syms);
   }
   function bind() {
@@ -300,7 +302,7 @@ XJ.views.overview = (function () {
     return '<section class="hero-dark overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
       '<div class="hd-row">' +
       '<div>' +
-      '<div class="lbl">预测年度分红</div>' +
+      '<div class="lbl"><span class="hd-tag">ANNUAL YIELD</span>预测年度分红</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
       '</div>' +
       '</div>' +
@@ -380,8 +382,8 @@ XJ.views.overview = (function () {
    *   默认展开生存类）。点亮顺序由 calc.coverage() 决定：分红先填生存、生存全亮后才流向品质。
    */
   var COVER_CATS = [
-    { key: 'essential', name: '生存支出', icon: '🛡' },
-    { key: 'quality', name: '品质支出', icon: '✨' },
+    { key: 'essential', name: '生存支出', icon: 'shield' },
+    { key: 'quality', name: '品质支出', icon: 'spark' },
   ];
 
   function catOf(e) { return e && e.category === 'quality' ? 'quality' : 'essential'; }
@@ -429,12 +431,12 @@ XJ.views.overview = (function () {
       var open = isOpen(c.key);
       return '<button class="cover-cat' + (open ? ' open' : '') + (g.count ? '' : ' empty') +
         '" data-act="toggleCoverCat" data-v="' + c.key + '">' +
-        '<span class="cc-ico">' + c.icon + '</span>' +
+        '<span class="cc-ico">' + UI.icon(c.icon, 15) + '</span>' +
         '<span class="cc-main"><span class="cc-name">' + c.name + '</span>' +
         '<span class="cc-sub">' + U.moneySign(g.monthlyAmount, 0) + '/月 · ' +
         g.litCount + '/' + g.count + ' 已覆盖</span></span>' +
         '<span class="cc-right">' + (g.count ? Math.round(g.progress) + '%' : '—') +
-        '<span class="cc-caret">' + (open ? '⌃' : '⌄') + '</span></span>' +
+        '<span class="cc-caret">' + UI.icon('chevron', 13) + '</span></span>' +
         '</button>' +
         '<div class="bar"><i style="width:' + g.progress.toFixed(1) + '%"></i></div>' +
         (open ? itemIcons(c.key) : '');
@@ -627,7 +629,9 @@ XJ.views.overview = (function () {
     return '<section class="card recent-div"><header><strong>近期分红</strong>' +
       '<button class="ghost-btn" data-act="openRecentCalendar" data-date="' + (events.length ? events[0].date : U.today()) + '">查看日历</button></header>' +
       (events.length ? events.map(function (e) {
-        return '<button class="recent-event" data-act="openRecentCalendar" data-date="' + U.esc(e.date) + '"><time>' + U.esc(e.date) + '</time><b>' + U.esc(e.name) +
+        return '<button class="recent-event" data-act="openRecentCalendar" data-date="' + U.esc(e.date) + '">' +
+          '<i class="re-dot ' + U.esc(e.type) + '" aria-hidden="true"></i>' +
+          '<time>' + U.esc(e.date) + '</time><b>' + U.esc(e.name) +
           '</b><span>' + labels[e.type] + '</span>' + UI.icon('chevron', 14) + '</button>';
       }).join('') : '<p class="tiny">暂无已披露的近期分红日期</p>') + '</section>';
   }
