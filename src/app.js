@@ -156,6 +156,25 @@
   }
 
   var prevRenderedTab = null;   // Tab 切换动效：记录上一次渲染的视图
+  var prevView = null;          // 方向感知动效：{ tab, sub, arg }
+  var nextNavAnim = null;       // 'push' | 'back' | 'tab-next' | 'tab-prev' | 'tab' | null
+
+  function tabIndexOf(id) {
+    var list = tabOrderList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+    return -1;
+  }
+
+  function inferNavAnim(fromTab, fromSub, toTab, toSub) {
+    if (toSub && (!fromSub || fromSub !== toSub)) return 'push';
+    if (!toSub && fromSub) return 'back';
+    if (!toSub && !fromSub && fromTab && toTab && fromTab !== toTab) {
+      var oi = tabIndexOf(fromTab), ni = tabIndexOf(toTab);
+      if (oi >= 0 && ni >= 0 && oi !== ni) return ni > oi ? 'tab-next' : 'tab-prev';
+      return 'tab';
+    }
+    return null;
+  }
 
   var holdingSearchComposing = false, holdingSearchRenderPending = false;
   document.addEventListener('compositionstart', function (event) {
@@ -176,9 +195,19 @@
     var body = document.getElementById('view-body');
     var tabs = document.getElementById('view-tabs');
     if (!top || !body || !tabs) { mountShell(); return render(); }
-    /* Tab 切换（非子页面、非首次渲染）→ 主体交叉淡入（iOS 是淡入不是横滑） */
-    var tabSwitched = prevRenderedTab !== null && !S.ui.subPage && prevRenderedTab !== S.ui.tab;
-    prevRenderedTab = S.ui.subPage ? null : S.ui.tab;
+    /* 方向感知切换/返回动效（纯 GPU transform + opacity，不克隆 DOM） */
+    var curSub = S.ui.subPage || null;
+    var tabSwitched = prevRenderedTab !== null && !curSub && prevRenderedTab !== S.ui.tab;
+    var navAnim = nextNavAnim;
+    nextNavAnim = null;
+    if (!navAnim && prevView) {
+      navAnim = inferNavAnim(prevView.tab, prevView.sub, S.ui.tab, curSub);
+    } else if (!navAnim && tabSwitched) {
+      navAnim = 'tab';
+    }
+    var returnedFromSub = !!(prevView && prevView.sub && !curSub);
+    prevRenderedTab = curSub ? null : S.ui.tab;
+    prevView = { tab: S.ui.tab, sub: curSub, arg: S.ui.subArg || null };
     var prevAnim = XJ.anim ? XJ.anim.snapshot() : null;   // ① 重建前快照（值比对动效）
     var search = document.activeElement;
     var searching = search && search.id === 'holding-search';
@@ -203,13 +232,36 @@
         },
       });
     }
-    if (tabSwitched) {
-      body.classList.remove('view-enter');
+    body.classList.remove('view-enter', 'view-push', 'view-back', 'view-tab-next', 'view-tab-prev');
+    top.classList.remove('top-push', 'top-back');
+    if (navAnim) {
       void body.offsetWidth;
-      body.classList.add('view-enter');
+      if (navAnim === 'push') {
+        body.classList.add('view-push');
+        top.classList.add('top-push');
+      } else if (navAnim === 'back') {
+        body.classList.add('view-back');
+        top.classList.add('top-back');
+      } else if (navAnim === 'tab-next') {
+        body.classList.add('view-enter', 'view-tab-next');
+      } else if (navAnim === 'tab-prev') {
+        body.classList.add('view-enter', 'view-tab-prev');
+      } else {
+        body.classList.add('view-enter');
+      }
     }
     var nav = document.querySelector('.tabbar');
-    if (nav) nav.style.display = S.ui.subPage ? 'none' : '';
+    if (nav) {
+      nav.style.display = curSub ? 'none' : '';
+      var navInner = nav.querySelector('.tabbar-inner');
+      if (navInner) {
+        navInner.classList.remove('tabbar-reveal');
+        if (returnedFromSub && navAnim === 'back') {
+          void navInner.offsetWidth;
+          navInner.classList.add('tabbar-reveal');
+        }
+      }
+    }
     var shell = document.querySelector('.app-shell');
     if (shell) shell.style.paddingBottom = S.ui.subPage ? '24px' : '';
     renderFloat();
@@ -1175,6 +1227,9 @@
   });
 
   function navTo(patch) {
+    var nextTab = patch && patch.tab !== undefined ? patch.tab : S.ui.tab;
+    var nextSub = patch && patch.subPage !== undefined ? (patch.subPage || null) : (S.ui.subPage || null);
+    nextNavAnim = inferNavAnim(S.ui.tab, S.ui.subPage || null, nextTab, nextSub);
     saveNavScroll(true);
     pendingNavScroll = null;
     S.setUI(patch);
@@ -1189,6 +1244,11 @@
     wlGroup: function (arg) { openStarGroupSheet(arg && arg.sym, arg && arg.name, true); },
   };
   function applyNav(s) {
+    var fromTab = S.ui.tab, fromSub = S.ui.subPage || null;
+    var toTab = s.tab, toSub = s.sub || null;
+    if (fromSub && !toSub) nextNavAnim = 'back';
+    else if (fromSub && toSub && fromSub !== toSub) nextNavAnim = 'back';
+    else nextNavAnim = inferNavAnim(fromTab, fromSub, toTab, toSub);
     navTop = s;
     var savedY = navScrollPositions[s.scrollKey];
     pendingNavScroll = Object.assign({}, s, { scrollY: Math.max(0, Number(savedY === undefined ? s.scrollY : savedY) || 0) });
@@ -1507,6 +1567,7 @@
 
   UI.on('closeSubPage', function () {
     /* 返回箭头与侧滑同路：栈顶是我们压入的条目就 back()，否则直接清 subPage */
+    nextNavAnim = 'back';
     if (navTop && navTop.id === 'nav') { try { history.back(); return; } catch (e) { } }
     S.setUI({ subPage: null, subArg: null });
   });
