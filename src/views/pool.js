@@ -126,7 +126,7 @@ XJ.views.pool = (function () {
     return '<button class="card holder-enter" data-act="holderEnter">' +
       '<span class="he-t">股东持股情况 <b>' + '515450' + '</b></span>' +
       '<span class="he-r">' + (H ? H.rows(H.latest()).length + ' 家参股公司' : '查看报告') +
-      '<span class="he-arrow">›</span></span></button>';
+      '<span class="he-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
   function sortStat() {
