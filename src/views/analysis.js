@@ -14,12 +14,12 @@ XJ.views.analysis = (function () {
     var html = '';
 
     /* ① 风险提醒（诚实前置） */
-    html += '<div class="warn-card"><span class="ic">⚠️</span>' +
+    html += '<div class="warn-card"><span class="ic">' + UI.icon('warn', 16) + '</span>' +
       '<span><b>风险提醒</b><br>本页数据基于你的持仓与最近交易日收盘价测算。行情来自公开渠道，可能存在瑕疵或延迟，' +
       '市值随行情波动，仅供参考，<b>不构成任何投资建议</b>。</span></div>';
 
     if (!s.count) {
-      html += UI.emptyState('📊', '暂无持仓数据', '添加持仓并同步行情后，这里会显示账户的深度分析。',
+      html += UI.emptyState('chart', '暂无持仓数据', '添加持仓并同步行情后，这里会显示账户的深度分析。',
         '<button class="ghost-btn primary" data-act="closeSubPage">返回</button>');
       return html;
     }
@@ -28,7 +28,7 @@ XJ.views.analysis = (function () {
     /* ② 总资产（深色卡） */
     var unrealized = s.totalUnrealized;
     html += '<div class="hero-dark" style="margin-bottom:12px">' +
-      '<div class="hd-status">当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
+      '<div class="hd-status"><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalMarketValue) + '</div>' +
       (delta
         ? '<div class="hd-status" style="margin-top:6px">较上次记录 <b>' + U.signMoney(delta.mv, 0) + '</b>' +
@@ -166,8 +166,7 @@ XJ.views.analysis = (function () {
     html += '</div>';                          // 收第 2 组 .an-split
     html += '<div class="note-line" style="margin-top:10px">' + UI.icon('info', 13) +
       '<span>HHI（赫芬达尔指数）越大越集中：&lt;0.15 相对分散，0.15–0.25 较为集中，&gt;0.25 高度集中。' +
-      'Σ 为累计占比，集中度高意味着单只标的大幅波动会显著影响账户整体。</span></div>' +
-      '</div>';
+      'Σ 为累计占比，集中度高意味着单只标的大幅波动会显著影响账户整体。</span></div>';
 
     return html;
   }
