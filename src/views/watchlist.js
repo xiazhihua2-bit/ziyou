@@ -293,6 +293,7 @@ XJ.views.watchlist = (function () {
     ensureIndexQuotes();
     return '<div class="wl-topbar">' +
       '<button class="wl-index" data-act="wlIndexPick" aria-label="切换指数">' +
+      '<div class="wi-kicker">' + UI.icon('satellite', 11, 1.8) + '<span>STARLINK UPLINK</span></div>' +
       '<div class="wi-name">' + U.esc(meta.name) +
       '<svg class="wi-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9.5l6 6 6-6"/></svg></div>' +
       '<div class="wi-main"><b class="' + dir + '">' + (q && q.price != null ? U.money(q.price, 2) : '—') + '</b>' +
@@ -435,7 +436,7 @@ XJ.views.watchlist = (function () {
   function poolEntryHtml() {
     if (!XJ.pool515450 && !window.ziyouSnapshots) return '';
     return '<button class="card pool-enter" data-act="poolEnter">' +
-      '<span class="pe-t">股票池 <b>' + '515450' + '</b></span>' +
+      '<span class="pe-t"><span class="hd-tag is-light">PAYLOAD MANIFEST</span>股票池 <b>' + '515450' + '</b></span>' +
       '<span class="pe-r">' + (XJ.pool515450 ? XJ.pool515450.items().length + ' 只成分股' : '查看持仓') +
       '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
