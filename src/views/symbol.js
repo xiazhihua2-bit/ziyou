@@ -376,30 +376,30 @@ XJ.views.symbol = (function () {
     /* 美股给口径说明；日股等无分红源的市场如实提示，并给出手工补录的出口 */
     var isUs = XJ.market.assetType(symbol) === 'us';
     if (isUs) {
-      html += '<div class="warn-card"><span class="ic">ⓘ</span><span>' +
+      html += '<div class="warn-card"><span class="ic">' + UI.icon('info', 15) + '</span><span>' +
         '<b>美股分红口径</b>：方案自动同步自东方财富美股 F10 公开报表，' +
         U.esc(XJ.usdiv.rateNote(st.state, symbol)) + '。<br>' +
         '实施状态按【除息日推断】（数据源没有官方进度字段）；派息日为数据源给出的真实发放日。<br>' +
         '美股按季度/月度派息，没有年报预案公告日，不绘制按财年口径的股息率曲线；' +
         '预测年分红按近 12 个月（除息日归属）年化。</span></div>';
     } else if (!XJ.market.supportsDividend(symbol)) {
-      html += '<div class="warn-card"><span class="ic">ⓘ</span><span>' +
+      html += '<div class="warn-card"><span class="ic">' + UI.icon('info', 15) + '</span><span>' +
         '<b>' + U.esc(XJ.market.kind(symbol)) + '暂无公开可用的免费分红数据源</b>，无法自动同步分红方案与派息日。<br>' +
         '可在下方「分红记录」中手工补录历史分红，系统会照常计算股价息率与分红回本进度。</span></div>';
     }
 
     /* ① 预测年分红 */
     if (h) {
-      html += '<div class="card" style="background:var(--slogan-grad);border:1px solid var(--warn-line);margin-bottom:12px">' +
-        '<div style="display:flex;align-items:flex-start">' +
+      html += '<div class="card sym-div-hero">' +
+        '<div style="display:flex;align-items:flex-start;gap:10px">' +
         '<div style="flex:1;min-width:0">' +
-        '<div class="muted" style="font-size:12px">预测年分红</div>' +
-        '<div style="font-size:32px;font-weight:750;letter-spacing:-1.2px;color:var(--dividend);margin-top:3px">' +
+        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px"><span class="hd-tag is-light">ANNUAL PROJECTION</span>预测年分红</div>' +
+        '<div style="font-size:32px;font-weight:700;letter-spacing:-1px;color:var(--dividend);margin-top:5px;font-variant-numeric:tabular-nums">' +
         U.moneySign(h.predictedDividendCny) + '</div>' +
-        '<div class="tiny" style="margin-top:6px">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
+        '<div class="tiny" style="margin-top:6px;font-variant-numeric:tabular-nums">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
         '<div class="tiny" style="margin-top:2px">' + U.esc(C.planBasisLabel(h)) + '</div>' +
         '</div>' +
-        '<button class="ghost-btn" data-act="openBasisEditor" data-symbol="' + U.esc(symbol) + '">觉得不准？</button>' +
+        '<button class="ghost-btn" data-act="openBasisEditor" data-symbol="' + U.esc(symbol) + '">口径调整</button>' +
         '</div>' +
         '</div>';
     }
