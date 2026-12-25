@@ -75,12 +75,10 @@ XJ.views.search = (function () {
 
   function listHtml() {
     if (!memo.kw) {
-      return '<div class="card" style="text-align:center;padding:30px 18px">' +
-        '<div class="tiny" style="font-size:12.5px;line-height:1.7">输入代码、名称或拼音首字母搜索<br>点右侧 <b class="c-up">☆→★</b> 加入自选分组</div></div>';
+      return UI.emptyState('search', '检索全球核心标的', '输入代码、名称或拼音首字母，点击右侧星标加入自选分组');
     }
     if (!memo.hits.length) {
-      return '<div class="card" style="text-align:center;padding:30px 18px">' +
-        '<div class="tiny" style="font-size:12.5px">没有匹配的 A股 / 港股 / 美股成分 / 日经225成分 / ETF</div></div>';
+      return UI.emptyState('radar', '未找到匹配标的', '范围限 A股 / 港股 / 美股核心指数成分 / 日经225成分 / ETF');
     }
     var shown = memo.hits.slice(0, 20);
     ensurePx(shown.map(function (h) { return h.symbol; }), function () {
