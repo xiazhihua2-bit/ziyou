@@ -29,7 +29,7 @@ XJ.views.calendar = (function () {
     var collapsed = XJ.store.folded('pendCollapsed');   // 默认折叠（util.FOLD.collapsed）
     return '<div class="pend-card' + (collapsed ? ' collapsed' : '') + '">' +
       '<button class="pend-head" data-act="togglePend">' +
-      '<span class="pend-ico">💌</span>' +
+      '<span class="pend-ico">' + UI.icon('mail', 16) + '</span>' +
       '<span class="pend-hmain">' +
       '<span class="pend-title">你有 <b>' + pend.count + '</b> 只持仓已公布分红方案，等待除权日</span>' +
       '<span class="pend-sub" data-anim="A">预计共可得 <b>' + XJ.calc.dividendAmountText(pend.amounts) + '</b>' +
@@ -62,7 +62,7 @@ XJ.views.calendar = (function () {
           '</span>' +
           '</button>';
       }).join('') +
-      '<div class="pend-foot">📅 ' + (pend.undatedCount
+      '<div class="pend-foot">' + UI.icon('calendar', 13) + ' ' + (pend.undatedCount
         ? '除权日尚未公告的方案，金额按当前持股数预估；'
         : '') +
       '除权日确定后的第二天，会自动排进日历，公告派息日后生成待核对估算，实际入账以券商流水为准</div>' +
@@ -147,10 +147,10 @@ XJ.views.calendar = (function () {
     if (pend.count > 0) {
       html += pendingCard(st, pend);
     } else if (mv.receivedTotal > 0 || mv.receivedAmounts.missing) {
-      html += '<div class="cal-banner" data-anim="A" style="background:var(--payout-banner-grad);border-color:var(--payout-banner-line);color:var(--payout-banner-fg)">' +
+      html += '<div class="cal-banner is-payout" data-anim="A">' +
         '本月分红登记（可能含未核对估算） <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
     } else {
-      html += '<div class="cal-banner" data-anim="A" style="background:var(--card-2);border-color:var(--line);color:var(--text-2)">' +
+      html += '<div class="cal-banner is-idle" data-anim="A">' +
         '当前没有等待除权的分红方案。</div>';
     }
 
