@@ -19,7 +19,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC_FILES = [
   'src/util.js', 'src/market.js', 'src/model.js', 'src/storage.js', 'src/store.js',
   'src/transfer.js', 'src/sync-core.js', 'src/usdiv.js', 'src/fetcher.js', 'src/ocr.js',
-  'src/chart.js', 'src/calc.js', 'src/ui.js', 'src/app.js',
+  'src/chart.js', 'src/calc.js', 'src/ui.js', 'src/spacex-fx.js', 'src/app.js',
   'src/views/overview.js', 'src/views/symbol.js', 'src/views/analysis.js',
   'src/views/plan.js', 'src/views/networth.js', 'src/views/divsummary.js', 'src/views/mine.js',
   'src/pool-515450.js', 'src/views/pool.js',
