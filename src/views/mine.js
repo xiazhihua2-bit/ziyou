@@ -312,8 +312,8 @@ XJ.views.mine = (function () {
       '<div style="padding:14px 16px 10px"><div class="card-head" style="margin:0"><h2>提醒与设置</h2></div></div>';
 
     /* 外观：跟随系统 / 浅色 / 深色（本机偏好，不参与跨设备同步） */
-    var theme = (s.theme === 'light' || s.theme === 'dark') ? s.theme : 'auto';
-    var THEMES = [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
+    var theme = (s.theme === 'light' || s.theme === 'dark' || s.theme === 'auto') ? s.theme : 'dark';
+    var THEMES = [['auto', '跟随系统'], ['light', '洁净浅色'], ['dark', '深空黑']];
     var themeLabel = THEMES.filter(function (t) { return t[0] === theme; })[0][1];
     html += '<div class="list-row" style="pointer-events:none">' +
       '<span class="row-ico">' + UI.icon('palette', 16) + '</span>' +
@@ -357,7 +357,7 @@ XJ.views.mine = (function () {
     html += '<div class="card">' +
       '<div class="card-head"><h2>关于</h2></div>' +
       '<div class="tiny" style="line-height:1.85">' +
-      '<b>自由</b> · 单文件 PWA。数据默认全部保存在你自己的浏览器里，' +
+      '<b>SPACEX · 轨道股息遥测</b> · 单文件 PWA。数据默认全部保存在你自己的浏览器里，' +
       '只在取行情与分红时访问公开接口。<br><br>' +
       '<b>只做记录</b>：本应用不提供股票买卖、不推荐标的、不提供任何投资建议或收益承诺。<br><br>' +
       '<b>数据来源</b>：行情与汇率来自腾讯财经公开接口，分红方案来自东方财富（A股 / 港股 / 美股）与天天基金公开接口，均为公开信息的整理，可能存在延迟或偏差，请以券商与交易所披露为准。<br><br>' +
@@ -376,7 +376,14 @@ XJ.views.mine = (function () {
   }
 
   function render() {
-    var html = '';
+    var html = '<div class="card sx-starbase-banner">' +
+      '<div class="sx-sb-top">' +
+      (XJ.spacex && XJ.spacex.spacexWordmark ? XJ.spacex.spacexWordmark() : '<b>SPACEX</b>') +
+      '<span class="hd-tag">STARBASE · ONLINE</span></div>' +
+      '<div class="sx-sb-sub">轨道股息遥测指挥中心 · 星舰 / 星链 / AI 本地终端</div>' +
+      '<div class="sx-sb-actions">' +
+      '<button type="button" class="ghost-btn primary" data-act="replayRocket">' + UI.icon('rocket', 15) + ' 重播火箭回收动画</button>' +
+      '</div></div>';
     html += renderAccounts();
     html += '<div class="section-title">交易记录</div>';
     html += renderTransactions();
