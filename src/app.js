@@ -25,6 +25,7 @@
 
   /* ---------------- 骨架 ---------------- */
   function mountShell() {
+    if (XJ.spacex && XJ.spacex.mountBackdrop) XJ.spacex.mountBackdrop();
     var root = document.getElementById('app');
     root.innerHTML =
       '<div class="app-shell">' +
@@ -89,12 +90,12 @@
     }
 
     var meta = {
-      overview: ['自由', '股息收入追踪', 'PORTFOLIO'],
-      watchlist: ['自选', '分组盯盘 · 官方图标', 'WATCHLIST'],
-      calendar: ['分红日历', '股权登记 · 除权除息 · 派息日', 'SCHEDULE'],
-      find: ['FIRE', '被动收入 · 财务自由试算', 'SIMULATION'],
-      mine: ['我的', '账户 · 数据 · 设置', 'SYSTEM'],
-    }[S.ui.tab] || ['自由', '', 'TELEMETRY'];
+      overview: ['SPACEX', '轨道股息遥测终端', 'STARLINK'],
+      watchlist: ['自选', '星链行情 · 实时盯盘', 'WATCHLIST'],
+      calendar: ['分红日历', '发射窗口 · 登记 · 除权 · 派息', 'LAUNCH WINDOW'],
+      find: ['FIRE', '逃逸速度 · 被动收入试算', 'ESCAPE VELOCITY'],
+      mine: ['我的', '星舰基地 · 账户 · 设置', 'STARBASE CMD'],
+    }[S.ui.tab] || ['SPACEX', '', 'TELEMETRY'];
 
     var sub = meta[1];
     if (S.ui.tab === 'overview' && S.hasAnyData()) {
@@ -102,19 +103,31 @@
       sub = '总市值 ' + U.moneySign(s.totalMarketValue, 0) + (s.missingFx || s.missingQuote ? '（部分）' : '') + ' · ' + S.accountName(S.acc());
     }
 
+    var isOverview = S.ui.tab === 'overview';
+    var titleEl = (isOverview && XJ.spacex && XJ.spacex.spacexWordmark)
+      ? '<h1 class="sx-top-wm">' + XJ.spacex.spacexWordmark() + '</h1>'
+      : '<h1>' + U.esc(meta[0]) + '</h1>';
+    var curTheme = (S.state.settings && S.state.settings.theme) || 'dark';
+    var isDarkNow = curTheme === 'dark' || (curTheme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
     return '<div class="topbar-row">' +
       '<div class="top-heading">' +
-      '<div class="top-title-line"><h1>' + U.esc(meta[0]) + '</h1>' +
+      '<div class="top-title-line">' + titleEl +
       '<span class="top-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
-      '<i aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC' : meta[2]) + '</span></div>' +
+      '<i aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNCING' : meta[2]) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
+      '<button class="icon-btn sx-hud-btn" data-act="replayRocket" title="重播火箭回收动画" aria-label="重播火箭回收动画">' +
+      UI.icon('rocket', 16) + '</button>' +
+      '<button class="icon-btn sx-hud-btn" data-act="quickToggleTheme" title="切换深浅主题" aria-label="切换深浅主题">' +
+      UI.icon(isDarkNow ? 'sun' : 'moon', 16) + '</button>' +
       '<button class="icon-btn' + (S.ui.busy ? ' spinning' : '') + '" data-act="refresh" title="同步数据" aria-label="同步数据">' +
-      UI.icon('refresh', 17) + '</button>' +
-      (S.ui.tab === 'overview' ?
+      UI.icon('refresh', 16) + '</button>' +
+      (isOverview ?
         '<button class="icon-btn" data-act="toggleFloat" aria-label="添加持仓" aria-expanded="' + !!S.ui.floatOpen + '">' + UI.icon('plus', 18) + '</button>' : '') +
-      '</div>';
+      '</div>' +
+      '<div class="topbar-scan' + (S.ui.busy ? ' is-busy' : '') + '" aria-hidden="true"></div>';
   }
 
   function tabsHtml() {
@@ -122,7 +135,8 @@
     return tabOrderList().map(function (t) {
       var act = S.ui.tab === t.id;
       return '<button class="tab' + (act ? ' active' : '') + '" data-act="gotoTab" data-tab="' + t.id + '" aria-label="' + t.label + '"' + (act ? ' aria-current="page"' : '') + '>' +
-        UI.icon(t.icon, 23) +
+        '<i class="tab-laser" aria-hidden="true"></i>' +
+        UI.icon(t.icon, 22) +
         '<span>' + t.label + '</span></button>';
     }).join('');
   }
@@ -4209,7 +4223,7 @@
   /** 把 settings.theme 落到 <html data-theme>：auto 时去掉属性（交回系统偏好）。
       CSS 侧的手动通道由 build.mjs 从「浅色 :root + @media dark :root」派生。 */
   function applyTheme() {
-    var t = (S.state.settings && S.state.settings.theme) || 'auto';
+    var t = (S.state.settings && S.state.settings.theme) || 'dark';
     var el = document.documentElement;
     if (t === 'light' || t === 'dark') el.setAttribute('data-theme', t);
     else el.removeAttribute('data-theme');
@@ -4217,9 +4231,9 @@
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       metas.forEach(function (m) {
         var media = m.getAttribute('media') || '';
-        if (t === 'dark') m.setAttribute('content', '#101318');
-        else if (t === 'light') m.setAttribute('content', '#F2F2F7');
-        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#101318' : '#F2F2F7');
+        if (t === 'dark') m.setAttribute('content', '#05070B');
+        else if (t === 'light') m.setAttribute('content', '#E8EEF5');
+        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#05070B' : '#E8EEF5');
       });
     } catch (e) { /* 忽略 */ }
   }
@@ -4229,6 +4243,22 @@
     if (v !== 'light' && v !== 'dark' && v !== 'auto') return;
     S.commit(function (s) { s.settings.theme = v; });
     applyTheme();
+  });
+
+  UI.on('quickToggleTheme', function () {
+    var cur = (S.state.settings && S.state.settings.theme) || 'dark';
+    var isDark = cur === 'dark' || (cur === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var next = isDark ? 'light' : 'dark';
+    S.commit(function (s) { s.settings.theme = next; });
+    applyTheme();
+  });
+
+  UI.on('replayRocket', function () {
+    if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(true);
+  });
+
+  UI.on('toggleAiDeck', function () {
+    S.setUI({ aiDeckOpen: !S.ui.aiDeckOpen });
   });
 
   UI.on('fireReset', function () {
@@ -4789,20 +4819,23 @@
     if (document.querySelector('link[rel="manifest"]')) return;
     try {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
-        '<rect width="512" height="512" rx="112" fill="#E8461F"/>' +
-        '<text x="256" y="340" font-size="260" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-weight="700" fill="#fff" text-anchor="middle">自</text></svg>';
+        '<rect width="512" height="512" rx="108" fill="#05070B"/>' +
+        '<circle cx="256" cy="256" r="204" fill="none" stroke="#38BDF8" stroke-opacity=".22" stroke-width="4"/>' +
+        '<path d="M138 144h62l174 224h-62L138 144zM136 368h52l62-76-28-30-86 106z" fill="#F0F4F8"/>' +
+        '<path d="M208 362C262 266 332 182 422 116" fill="none" stroke="#38BDF8" stroke-width="20" stroke-linecap="round"/>' +
+        '<circle cx="422" cy="116" r="14" fill="#E6F7FF"/></svg>';
       var iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       var manifest = {
-        name: '自由 · 股息收入追踪',
-        short_name: '自由',
-        description: '记录每一笔股息收入，看分红覆盖生活的进度。只做记录，不荐股。',
+        name: 'SpaceX · 轨道股息遥测',
+        short_name: 'SpaceX',
+        description: 'SPACEX 轨道股息遥测终端：星舰级持仓与被动收入任务控制面板。只做记录，不荐股。',
         start_url: location.href,
         scope: location.href.replace(/[^/]*$/, ''),
         display: 'standalone',
         /* 与部署版 dist/pwa/manifest.webmanifest 对齐：平板要能横屏 */
         orientation: 'any',
-        background_color: '#F2F2F7',
-        theme_color: '#F2F2F7',
+        background_color: '#05070B',
+        theme_color: '#05070B',
         icons: [
           { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' },
           { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'maskable' },
@@ -4893,7 +4926,8 @@
         navTop = navGuard;
       } catch (e) { navTop = NAV_BASE; }
       window.addEventListener('popstate', onPopState);
-      applyTheme();          // 外观（跟随系统 / 浅 / 深）必须在首屏渲染前落地，否则会闪一下
+      applyTheme();          // 外观（深空黑 / 洁净浅 / 跟随系统）必须在首屏渲染前落地，否则会闪一下
+      if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(false);
       S.subscribe(render);
       injectManifest();
       requestAnimationFrame(function () { setTimeout(registerSW, 0); });
