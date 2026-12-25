@@ -1114,7 +1114,7 @@ XJ.fetcher = (function () {
    * 每次调整判定规则都要 +1：缓存里低于当前版本的结论会被视为过期并重新解析，
    * 否则用户当天看到的旧结论（尤其是 'bad'）会一直保留到第二天。
    */
-  var LOGO_ALGO = 4;
+  var LOGO_ALGO = 5;
 
   function bundledLogo(symbol) {
     if (XJ.market.assetType(symbol) !== 'stock') return '';
@@ -1150,22 +1150,35 @@ XJ.fetcher = (function () {
     var embedded = bundledLogo(symbol);
     if (embedded) return Promise.resolve({ symbol: symbol, url: embedded, source: 'snapshot', algo: LOGO_ALGO });
     var domainStep = function () {
-      var cands = XJ.market.logoCandidates(symbol, domain);
-      var idx = 0;
-      function next() {
-        if (idx >= cands.length) return Promise.resolve(null);
-        var url = cands[idx++];
-        return checkLogo(url).then(function (v) {
-          /* checkLogo 的 'unknown'（超时 / ICO 解码失败 / 无 fetch）按「可显示」处理：
-             <img> 本身不需要 CORS 也不依赖 createImageBitmap，且 UI.avatar 有 onerror 回退。
-             早先只认 'ok' 会把真实的官方 ICO 图标误杀成中文头像。 */
-          if (v === 'bad') return next();
-          return (v === 'ok' ? Promise.resolve(true) : imageLoads(url)).then(function (ok) {
-            return ok ? { symbol: symbol, url: url, source: 'domain', algo: LOGO_ALGO } : next();
+      var resolveDomain = Promise.resolve(domain || null).then(function (d) {
+        if (d) return d;
+        if (XJ.market.assetType(symbol) === 'us') {
+          var preset = XJ.market.usOfficialDomain(symbol);
+          if (preset) return preset;
+          return fetchCompanyDomains([symbol]).then(function (m) {
+            return (m && m[symbol]) || null;
+          }).catch(function () { return null; });
+        }
+        return null;
+      });
+      return resolveDomain.then(function (d) {
+        var cands = XJ.market.logoCandidates(symbol, d);
+        var idx = 0;
+        function next() {
+          if (idx >= cands.length) return Promise.resolve(null);
+          var url = cands[idx++];
+          return checkLogo(url).then(function (v) {
+            /* checkLogo 的 'unknown'（超时 / ICO 解码失败 / 无 fetch）按「可显示」处理：
+               <img> 本身不需要 CORS 也不依赖 createImageBitmap，且 UI.avatar 有 onerror 回退。
+               早先只认 'ok' 会把真实的官方 ICO 图标误杀成中文头像。 */
+            if (v === 'bad') return next();
+            return (v === 'ok' ? Promise.resolve(true) : imageLoads(url)).then(function (ok) {
+              return ok ? { symbol: symbol, url: url, source: 'domain', algo: LOGO_ALGO } : next();
+            });
           });
-        });
-      }
-      return next();
+        }
+        return next();
+      });
     };
     var thsStep = function () {
       if (!XJ.market.thsF10Url(symbol)) return Promise.resolve(null);
@@ -1175,9 +1188,24 @@ XJ.fetcher = (function () {
         });
       });
     };
+    var usCands = XJ.market.usLogoCandidates ? XJ.market.usLogoCandidates(symbol) : [];
+    var usStep = function () {
+      var idx = 0;
+      function next() {
+        if (idx >= usCands.length) return Promise.resolve(null);
+        var url = usCands[idx++];
+        return imageLoads(url).then(function (ok) {
+          return ok ? { symbol: symbol, url: url, source: 'us-cdn', algo: LOGO_ALGO } : next();
+        });
+      }
+      return next();
+    };
 
-    /* A股个股：同花顺在前（更可靠）；其它市场：同花顺没有对应页面，直接走域名通道 */
-    var steps = XJ.market.thsF10Url(symbol) ? [thsStep, domainStep] : [domainStep];
+    /* A股个股：同花顺在前（更可靠）；美股：按 ticker 直取品牌图标在前，域名通道兜底；
+       其它市场（港股等）：直接走域名通道 */
+    var steps = XJ.market.thsF10Url(symbol)
+      ? [thsStep, domainStep]
+      : (usCands.length ? [usStep, domainStep] : [domainStep]);
     var i = 0;
     function run() {
       if (i >= steps.length) return Promise.resolve(null);
