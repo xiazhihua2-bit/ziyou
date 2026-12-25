@@ -2538,7 +2538,20 @@ section('【28】公司图标解析顺序与缓存失效');
   const MK = XJ.market, F = XJ.fetcher;
 
   /* 判定规则版本：升级后旧缓存必须失效，否则用户当天看不到修复效果 */
-  eq('图标规则升级后重新检查旧缓存', F.LOGO_ALGO, 4);
+  eq('图标规则升级后重新检查旧缓存', F.LOGO_ALGO, 5);
+
+  /* 美股按 ticker 直取图标候选 */
+  const usAapl = MK.usLogoCandidates('usAAPL');
+  eq('usLogoCandidates · AAPL 返回 3 个候选', usAapl.length, 3);
+  eq('usLogoCandidates · AAPL 顺序为 elbstream → FMP → parqet',
+    usAapl.join(','),
+    'https://api.elbstream.com/logos/symbol/AAPL,https://financialmodelingprep.com/image-stock/AAPL.png,https://assets.parqet.com/logos/symbol/AAPL?format=png');
+  const usBrk = MK.usLogoCandidates('usBRK');
+  eq('usLogoCandidates · BRK 含 BRK.B / BRK-B 别名候选',
+    usBrk.indexOf('https://financialmodelingprep.com/image-stock/BRK.B.png') >= 0 &&
+    usBrk.indexOf('https://assets.parqet.com/logos/symbol/BRK-B?format=png') >= 0, true);
+  eq('usLogoCandidates · 非美股返回空数组',
+    [MK.usLogoCandidates('sh600036').length, MK.usLogoCandidates('hk00700').length].join(','), '0,0');
 
   /* ★ 回归：同花顺给雅戈尔的是黑白字标（maxSat=0），
        如果对同花顺结果也做色彩判定，真标识会被误杀 —— 所以同花顺结果不走 logoVerdict */
