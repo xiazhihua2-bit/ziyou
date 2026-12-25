@@ -30,6 +30,18 @@ XJ.ui = (function () {
     chart: '<path d="M4.2 19.2v-8.8M9.6 19.2V5M15 19.2v-6M20.4 19.2H3.2"/>',
     /* 火焰（FIRE Tab）：利落双层水滴线框 */
     flame: '<path d="M12 3.2c.6 2.5-.3 4-1.6 5.5-1.2 1.4-2.7 2.8-2.7 5.2a4.3 4.3 0 0 0 8.6 0c0-1.6-.7-2.7-1.4-3.8"/><path d="M12 20.6a2.4 2.4 0 0 1-2.4-2.4c0-1.2.7-1.8 1.4-2.7.6-.8 1-1.5 1-2.7 1.3 1.1 2.4 2.6 2.4 4.5a2.4 2.4 0 0 1-2.4 3.3z"/>',
+    /* SpaceX 航天遥测扩展线框符号 */
+    scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7.5 12h9"/>',
+    shield: '<path d="M12 3.4 5 6.3v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.3L12 3.4z"/><path d="M9.4 12.1l1.8 1.8 3.6-3.7"/>',
+    spark: '<path d="M12 3.2 14.1 9.9 20.8 12l-6.7 2.1L12 20.8l-2.1-6.7L3.2 12l6.7-2.1L12 3.2z"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+    layers: '<path d="M12 3.8 3.6 8.2 12 12.6l8.4-4.4L12 3.8z"/><path d="M3.6 12.2 12 16.6l8.4-4.4"/><path d="M3.6 16.2 12 20.6l8.4-4.4"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.6 12h16.8M12 3.5c2.4 2.4 3.7 5.4 3.7 8.5s-1.3 6.1-3.7 8.5c-2.4-2.4-3.7-5.4-3.7-8.5S9.6 5.9 12 3.5z"/>',
+    palette: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor" fill-opacity=".18" stroke="none"/>',
+    bell: '<path d="M6.5 16.5h11l-1.3-2V10a4.2 4.2 0 1 0-8.4 0v4.5l-1.3 2z"/><path d="M10.2 19a2 2 0 0 0 3.6 0"/>',
+    tag: '<path d="M3.8 12.2V5.4a1.6 1.6 0 0 1 1.6-1.6h6.8l8 8-6.8 6.8-8-8z"/><circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"/>',
+    radar: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" stroke-dasharray="2.5 2.5"/><path d="M12 12l5.8-5.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.2 6.5 7.8 6 7.8-6"/>',
 
     /* ---- 底部 Tab 填充式图标（实底几何字形，currentColor 着色） ---- */
     /* 持仓 = 精密扇区盘 */
@@ -78,7 +90,7 @@ XJ.ui = (function () {
     var txt = two ? U.shortName(name) : U.initial(name);
     var fs = two ? Math.round(size * 0.30) : Math.round(size * 0.42);
     var bg = U.colorOf(key || name);
-    return '<div class="avatar"' + (cls ? ' ' + cls : '') + ' style="width:' + size + 'px;height:' + size +
+    return '<div class="avatar' + (cls ? ' ' + cls : '') + '" style="width:' + size + 'px;height:' + size +
       'px;background:' + bg + ';font-size:' + fs + 'px">' +
       '<span class="av-txt">' + U.esc(txt) + '</span>' +
       (logo ? '<img class="av-img" src="' + U.esc(logo) + '" alt="" loading="lazy" ' +
@@ -95,9 +107,17 @@ XJ.ui = (function () {
     return '<span class="pill ' + (d === 'flat' ? 'gray' : d) + '">' + U.signPct(v, dec === undefined ? 2 : dec) + '</span>';
   }
 
+  var EMPTY_ICON_MAP = {
+    '🌱': 'radar', '🔎': 'search', '🔍': 'search', '📭': 'layers',
+    '📒': 'layers', '🌾': 'radar', '📊': 'chart', '🔥': 'flame', '⭐': 'star',
+  };
+
   function emptyState(iconChar, title, desc, actionHtml) {
-    return '<div class="card"><div class="empty">' +
-      '<div class="ico">' + (iconChar || '🌱') + '</div>' +
+    var key = ICONS[iconChar] ? iconChar : (EMPTY_ICON_MAP[iconChar] || 'radar');
+    return '<div class="card empty-card"><div class="empty">' +
+      '<div class="ico hud-emblem" aria-hidden="true">' +
+      '<span class="hud-ring"></span>' + icon(key, 22, 1.5) + '</div>' +
+      '<div class="hud-status">STANDBY · 遥测待命</div>' +
       '<h3>' + U.esc(title) + '</h3>' +
       '<p>' + U.esc(desc) + '</p>' +
       (actionHtml || '') +
