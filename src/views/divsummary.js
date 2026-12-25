@@ -34,7 +34,7 @@ XJ.views.divsummary = (function () {
   function hero(sum, fun) {
     var n = sum.confirmedAmounts.missing || !sum.confirmedAmounts.total ? null : XJ.calc.funEquivalent(sum.confirmedAmounts.total, fun.monthly);
     return '<div class="card ds-hero">' +
-      '<div class="ds-cap">登记分红总额</div>' +
+      '<div class="ds-cap"><span class="hd-tag is-light">DIVIDEND LEDGER</span>登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
       '<div class="ds-kv"><span>确认实收</span><span>' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
@@ -46,8 +46,8 @@ XJ.views.divsummary = (function () {
           XJ.calc.dividendAmountText(sum.pendingAmounts) + '</span></div>'
         : '') +
       (n !== null
-        ? '<div class="ds-fun" data-anim="A">这些分红相当于 ' + U.thousands(n) + ' 个月' +
-          U.esc(fun.name) + ' 🎵</div>'
+        ? '<div class="ds-fun" data-anim="A">' + UI.icon('spark', 13) + ' <span>这些分红相当于 ' + U.thousands(n) + ' 个月' +
+          U.esc(fun.name) + '</span></div>'
         : '') +
       '<div class="ds-quote">公告估算不代表券商已入账，请按资金流水核对。</div>' +
       '</div>';
