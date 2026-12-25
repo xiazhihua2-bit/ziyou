@@ -121,7 +121,7 @@ XJ.views.holder = (function () {
       '<div class="hr-v">' + fx(r.ratio) + '%</div>' +
       '<div class="hr-v ' + chgCls + '">' + chg + '</div>' +
       '<div class="hr-rank">' + (r.rank == null ? '—' : r.rank) +
-      '<i class="hr-arrow">' + (open ? '⌃' : '⌄') + '</i></div>' +
+      '<i class="hr-arrow' + (open ? ' open' : '') + '">' + XJ.ui.icon('chevron', 12) + '</i></div>' +
       '</div>' +
       (open ? detailHtml(r) : '') + '</div>';
   }
@@ -151,7 +151,7 @@ XJ.views.holder = (function () {
       '<div class="hd-main">' + main + '</div>' +
       (brush ? '<div class="hd-brush">' + brush + '</div>' : '') +
       '<button class="hd-more" data-act="holderOpenSymbol" data-sym="' + esc(r.s) + '">' +
-      '查看 ' + esc(r.n) + ' 个股详情<span>›</span></button>' +
+      '查看 ' + esc(r.n) + ' 个股详情<span>' + XJ.ui.icon('chevron', 13) + '</span></button>' +
       '</div>';
   }
 
