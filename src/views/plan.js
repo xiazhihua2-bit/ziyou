@@ -63,15 +63,15 @@ XJ.views.plan = (function () {
       /* reached 有两种来路：全部分红覆盖目标支出 / 分红抵扣把目标抵到 0 —— 文案如实区分
          （引擎固定 r=0，这两路其实是同一条件：P0/12 ≥ base ⟺ effective = 0） */
       sub = tl.coveredByOffset
-        ? '🎉 分红已抵扣全部目标支出'
-        : '🎉 全部分红已覆盖目标支出';
+        ? '分红已抵扣全部目标支出'
+        : '全部分红已覆盖目标支出';
     } else {
       var ym = tl.date || U.ymOf(U.today());
       big = Number(ym.slice(0, 4)) + ' 年 ' + Number(ym.slice(5, 7)) + ' 月';
       sub = '距今日 ' + monthsText(tl.months);
     }
     return '<div class="card fire-hero fi-glass">' +
-      '<div class="fire-hero-row"><span class="fire-hero-title">' + title + '</span>' +
+      '<div class="fire-hero-row"><span class="fire-hero-title"><i class="eh-tick" aria-hidden="true"></i>' + title + '</span>' +
       '<span class="fs-mini-seg fi-glass" role="group">' + tierChipsHtml(tier) + '</span></div>' +
       '<div class="fire-big" id="fire-big-num" data-anim="S">' + big + '</div>' +
       '<div class="fire-sub" id="fire-big-sub" data-anim="A">' + sub + '</div>' +
@@ -106,7 +106,7 @@ XJ.views.plan = (function () {
         tip = '<div class="fire-tip ' + (d >= 0 ? 'good' : 'warn') + '" id="fire-tip-line">' +
           (d >= 0 ? '自由日提前 ' : '自由日推后 ') + monthsText(Math.abs(d)) + '</div>';
       } else if (cur.reached) {
-        tip = '<div class="fire-tip good" id="fire-tip-line">🎉 按当前滑杆参数，被动收入已可覆盖目标支出</div>';
+        tip = '<div class="fire-tip good" id="fire-tip-line">按当前滑杆参数，被动收入已可覆盖目标支出</div>';
       } else {
         tip = '<div class="fire-tip" id="fire-tip-line">按当前参数' + (cur.solvable ? '' : '暂无法测算（息率与投入不足以增长）') + '</div>';
       }
@@ -125,11 +125,11 @@ XJ.views.plan = (function () {
     var effLine = '<div class="fs-offset" id="fire-spend-eff">' +
       '<span class="fs-off-amt">分红抵扣 −' + U.moneySign(eff.offset, 0) + '/月</span>' +
       ' · 抵扣后目标 <b>' + U.moneySign(eff.effective, 0) + '/月</b>' +
-      (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣 🎉</span>' : '') +
+      (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣</span>' : '') +
       '</div>';
 
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>⚖ 试算</h2><span class="spacer"></span>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('sliders', 15) + '</span>试算</h2><span class="spacer"></span>' +
       '<button class="chip" data-act="fireReset">重置</button></div>' +
       sliderHtml('monthlySpend', spendLabel, 0, X.FIRE.spendMax, X.FIRE.spendStep, cfg.monthlySpend, spendVal, spendSwitch) +
       sliderHtml('drip', '每月攒股', 0, X.FIRE.dripMax, X.FIRE.dripStep, cfg.drip, U.moneySign(cfg.drip, 0)) +
@@ -248,7 +248,7 @@ XJ.views.plan = (function () {
     if (d0.fireNumber === null) {
       note = '组合市值息率暂无法计算（成本非正或无持仓），FI 进度待行情刷新后自动恢复（随行情自动更新）。';
     } else if (d0.gap <= 0) {
-      note = '🎉 已越过 ' + tierName(tier) + ' 的本金门槛（' + U.moneyCompact(d0.fireNumber) + '）。';
+      note = '已越过 ' + tierName(tier) + ' 的本金门槛（' + U.moneyCompact(d0.fireNumber) + '）。';
     } else {
       var newDivM = drip * (yPct === null ? 0 : yPct) / 1200;      // 每月攒股新增月分红
       var monthsNeed = drip > 0 ? Math.ceil(d0.gap / drip) : null; // 线性：本金缺口 ÷ 每月攒股
@@ -259,7 +259,7 @@ XJ.views.plan = (function () {
         '（不计价差与收益变化，随行情刷新自动更新）。';
     }
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>◎ FI 进度</h2><span class="spacer"></span>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('plan', 15) + '</span>FI 进度</h2><span class="spacer"></span>' +
       '<span class="fi-principal">FI 本金 <b data-anim="B">' + U.moneyCompact(pr.fiPrincipal) + '</b></span></div>' +
       bars +
       '<div class="fs-mini-seg fi-range-row fi-glass">' + chips + '</div>' +
@@ -284,7 +284,7 @@ XJ.views.plan = (function () {
       ? U.sum(recent, function (p) { return p.pct; }) / recent.length
       : (cov.future.length ? cov.future[0].pct : null);
     var head = '<div class="cov-head"><span class="cov-num" data-anim="S">' +
-      (avgPct === null ? (cov.coveredByOffset ? '🎉' : '—') : U.pct(avgPct, 1)) + '</span>' +
+      (avgPct === null ? (cov.coveredByOffset ? '100%' : '—') : U.pct(avgPct, 1)) + '</span>' +
       '<span class="cov-hint">' + (cov.coveredByOffset
         ? '目标已归零——分红已完全覆盖'
         : '近 12 个月平均 · 达到 100% 即 ' + tierName(tier) + ' 达成') + '</span></div>';
@@ -297,9 +297,7 @@ XJ.views.plan = (function () {
       chartSvg = XJ.chart.renderCompare(
         [{ name: '被动收入覆盖率', color: '#007AFF', points: points }],
         { unit: '%', fmtY: function (v) { return v.toFixed(0) + '%'; }, xTicks: 4,
-          area: true, hline: { value: 100, color: 'var(--payout)', label: '100% 🎉' }, chartKey: 'fireCov' });
-    } else {
-      chartHtml = '<div class="tiny" style="padding:8px 0">到账记录不足，暂无法画覆盖率曲线（有分红到账后自动出现）。</div>';
+          area: true, hline: { value: 100, color: 'var(--payout)', label: '100%' }, chartKey: 'fireCov' });
     }
     var covChips = rangeChipsHtml(range, ['3m', '6m', 'ytd', 'all', 'custom'], 'setFireCovRange');
 
@@ -317,14 +315,14 @@ XJ.views.plan = (function () {
     var newDivM = drip * (yPct === null ? 0 : yPct) / 1200;
     var note = '月均被动收入 ' + U.moneySign(passiveNow, 2) + '，目标月支出 ' + U.moneySign(eff.base, 2) +
       (eff.offset > 0 ? '（分红抵扣 ' + U.moneySign(eff.offset, 2) + '，抵扣后今天还需 ' + U.moneySign(eff.effective, 2) + '）' : '') +
-      (gapM > 0 ? '——完全覆盖还差 ' + U.moneySign(gapM, 2) + '/月' : '——已完全覆盖 🎉') +
+      (gapM > 0 ? '——完全覆盖还差 ' + U.moneySign(gapM, 2) + '/月' : '——已完全覆盖') +
       '；每月攒股 ' + U.moneySign(drip, 0) + ' 按市值息率新增月分红 ' + U.moneySign(newDivM, 2) +
       (tierTarget && tierTarget.fireNumber !== null
         ? '，完全覆盖约需 ' + U.moneyCompact(tierTarget.fireNumber) + ' 生息资产（按市值息率折算，随行情自动更新）'
         : '') + '。';
 
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>◉ 被动收入覆盖率</h2><span class="spacer"></span><span class="fs-mini-seg">' + chips + '</span></div>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('radar', 15) + '</span>被动收入覆盖率</h2><span class="spacer"></span><span class="fs-mini-seg">' + chips + '</span></div>' +
       head +
       '<div class="fs-mini-seg fi-range-row fi-glass">' + covChips + '</div>' +
       (chartSvg ? '<div class="cov-chart">' + chartSvg + '</div>' : '<div class="tiny" style="padding:8px 0">到账记录不足，暂无法画覆盖率曲线（有分红到账后自动出现）。</div>') +
@@ -352,7 +350,7 @@ XJ.views.plan = (function () {
         '</div>';
     }
     return '<div class="card">' +
-      '<div class="card-head"><h2>🏠 支出分类</h2><span class="spacer"></span></div>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('layers', 15) + '</span>支出分类</h2><span class="spacer"></span></div>' +
       group('essential', '生存支出', 'Lean FIRE 的分母') +
       group('quality', '品质支出', 'Regular / Fat FIRE 的分母') +
       '<button class="btn-block ghost" data-act="openExpenses">编辑支出项（金额批量调整 / 新增）</button>' +
@@ -363,9 +361,11 @@ XJ.views.plan = (function () {
   function entryCardHtml(st) {
     var dsum = XJ.calc.dividendSummary(st.state, st.acc(), { type: 'year' });
     return '<button class="card ds-entry" data-act="openDivSum">' +
-      '<div><div class="card-head" style="margin:0"><h2>📊 分红汇总</h2></div>' +
+      '<div><div class="card-head" style="margin:0"><h2><span class="ch-ico">' + UI.icon('chart', 15) + '</span>分红汇总</h2></div>' +
       '<div class="row-s">今年已到账 ' + dsum.count + ' 笔' + (dsum.pendingTotal ? ' · 另有预计 ' + U.moneySign(dsum.pendingTotal, 0) : '') + '</div></div>' +
-      '<div class="ds-entry-v">' + U.moneySign(dsum.total, 0) + '</div></button>';
+      '<div class="spacer"></div>' +
+      '<div class="ds-entry-v">' + U.moneySign(dsum.total, 0) + '</div>' +
+      '<span class="chev">' + UI.icon('chevron', 15) + '</span></button>';
   }
 
   /* ---------------- 主渲染 ---------------- */
@@ -395,7 +395,7 @@ XJ.views.plan = (function () {
     html += expensesCardHtml(st);
     html += entryCardHtml(st);
 
-    html += '<div class="note-line" style="margin-top:4px"><span class="ic">ℹ️</span><span>' +
+    html += '<div class="note-line" style="margin-top:4px">' + UI.icon('info', 14) + '<span>' +
       'FIRE 试算基于你自己的持仓分红与支出台账推演，只做记录与参考，不构成任何投资建议。</span></div>';
     return html;
   }
