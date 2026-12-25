@@ -208,8 +208,16 @@ XJ.views.overview = (function () {
     earningDay = clock.day;
     earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
   }
+  function ensureHoldingLogos() {
+    var st = XJ.store;
+    if (!XJ.app || !XJ.app.ensureLogosFor) return;
+    if (!st.state || st.state.settings.showLogo === false) return;
+    var syms = XJ.calc.holdings(st.state, st.acc()).map(function (h) { return h.symbol; });
+    if (syms.length) XJ.app.ensureLogosFor(syms);
+  }
   function bind() {
     unbind();
+    ensureHoldingLogos();
     var card = document.querySelector('.earnings-card');
     if (!card) return;
     earningNode = document.getElementById('earning-number');
