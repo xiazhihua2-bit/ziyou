@@ -49,8 +49,8 @@
     root.innerHTML = '<div class="float-mask" data-act="closeFloat"></div>' +
       '<div class="float-wrap" style="top:' + (box.bottom + 8) + 'px;right:' + (window.innerWidth - box.right) + 'px">' +
       '<div class="float-menu" id="holding-add-options">' +
-      '<button class="float-item" data-act="floatManual">' + UI.icon('plus', 17) + ' 手动添加</button>' +
-      '<button class="float-item" data-act="floatOcr">截图识别</button></div></div>';
+      '<button class="float-item" data-act="floatManual">' + UI.icon('plus', 16) + ' 手动添加</button>' +
+      '<button class="float-item" data-act="floatOcr">' + UI.icon('scan', 16) + ' 截图识别</button></div></div>';
   }
 
   var notifyTimer = null;
@@ -60,7 +60,7 @@
   }
 
   function topHtml() {
-    /* 子页面：返回 + 居中标题 */
+    /* 子页面：返回 + 居中标题 + 航天遥测副标 */
     if (S.ui.subPage) {
       var subTitle = {
         analysis: '账户分析',
@@ -70,20 +70,31 @@
         pool: '股票池',
         holder: '股东持股情况',
       }[S.ui.subPage] || '';
-      return '<div class="topbar-row">' +
+      var subCode = {
+        analysis: 'PORTFOLIO ANALYTICS',
+        divsummary: 'DIVIDEND LEDGER',
+        search: 'SYMBOL LOOKUP',
+        symbol: S.ui.subArg ? XJ.market.displayCode(S.ui.subArg) : 'ASSET DOSSIER',
+        pool: 'ETF · 515450',
+        holder: 'SHAREHOLDER · 515450',
+      }[S.ui.subPage] || '';
+      return '<div class="topbar-row is-sub">' +
         '<button class="icon-btn" data-act="closeSubPage" aria-label="返回">' + UI.icon('back', 18) + '</button>' +
-        '<div style="flex:1;text-align:center;min-width:0"><h1 style="font-size:17px">' + U.esc(subTitle) + '</h1></div>' +
-        '<div style="width:34px;flex:0 0 auto"></div>' +
+        '<div class="top-center">' +
+        '<h1 style="font-size:16.5px">' + U.esc(subTitle) + '</h1>' +
+        (subCode ? '<div class="top-code">' + U.esc(subCode) + '</div>' : '') +
+        '</div>' +
+        '<div style="width:40px;flex:0 0 auto"></div>' +
         '</div>';
     }
 
     var meta = {
-      overview: ['自由', '股息收入追踪'],
-      watchlist: ['自选', '分组盯盘 · 官方图标'],
-      calendar: ['分红日历', '股权登记 · 除权除息 · 派息日'],
-      find: ['FIRE', '被动收入 · 财务自由试算'],
-      mine: ['我的', '账户 · 数据 · 设置'],
-    }[S.ui.tab] || ['自由', ''];
+      overview: ['自由', '股息收入追踪', 'PORTFOLIO'],
+      watchlist: ['自选', '分组盯盘 · 官方图标', 'WATCHLIST'],
+      calendar: ['分红日历', '股权登记 · 除权除息 · 派息日', 'SCHEDULE'],
+      find: ['FIRE', '被动收入 · 财务自由试算', 'SIMULATION'],
+      mine: ['我的', '账户 · 数据 · 设置', 'SYSTEM'],
+    }[S.ui.tab] || ['自由', '', 'TELEMETRY'];
 
     var sub = meta[1];
     if (S.ui.tab === 'overview' && S.hasAnyData()) {
@@ -92,15 +103,17 @@
     }
 
     return '<div class="topbar-row">' +
-      '<div style="min-width:0">' +
-      '<h1>' + U.esc(meta[0]) + '</h1>' +
+      '<div class="top-heading">' +
+      '<div class="top-title-line"><h1>' + U.esc(meta[0]) + '</h1>' +
+      '<span class="top-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
+      '<i aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC' : meta[2]) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
       '<button class="icon-btn' + (S.ui.busy ? ' spinning' : '') + '" data-act="refresh" title="同步数据" aria-label="同步数据">' +
-      UI.icon('refresh', 18) + '</button>' +
+      UI.icon('refresh', 17) + '</button>' +
       (S.ui.tab === 'overview' ?
-        '<button class="icon-btn" data-act="toggleFloat" aria-label="添加持仓" aria-expanded="' + !!S.ui.floatOpen + '">' + UI.icon('plus', 19) + '</button>' : '') +
+        '<button class="icon-btn" data-act="toggleFloat" aria-label="添加持仓" aria-expanded="' + !!S.ui.floatOpen + '">' + UI.icon('plus', 18) + '</button>' : '') +
       '</div>';
   }
 
@@ -213,7 +226,12 @@
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
-    XJ.views.overview.unbind(); // 全量重建或离页时释放分红时钟
+    /* 全量重建或切页时释放各视图的定时器 / IntersectionObserver */
+    ['overview', 'watchlist'].forEach(function (vk) {
+      if (XJ.views[vk] && typeof XJ.views[vk].unbind === 'function') {
+        try { XJ.views[vk].unbind(); } catch (e) { /* 忽略 */ }
+      }
+    });
     body.innerHTML = viewHtml();
     tabs.innerHTML = tabsHtml();
     if (searching) {
@@ -337,6 +355,9 @@
       if (!opts.silent) UI.toast('当前页面没有可刷新的标的');
       return Promise.resolve();
     }
+    var startState = S.state;
+    function isStale() { return S.state !== startState; }
+    function abortStale() { syncing = false; S.ui.busy = false; S.ui.status = ''; }
     syncing = true;
     S.ui.busy = true;
     S.ui.status = '正在同步行情…';
@@ -350,6 +371,7 @@
       XJ.fetcher.fetchQuotes(syms),
       XJ.fetcher.fetchFX().catch(function () { return {}; }),
     ]).then(function (res) {
+      if (isStale()) { abortStale(); return; }
       var quotes = res[0] || {}, fx = res[1] || {};
       mergeRates(fx);
 
@@ -367,10 +389,12 @@
       throttledNotify(0);
 
       return XJ.fetcher.fetchDividends(syms, function (kind, i, t, sym, label) {
+        if (isStale()) return;
         S.ui.status = '正在同步' + (label || '分红方案') + ' ' + i + '/' + t + '…';
         throttledNotify(400);
       });
     }).then(function (res) {
+      if (isStale()) { abortStale(); return; }
       var planMap = (res && res.plans) || {};
       var planCount = 0;
       Object.keys(planMap).forEach(function (sym) {
@@ -390,11 +414,13 @@
         return !(S.state.symbols[s] && S.state.symbols[s].domain);
       });
       return XJ.fetcher.fetchCompanyDomains(needDomain).then(function (domains) {
+        if (isStale()) { abortStale(); return; }
         Object.keys(domains).forEach(function (s) {
           if (S.state.symbols[s]) S.state.symbols[s].domain = domains[s];
         });
         return healSymbolNames();
       }).then(function (healed) {
+        if (isStale()) { abortStale(); return; }
         var recAdded = C.applyAutoReceived(S.state);
         if (supportedCount > failedPlans.length) S.state.settings.lastPlanAt = U.nowStamp();
         /* 每日资产快照（人民币口径，同一天覆盖同一条） */
@@ -423,6 +449,7 @@
         if (S.state.settings && S.state.settings.showYieldBench) ensureBench(false);
       });
     }).catch(function (e) {
+      if (isStale()) { abortStale(); return; }
       console.error('[sync]', e);
       S.ui.busy = false;
       S.ui.status = '刷新失败，可稍后重试';
@@ -520,8 +547,10 @@
     });
     if (!need.length) return Promise.resolve(0);
 
+    var startState = S.state;
     logoResolving = true;
     return XJ.fetcher.resolveLogos(need, 2).then(function (hits) {
+      if (S.state !== startState) { logoResolving = false; return 0; }
       var got = 0;
       need.forEach(function (it) {
         var rec = S.state.symbols[it.symbol];
@@ -540,7 +569,8 @@
         }
       });
       logoResolving = false;
-      S.commitNow(null);
+      if (got) S.commitNow(null);
+      else if (XJ.storage && XJ.storage.save) XJ.storage.save(S.state);
       return got;
     }).catch(function () { logoResolving = false; return 0; });
   }
@@ -574,6 +604,8 @@
       need.push({ symbol: sym, domain: rec.domain || null });
     });
     if (!need.length) return Promise.resolve(finish(0));
+    var startState = S.state;
+    function clearPending() { need.forEach(function (it) { delete logoPending[it.symbol]; }); }
 
     return Promise.resolve().then(function () {
       /* 自选股没走过持仓的域名抓取：先补官网域名（A/港有 F10 源；美股优先走 ticker 直取不阻塞等待域名），再验真候选 */
@@ -583,6 +615,7 @@
       }).map(function (it) { return it.symbol; });
       if (!miss.length) return null;
       return XJ.fetcher.fetchCompanyDomains(miss).then(function (m) {
+        if (S.state !== startState) return;
         need.forEach(function (it) {
           if (!it.domain && m && m[it.symbol]) {
             it.domain = m[it.symbol];
@@ -592,8 +625,10 @@
         });
       }).catch(function () { });
     }).then(function () {
+      if (S.state !== startState) { clearPending(); return null; }
       return XJ.fetcher.resolveLogos(need, 2);
     }).then(function (hits) {
+      if (!hits || S.state !== startState) { clearPending(); return finish(0); }
       var got = 0;
       need.forEach(function (it) {
         delete logoPending[it.symbol];
@@ -612,7 +647,8 @@
           rec.logoState = 'bad';
         }
       });
-      S.commitNow(null);
+      if (got) S.commitNow(null);
+      else if (XJ.storage && XJ.storage.save) XJ.storage.save(S.state);
       return finish(got);
     }).catch(function () {
       need.forEach(function (it) { delete logoPending[it.symbol]; });
@@ -3242,10 +3278,6 @@
    */
   function ensureSymbolAssets(sym) {
     if (!S.state.symbols[sym]) return Promise.resolve(false);
-    /* 已有 ok 结论 / 今天已试过 → 不重复拉（点星换组等重复触发场景） */
-    if (!XJ.market.logoStale(S.state.symbols[sym], U.today(), XJ.fetcher.LOGO_ALGO)) {
-      return Promise.resolve(false);
-    }
     /* 已有有效结论（或今天已试过）不重复拉慢接口；新记录 logoStale 恒真 */
     if (!XJ.market.logoStale(S.state.symbols[sym], U.today(), XJ.fetcher.LOGO_ALGO)) {
       return Promise.resolve(false);
@@ -4110,7 +4142,7 @@
       var eff = C.fireEffectiveSpend(cfg);
       var effTxt = '<span class="fs-off-amt">分红抵扣 −' + U.moneySign(eff.offset, 0) + '/月</span>' +
         ' · 抵扣后目标 <b>' + U.moneySign(eff.effective, 0) + '/月</b>' +
-        (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣 🎉</span>' : '');
+        (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣</span>' : '');
       if (effEl.__effTxt !== effTxt) { effEl.__effTxt = effTxt; effEl.innerHTML = effTxt; }
     }
     return tl;
@@ -4181,6 +4213,15 @@
     var el = document.documentElement;
     if (t === 'light' || t === 'dark') el.setAttribute('data-theme', t);
     else el.removeAttribute('data-theme');
+    try {
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      metas.forEach(function (m) {
+        var media = m.getAttribute('media') || '';
+        if (t === 'dark') m.setAttribute('content', '#101318');
+        else if (t === 'light') m.setAttribute('content', '#F2F2F7');
+        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#101318' : '#F2F2F7');
+      });
+    } catch (e) { /* 忽略 */ }
   }
 
   UI.on('setTheme', function (node) {
