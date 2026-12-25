@@ -843,6 +843,68 @@ try {
   const largeShot = await browser.send('Page.captureScreenshot', {}, sessionId);
   fs.writeFileSync(path.join(PROJ,'shots','overview','earnings-large-320.png'),Buffer.from(largeShot.data,'base64'));
   ok('千万级累计金额在320px窄屏保持单行');
+
+  // 美股持仓图标验收：先恢复在线网络，再注入 AAPL / BRK / KO / SPY，验证持仓卡片渲染官方公司图标且解码成功
+  await browser.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, sessionId);
+  const usLogoCheck = await browser.send('Runtime.evaluate', {
+    expression: `(async () => {
+      var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+      var s = XJ.model.fromImport(SEED_JSON);
+      s.settings.fx = { HKD: 0.92, USD: 7.2, JPY: 0.048, updatedAt: '2026-12-25T00:00:00Z' };
+      var stocks = [
+        ['usAAPL', 'AAPL', '苹果', 230],
+        ['usBRK', 'BRK', '伯克希尔', 450],
+        ['usKO', 'KO', '可口可乐', 65],
+        ['usSPY', 'SPY', 'SPDR标普500ETF', 580],
+      ];
+      stocks.forEach(function(item) {
+        var sym = item[0], code = item[1], name = item[2], price = item[3];
+        s.symbols[sym] = { symbol: sym, code: code, market: 'us', name: name, type: 'STOCK', dividendBasis: { type: 'years', value: 1 } };
+        s.quoteCache[sym] = { symbol: sym, name: name, code: code, price: price, prevClose: price - 1, changePct: 0.3, quoteTime: '20261224160000' };
+        s.transactions.push({ txId: 'tx_' + sym, accountId: 'acc_1', symbol: sym, action: 'BUY', date: '2025-01-10', quantity: 10, price: price * 0.95, fee: 0, note: '', createdAt: '2025-01-10T00:00:00Z' });
+      });
+      XJ.store.init(s);
+      XJ.store.setUI({ tab: 'overview', subPage: null, accountId: XJ.calc.ALL, marketFilter: 'us' });
+      var listEl = document.querySelector('.hold-list');
+      if (listEl) listEl.scrollIntoView({ block: 'start' });
+      function readRows() {
+        return stocks.map(function(item) {
+          var sym = item[0];
+          var card = document.querySelector('.hc-main[data-symbol="' + sym + '"]');
+          var img = card && card.querySelector('.avatar .av-img');
+          var rec = XJ.store.state.symbols[sym] || {};
+          return {
+            symbol: sym,
+            logoState: rec.logoState || null,
+            logoSource: rec.logoSource || null,
+            logoUrl: rec.logoUrl || null,
+            hasImg: !!img,
+            complete: !!(img && img.complete),
+            naturalWidth: img ? img.naturalWidth : 0,
+          };
+        });
+      }
+      var rows = readRows();
+      for (var i = 0; i < 60; i++) {
+        var el = document.querySelector('.hold-list');
+        if (el) el.scrollIntoView({ block: 'start' });
+        rows = readRows();
+        var allOk = rows.every(function(r){ return r.logoState === 'ok' && r.hasImg && r.complete && r.naturalWidth > 0; });
+        var allSettled = rows.every(function(r){ return r.logoState === 'ok' || r.logoState === 'bad'; });
+        if (allOk || (allSettled && rows.some(function(r){ return r.logoState === 'bad'; }))) break;
+        await sleep(250);
+      }
+      return rows;
+    })()`.replace('SEED_JSON', JSON.stringify(seed)),
+    awaitPromise: true,
+    returnByValue: true,
+  }, sessionId);
+  const usRows = (usLogoCheck.result && usLogoCheck.result.value) || [];
+  if (usRows.length === 4 && usRows.every((r) => r.hasImg && r.complete && r.naturalWidth > 0 && r.logoState === 'ok')) {
+    ok('美股持仓卡片公司图标全部渲染成功（' + usRows.map((r) => r.symbol + ':' + r.naturalWidth + 'px').join(', ') + '）');
+  } else {
+    bad('美股持仓图标渲染异常 ' + JSON.stringify(usRows));
+  }
   browser.close();
 } catch (e) {
   bad('异常: ' + (e && e.message ? e.message : String(e)));
