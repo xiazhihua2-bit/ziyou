@@ -153,6 +153,36 @@ XJ.market = (function () {
     return US_OFFICIAL_DOMAINS[String(codeOf(symbol)).toUpperCase()] || null;
   }
 
+  /* ---------------- 美股按 ticker 直取图标候选 ----------------
+   * 三个公共 ticker 图标源（均实测可在浏览器 <img> 直接加载，且不存在的代码严格返回 404）：
+   *   1) elbstream: 覆盖面最广（含裸 BRK、ETF SPY/QQQ/SCHD/VOO 及黑白品牌 AAPL/NKE/UBER）
+   *   2) financialmodelingprep (FMP): PNG 图标，支持 BRK.B 等双类股
+   *   3) parqet: PNG 图标，支持 BRK-B 等双类股
+   */
+  var US_LOGO_ALIASES = {
+    BRK: ['BRK.B', 'BRK-B'],
+    BF: ['BF.B', 'BF-B'],
+  };
+
+  function usLogoCandidates(symbol) {
+    if (assetType(symbol) !== 'us') return [];
+    var code = String(codeOf(symbol) || '').toUpperCase();
+    if (!code) return [];
+    var out = [
+      'https://api.elbstream.com/logos/symbol/' + encodeURIComponent(code),
+      'https://financialmodelingprep.com/image-stock/' + encodeURIComponent(code) + '.png',
+      'https://assets.parqet.com/logos/symbol/' + encodeURIComponent(code) + '?format=png',
+    ];
+    var aliases = US_LOGO_ALIASES[code];
+    if (aliases) {
+      aliases.forEach(function (al) {
+        out.push('https://financialmodelingprep.com/image-stock/' + encodeURIComponent(al) + '.png');
+        out.push('https://assets.parqet.com/logos/symbol/' + encodeURIComponent(al) + '?format=png');
+      });
+    }
+    return out;
+  }
+
   /**
    * 该标的的公司图标是否需要（重新）解析。纯函数，便于验收。
    *   · 判定规则升级过（rec.logoAlgo 低于当前 algo）→ 需要，旧结论视为过期
@@ -619,6 +649,7 @@ XJ.market = (function () {
     rootDomain: rootDomain, cleanDomain: cleanDomain,
     logoCandidates: logoCandidates, thsF10Url: thsF10Url,
     US_OFFICIAL_DOMAINS: US_OFFICIAL_DOMAINS, usOfficialDomain: usOfficialDomain,
+    usLogoCandidates: usLogoCandidates,
     parseThsLogo: parseThsLogo, THS_LOGO_RE: THS_LOGO_RE,
     logoStale: logoStale,
     prefixForAStock: prefixForAStock, pad5: pad5,
