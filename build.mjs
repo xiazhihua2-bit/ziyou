@@ -34,6 +34,7 @@ const JS_FILES = [
   'src/sync-transport.js', // 传输层（换后端只改这个文件）
   'src/sync.js',           // 编排层（依赖 store / storage / sync-core）
   'src/ui.js',
+  'src/spacex-fx.js',      // SpaceX 火箭回收开场动效 / 轨道背景 / 星链+AI遥测组件
   'src/dnd.js',            // 长按拖拽排序引擎（Tab / 分组管理共用）
   'src/views/overview.js',
   'src/views/networth.js',
@@ -57,9 +58,9 @@ const JS_FILES = [
 const OCR_KEY = (process.env.ZIYOU_OCR_KEY || '').trim();
 const KEY_PLACEHOLDER = '__XJ_OCR_KEY__';
 
-const APP_NAME = '自由 · 股息收入追踪';
-const SHORT_NAME = '自由';
-const THEME = '#F2F2F7';
+const APP_NAME = 'SpaceX · 轨道股息遥测';
+const SHORT_NAME = 'SpaceX';
+const THEME = '#05070B';
 const ICON_FILES = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 /* ---------------- 手动主题通道（构建期派生，源码零漂移） ----------------
@@ -144,7 +145,7 @@ const version = createHash('sha1').update(onlineHtml + read('assets/sw.template.
 const manifest = {
   name: APP_NAME,
   short_name: SHORT_NAME,
-  description: '记录每一笔股息收入，看分红覆盖生活的进度。只做记录，不荐股。',
+  description: 'SPACEX 轨道股息遥测终端：星舰级持仓与被动收入任务控制面板。只做记录，不荐股。',
   /* 全部用相对路径：同一份目录既能部署到根路径（Vercel），也能部署到子路径（GitHub Pages /repo/） */
   start_url: './',
   scope: './',
