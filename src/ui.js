@@ -2,67 +2,67 @@
 XJ.ui = (function () {
   var U = XJ.util;
 
-  /* ---------------- 图标 ---------------- */
+  /* ---------------- 图标（精密几何线条 · SpaceX 极简工程审美） ---------------- */
   var ICONS = {
-    overview: '<path d="M3.2 10.6 12 3.2l8.8 7.4"/><path d="M5.6 9.6V20a1 1 0 0 0 1 1h10.8a1 1 0 0 0 1-1V9.6"/><path d="M9.6 21v-5.8h4.8V21"/>',
-    calendar: '<rect x="3.2" y="4.8" width="17.6" height="15.6" rx="3.2"/><path d="M3.2 9.6h17.6M8.2 3v3.4M15.8 3v3.4"/>',
-    plan: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
-    mine: '<circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20.2c.9-3.9 3.9-6.1 7.4-6.1s6.5 2.2 7.4 6.1"/>',
-    refresh: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.2 4v4.4h-4.4"/>',
-    plus: '<path d="M12 5.2v13.6M5.2 12h13.6"/>',
-    chevron: '<path d="M9.2 5.4 15.8 12l-6.6 6.6"/>',
-    back: '<path d="M14.8 5.4 8.2 12l6.6 6.6"/>',
-    close: '<path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/>',
-    menu: '<path d="M4 6.6h16M4 12h16M4 17.4h16"/>',
+    overview: '<path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.3h4.4v5.3"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.2" rx="2"/><path d="M3.5 9.6h17M8.2 3v3.5M15.8 3v3.5"/>',
+    plan: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
+    mine: '<circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20c1.1-3.8 3.9-5.8 7.2-5.8s6.1 2 7.2 5.8"/>',
+    refresh: '<path d="M19.8 12a7.8 7.8 0 1 1-2.2-5.4"/><path d="M20 4.2v4.3h-4.3"/>',
+    plus: '<path d="M12 4.8v14.4M4.8 12h14.4"/>',
+    chevron: '<path d="M9.2 5.6 15.6 12l-6.4 6.4"/>',
+    back: '<path d="M14.8 5.6 8.4 12l6.4 6.4"/>',
+    close: '<path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     /* 自选星标：空心（stroke）与实心（fill）两个形态，图五搜索结果用 */
-    star: '<path d="M12 3.8l2.5 5.1 5.7.8-4.1 4 1 5.6L12 16.6l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
-    starF: '<path fill="currentColor" stroke="none" d="M12 3.8l2.5 5.1 5.7.8-4.1 4 1 5.6L12 16.6l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>',
-    trash: '<path d="M4.2 7h15.6"/><path d="M9.4 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.8a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="M6.6 7l.8 12.1a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9L17.4 7"/>',
-    edit: '<path d="M4 20h4.2L20 8.2A2.8 2.8 0 0 0 16 4.2L4.2 16v4z"/>',
-    download: '<path d="M12 3.4v11.8"/><path d="M7.6 10.6 12 15l4.4-4.4"/><path d="M4.2 20h15.6"/>',
-    upload: '<path d="M12 15V3.4"/><path d="M7.6 7.6 12 3.2l4.4 4.4"/><path d="M4.2 20h15.6"/>',
-    search: '<circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/>',
-    check: '<path d="M5 12.6l4.6 4.6L19 7"/>',
-    info: '<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4M12 7.9v.2"/>',
-    warn: '<path d="M12 3.8 2.9 19.4h18.2z"/><path d="M12 9.8v4.2M12 17v.2"/>',
-    gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.6 14.4a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 1 1-4 0v-.11a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 1 1 0-4h.11a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9.1a1.7 1.7 0 0 0 1.03-1.55V3a2 2 0 1 1 4 0v.11a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9.1a1.7 1.7 0 0 0 1.55 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.29 1.03z"/>',
-    wallet: '<rect x="3.2" y="5.6" width="17.6" height="12.8" rx="3"/><path d="M3.2 10h17.6"/><circle cx="16.4" cy="14.2" r="1.1" fill="currentColor" stroke="none"/>',
-    chart: '<path d="M4 19.2V10M10 19.2V4.8M16 19.2v-6.4M21 19.2H3"/>',
-    /* 火焰（FIRE Tab）：外焰水滴形 + 内焰小滴，与全套 1.7 描边风格一致 */
-    flame: '<path d="M12 3.2c.5 2.6-.4 4.1-1.7 5.6-1.2 1.4-2.7 2.8-2.7 5.2a4.4 4.4 0 0 0 8.8 0c0-1.6-.7-2.7-1.4-3.8"/><path d="M12 20.8a2.5 2.5 0 0 1-2.5-2.5c0-1.2.8-1.9 1.5-2.8.6-.8 1-1.5 1-2.7 1.4 1.1 2.5 2.7 2.5 4.6a2.5 2.5 0 0 1-2.5 3.4z"/>',
+    star: '<path d="M12 3.8l2.4 5 5.6.8-4 3.9.9 5.5L12 16.4l-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/>',
+    starF: '<path fill="currentColor" stroke="none" d="M12 3.8l2.4 5 5.6.8-4 3.9.9 5.5L12 16.4l-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/>',
+    trash: '<path d="M4.2 7h15.6"/><path d="M9.5 7V5h5v2"/><path d="M6.8 7l.7 12.2a1.5 1.5 0 0 0 1.5 1.3h6a1.5 1.5 0 0 0 1.5-1.3L17.2 7"/>',
+    edit: '<path d="M4.5 19.5h3.8L19.6 8.2a2.4 2.4 0 0 0-3.4-3.4L4.5 16.1v3.4z"/>',
+    download: '<path d="M12 3.5v11.6"/><path d="M7.6 10.8 12 15.2l4.4-4.4"/><path d="M4.2 20h15.6"/>',
+    upload: '<path d="M12 15.2V3.6"/><path d="M7.6 7.8 12 3.4l4.4 4.4"/><path d="M4.2 20h15.6"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 20 20"/>',
+    check: '<path d="M4.8 12.4l4.8 4.8L19.2 6.8"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.8v.3"/>',
+    warn: '<path d="M12 4 3 19.2h18z"/><path d="M12 10v4M12 16.8v.3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 14.3a1.6 1.6 0 0 0 .3 1.8l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a1.9 1.9 0 1 1-3.8 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a1.9 1.9 0 1 1 0-3.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a1.9 1.9 0 1 1 3.8 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.1a1.9 1.9 0 1 1 0 3.8h-.1a1.6 1.6 0 0 0-1.3 1z"/>',
+    wallet: '<rect x="3.5" y="5.8" width="17" height="12.4" rx="2"/><path d="M3.5 10h17"/><circle cx="16.4" cy="14" r="1.1" fill="currentColor" stroke="none"/>',
+    chart: '<path d="M4.2 19.2v-8.8M9.6 19.2V5M15 19.2v-6M20.4 19.2H3.2"/>',
+    /* 火焰（FIRE Tab）：利落双层水滴线框 */
+    flame: '<path d="M12 3.2c.6 2.5-.3 4-1.6 5.5-1.2 1.4-2.7 2.8-2.7 5.2a4.3 4.3 0 0 0 8.6 0c0-1.6-.7-2.7-1.4-3.8"/><path d="M12 20.6a2.4 2.4 0 0 1-2.4-2.4c0-1.2.7-1.8 1.4-2.7.6-.8 1-1.5 1-2.7 1.3 1.1 2.4 2.6 2.4 4.5a2.4 2.4 0 0 1-2.4 3.3z"/>',
 
-    /* ---- 底部 Tab 填充式图标（图一长桥风：实底字形，currentColor 着色） ---- */
-    /* 持仓 = 饼图：主体盘（右上缺口）+ 分离扇区 */
-    'tab-hold': '<path fill="currentColor" stroke="none" d="M12 13.2V5.6A7.6 7.6 0 1 0 19.6 13.2Z"/>' +
-      '<path fill="currentColor" stroke="none" d="M14.2 3.2a7.6 7.6 0 0 1 6.6 6.6h-6.6Z"/>',
-    /* 自选 = 书签 + 加号镂空（evenodd） */
+    /* ---- 底部 Tab 填充式图标（实底几何字形，currentColor 着色） ---- */
+    /* 持仓 = 精密扇区盘 */
+    'tab-hold': '<path fill="currentColor" stroke="none" d="M11.6 12.8V5.2A7.6 7.6 0 1 0 19.2 12.8Z"/>' +
+      '<path fill="currentColor" stroke="none" d="M13.8 3.2a7.6 7.6 0 0 1 6.8 6.8h-6.8Z"/>',
+    /* 自选 = 利落书签 + 加号镂空（evenodd） */
     'tab-watch': '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
-      'M6.9 3.2h10.2c1.24 0 2.25 1.01 2.25 2.25v15.1c0 .93-1.05 1.47-1.8.93L12 17.9l-5.55 3.58c-.75.54-1.8 0-1.8-.93V5.45c0-1.24 1.01-2.25 2.25-2.25Z' +
-      'M11.25 7.5h1.5v1.9h1.9v1.5h-1.9v1.9h-1.5v-1.9h-1.9V9.4h1.9Z"/>',
-    /* 分红日历 = 台历：双挂耳（实底）+ 页身（网格圆点镂空） */
-    'tab-cal': '<path fill="currentColor" stroke="none" d="M8.1 2.4c.5 0 .9.4.9.9v1.9c0 .5-.4.9-.9.9s-.9-.4-.9-.9V3.3c0-.5.4-.9.9-.9Zm7.8 0c.5 0 .9.4.9.9v1.9c0 .5-.4.9-.9.9s-.9-.4-.9-.9V3.3c0-.5.4-.9.9-.9Z"/>' +
+      'M6.6 3.2h10.8c1.1 0 2 .9 2 2v15.4c0 .8-.95 1.25-1.6.78L12 17.6l-5.8 3.82c-.65.47-1.6.02-1.6-.78V5.2c0-1.1.9-2 2-2Z' +
+      'M11.25 7.4h1.5v2h2v1.5h-2v2h-1.5v-2h-2V9.4h2Z"/>',
+    /* 分红日历 = 几何台历（双挂耳 + 精密点阵镂空） */
+    'tab-cal': '<path fill="currentColor" stroke="none" d="M8 2.5h1.6v3.2H8Zm6.4 0H16v3.2h-1.6Z"/>' +
       '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
-      'M6.2 5.6h11.6c1.3 0 2.35 1.05 2.35 2.35v9.9c0 1.3-1.05 2.35-2.35 2.35H6.2c-1.3 0-2.35-1.05-2.35-2.35v-9.9C3.85 6.65 4.9 5.6 6.2 5.6Z' +
-      'M8.15 9.35a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z' +
-      'M12 9.35a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z' +
-      'M15.85 9.35a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z' +
-      'M8.15 13.75a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z' +
-      'M12 13.75a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1Z"/>',
+      'M5.6 5.5h12.8c1.1 0 2 .9 2 2v10.6c0 1.1-.9 2-2 2H5.6c-1.1 0-2-.9-2-2V7.5c0-1.1.9-2 2-2Z' +
+      'M8.2 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
+      'M12 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
+      'M15.8 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
+      'M8.2 14.1a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
+      'M12 14.1a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>',
     /* FIRE = 实底火焰 + 内焰镂空 */
     'tab-fire': '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
-      'M12 21.5c-3.45 0-6.25-2.68-6.25-6.1 0-2.5 1.35-4.15 2.7-5.65 1.3-1.45 2.55-2.85 2.95-4.95.25.9.35 2.15.05 3.35 1-1 1.9-2.35 2.05-4.25 2.5 1.75 4.8 4.85 4.8 8.55 0 3.42-2.8 6.1-6.25 6.1Z' +
-      'M12 19.7c-1.5 0-2.7-1.15-2.7-2.6 0-1.2.75-1.95 1.45-2.75.5-.55.95-1.1 1.2-1.9.9 1.05 2.75 2.7 2.75 4.65 0 1.45-1.2 2.6-2.7 2.6Z"/>',
-    /* 我的 = 实底人像 */
+      'M12 21.3c-3.4 0-6.1-2.6-6.1-6 0-2.4 1.3-4.1 2.6-5.5 1.3-1.4 2.5-2.8 2.9-4.9.3.9.4 2.1.1 3.3 1-1 1.9-2.3 2-4.1 2.5 1.7 4.7 4.8 4.7 8.4 0 3.3-2.7 5.8-6.2 5.8Z' +
+      'M12 19.4c-1.4 0-2.6-1.1-2.6-2.5 0-1.1.7-1.9 1.4-2.6.5-.6.9-1.1 1.2-1.9.9 1 2.6 2.6 2.6 4.5 0 1.4-1.2 2.5-2.6 2.5Z"/>',
+    /* 我的 = 极简实底人像 */
     'tab-mine': '<path fill="currentColor" stroke="none" d="' +
-      'M12 3.4a4.15 4.15 0 1 1 0 8.3 4.15 4.15 0 0 1 0-8.3Z' +
-      'M12 13.3c4.3 0 7.7 2.5 7.7 5.7 0 .94-.76 1.7-1.7 1.7H6c-.94 0-1.7-.76-1.7-1.7 0-3.2 3.4-5.7 7.7-5.7Z"/>',
+      'M12 3.6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z' +
+      'M12 13.4c4.3 0 7.6 2.3 7.6 5.4 0 .9-.7 1.6-1.6 1.6H6c-.9 0-1.6-.7-1.6-1.6 0-3.1 3.3-5.4 7.6-5.4Z"/>',
   };
 
   function icon(name, size, stroke) {
     var p = ICONS[name] || '';
     size = size || 24;
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size +
-      '" fill="none" stroke="currentColor" stroke-width="' + (stroke || 1.7) +
+      '" fill="none" stroke="currentColor" stroke-width="' + (stroke || 1.6) +
       '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   }
 
@@ -229,7 +229,25 @@ XJ.ui = (function () {
     if (fn) { ev.preventDefault(); fn(node, ev); }
   }
 
+  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.recent-event,.cover-head,.cover-cat,.hero-swatch';
+  function spawnTapPulse(ev) {
+    if (ev.button && ev.button !== 0) return;
+    if (XJ.anim && XJ.anim.reduced()) return;
+    var target = ev.target && ev.target.closest ? ev.target.closest(TAP_SEL) : null;
+    if (!target || target.disabled) return;
+    var x = ev.clientX, y = ev.clientY;
+    if (!isFinite(x) || !isFinite(y) || (!x && !y)) return;
+    var p = document.createElement('span');
+    p.className = 'tap-pulse';
+    p.setAttribute('aria-hidden', 'true');
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    document.body.appendChild(p);
+    setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 340);
+  }
+
   function installDelegation() {
+    document.addEventListener('pointerdown', spawnTapPulse, { passive: true });
     document.addEventListener('click', function (ev) {
       var node = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
       if (node) runAction(node, ev);
