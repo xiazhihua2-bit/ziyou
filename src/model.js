@@ -118,12 +118,12 @@ XJ.model = (function () {
    * 每套 = 底色渐变 + 右上角光晕 + 指标/徽章副色三件套，副色按底色微调以保证对比度。
    * 新增一套要同时改：这里的表 + style.css 的 .hero-dark[data-hero="key"] 两条规则。 */
   var HERO_COLORS = [
-    { key: 'graphite', label: '经典石墨' },
-    { key: 'navy',     label: '藏青蓝墨' },
-    { key: 'teal',     label: '墨绿青瓷' },
-    { key: 'umber',    label: '暖墨棕赭' },
-    { key: 'wine',     label: '酒红墨' },
-    { key: 'plum',     label: '紫墨夜色' },
+    { key: 'graphite', label: '星舰碳钢' },
+    { key: 'navy',     label: '星链轨道' },
+    { key: 'teal',     label: '龙飞船舱' },
+    { key: 'umber',    label: '火星着陆' },
+    { key: 'wine',     label: '猛禽赤焰' },
+    { key: 'plum',     label: '深空星云' },
   ];
   var HERO_COLOR_DEFAULT = 'graphite';
 
@@ -186,7 +186,7 @@ XJ.model = (function () {
         planCacheTTLMs: 604800000,     // 7 天
         /* 外观：'auto' 跟随系统 | 'light' | 'dark'。
            ★ 本机偏好、刻意【不进同步白名单】：手机想要深色、电脑想要浅色是常见的。 */
-        theme: 'auto',
+        theme: 'dark',
         defaultAccountId: null,
         reminderLeadDays: 3,
         lastQuoteAt: null,
@@ -500,7 +500,7 @@ XJ.model = (function () {
     if (!state.settings.ocr.apiKey) state.settings.ocr.apiKey = DEFAULT_OCR_KEY;
     if (!Array.isArray(state.settings.unsupportedDividend)) state.settings.unsupportedDividend = [];
     /* 外观：只认 light / dark，其余（含旧数据没有这个字段）一律回到 auto */
-    if (state.settings.theme !== 'light' && state.settings.theme !== 'dark') state.settings.theme = 'auto';
+    if (state.settings.theme !== 'light' && state.settings.theme !== 'dark' && state.settings.theme !== 'auto') state.settings.theme = 'dark';
 
     /* ---- v6：settings.fire 补齐（只补容器、不动数据；跑两遍结果全等） ---- */
     var fire = state.settings.fire;
