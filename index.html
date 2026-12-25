@@ -2794,6 +2794,36 @@ XJ.market = (function () {
     return US_OFFICIAL_DOMAINS[String(codeOf(symbol)).toUpperCase()] || null;
   }
 
+  /* ---------------- 美股按 ticker 直取图标候选 ----------------
+   * 三个公共 ticker 图标源（均实测可在浏览器 <img> 直接加载，且不存在的代码严格返回 404）：
+   *   1) elbstream: 覆盖面最广（含裸 BRK、ETF SPY/QQQ/SCHD/VOO 及黑白品牌 AAPL/NKE/UBER）
+   *   2) financialmodelingprep (FMP): PNG 图标，支持 BRK.B 等双类股
+   *   3) parqet: PNG 图标，支持 BRK-B 等双类股
+   */
+  var US_LOGO_ALIASES = {
+    BRK: ['BRK.B', 'BRK-B'],
+    BF: ['BF.B', 'BF-B'],
+  };
+
+  function usLogoCandidates(symbol) {
+    if (assetType(symbol) !== 'us') return [];
+    var code = String(codeOf(symbol) || '').toUpperCase();
+    if (!code) return [];
+    var out = [
+      'https://api.elbstream.com/logos/symbol/' + encodeURIComponent(code),
+      'https://financialmodelingprep.com/image-stock/' + encodeURIComponent(code) + '.png',
+      'https://assets.parqet.com/logos/symbol/' + encodeURIComponent(code) + '?format=png',
+    ];
+    var aliases = US_LOGO_ALIASES[code];
+    if (aliases) {
+      aliases.forEach(function (al) {
+        out.push('https://financialmodelingprep.com/image-stock/' + encodeURIComponent(al) + '.png');
+        out.push('https://assets.parqet.com/logos/symbol/' + encodeURIComponent(al) + '?format=png');
+      });
+    }
+    return out;
+  }
+
   /**
    * 该标的的公司图标是否需要（重新）解析。纯函数，便于验收。
    *   · 判定规则升级过（rec.logoAlgo 低于当前 algo）→ 需要，旧结论视为过期
@@ -3260,6 +3290,7 @@ XJ.market = (function () {
     rootDomain: rootDomain, cleanDomain: cleanDomain,
     logoCandidates: logoCandidates, thsF10Url: thsF10Url,
     US_OFFICIAL_DOMAINS: US_OFFICIAL_DOMAINS, usOfficialDomain: usOfficialDomain,
+    usLogoCandidates: usLogoCandidates,
     parseThsLogo: parseThsLogo, THS_LOGO_RE: THS_LOGO_RE,
     logoStale: logoStale,
     prefixForAStock: prefixForAStock, pad5: pad5,
@@ -7579,7 +7610,7 @@ XJ.fetcher = (function () {
    * 每次调整判定规则都要 +1：缓存里低于当前版本的结论会被视为过期并重新解析，
    * 否则用户当天看到的旧结论（尤其是 'bad'）会一直保留到第二天。
    */
-  var LOGO_ALGO = 4;
+  var LOGO_ALGO = 5;
 
   function bundledLogo(symbol) {
     if (XJ.market.assetType(symbol) !== 'stock') return '';
@@ -7615,22 +7646,35 @@ XJ.fetcher = (function () {
     var embedded = bundledLogo(symbol);
     if (embedded) return Promise.resolve({ symbol: symbol, url: embedded, source: 'snapshot', algo: LOGO_ALGO });
     var domainStep = function () {
-      var cands = XJ.market.logoCandidates(symbol, domain);
-      var idx = 0;
-      function next() {
-        if (idx >= cands.length) return Promise.resolve(null);
-        var url = cands[idx++];
-        return checkLogo(url).then(function (v) {
-          /* checkLogo 的 'unknown'（超时 / ICO 解码失败 / 无 fetch）按「可显示」处理：
-             <img> 本身不需要 CORS 也不依赖 createImageBitmap，且 UI.avatar 有 onerror 回退。
-             早先只认 'ok' 会把真实的官方 ICO 图标误杀成中文头像。 */
-          if (v === 'bad') return next();
-          return (v === 'ok' ? Promise.resolve(true) : imageLoads(url)).then(function (ok) {
-            return ok ? { symbol: symbol, url: url, source: 'domain', algo: LOGO_ALGO } : next();
+      var resolveDomain = Promise.resolve(domain || null).then(function (d) {
+        if (d) return d;
+        if (XJ.market.assetType(symbol) === 'us') {
+          var preset = XJ.market.usOfficialDomain(symbol);
+          if (preset) return preset;
+          return fetchCompanyDomains([symbol]).then(function (m) {
+            return (m && m[symbol]) || null;
+          }).catch(function () { return null; });
+        }
+        return null;
+      });
+      return resolveDomain.then(function (d) {
+        var cands = XJ.market.logoCandidates(symbol, d);
+        var idx = 0;
+        function next() {
+          if (idx >= cands.length) return Promise.resolve(null);
+          var url = cands[idx++];
+          return checkLogo(url).then(function (v) {
+            /* checkLogo 的 'unknown'（超时 / ICO 解码失败 / 无 fetch）按「可显示」处理：
+               <img> 本身不需要 CORS 也不依赖 createImageBitmap，且 UI.avatar 有 onerror 回退。
+               早先只认 'ok' 会把真实的官方 ICO 图标误杀成中文头像。 */
+            if (v === 'bad') return next();
+            return (v === 'ok' ? Promise.resolve(true) : imageLoads(url)).then(function (ok) {
+              return ok ? { symbol: symbol, url: url, source: 'domain', algo: LOGO_ALGO } : next();
+            });
           });
-        });
-      }
-      return next();
+        }
+        return next();
+      });
     };
     var thsStep = function () {
       if (!XJ.market.thsF10Url(symbol)) return Promise.resolve(null);
@@ -7640,9 +7684,24 @@ XJ.fetcher = (function () {
         });
       });
     };
+    var usCands = XJ.market.usLogoCandidates ? XJ.market.usLogoCandidates(symbol) : [];
+    var usStep = function () {
+      var idx = 0;
+      function next() {
+        if (idx >= usCands.length) return Promise.resolve(null);
+        var url = usCands[idx++];
+        return imageLoads(url).then(function (ok) {
+          return ok ? { symbol: symbol, url: url, source: 'us-cdn', algo: LOGO_ALGO } : next();
+        });
+      }
+      return next();
+    };
 
-    /* A股个股：同花顺在前（更可靠）；其它市场：同花顺没有对应页面，直接走域名通道 */
-    var steps = XJ.market.thsF10Url(symbol) ? [thsStep, domainStep] : [domainStep];
+    /* A股个股：同花顺在前（更可靠）；美股：按 ticker 直取品牌图标在前，域名通道兜底；
+       其它市场（港股等）：直接走域名通道 */
+    var steps = XJ.market.thsF10Url(symbol)
+      ? [thsStep, domainStep]
+      : (usCands.length ? [usStep, domainStep] : [domainStep]);
     var i = 0;
     function run() {
       if (i >= steps.length) return Promise.resolve(null);
@@ -15198,8 +15257,16 @@ XJ.views.overview = (function () {
     earningDay = clock.day;
     earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
   }
+  function ensureHoldingLogos() {
+    var st = XJ.store;
+    if (!XJ.app || !XJ.app.ensureLogosFor) return;
+    if (!st.state || st.state.settings.showLogo === false) return;
+    var syms = XJ.calc.holdings(st.state, st.acc()).map(function (h) { return h.symbol; });
+    if (syms.length) XJ.app.ensureLogosFor(syms);
+  }
   function bind() {
     unbind();
+    ensureHoldingLogos();
     var card = document.querySelector('.earnings-card');
     if (!card) return;
     earningNode = document.getElementById('earning-number');
@@ -20852,8 +20919,11 @@ XJ.views.symbol = (function () {
     if (!need.length) return Promise.resolve(finish(0));
 
     return Promise.resolve().then(function () {
-      /* 自选股没走过持仓的域名抓取：先补官网域名（A/港/美有 F10 源），再验真候选 */
-      var miss = need.filter(function (it) { return !it.domain && !XJ.fetcher.bundledLogo(it.symbol); }).map(function (it) { return it.symbol; });
+      /* 自选股没走过持仓的域名抓取：先补官网域名（A/港有 F10 源；美股优先走 ticker 直取不阻塞等待域名），再验真候选 */
+      var miss = need.filter(function (it) {
+        return !it.domain && !XJ.fetcher.bundledLogo(it.symbol) &&
+          !(XJ.market.usLogoCandidates && XJ.market.usLogoCandidates(it.symbol).length);
+      }).map(function (it) { return it.symbol; });
       if (!miss.length) return null;
       return XJ.fetcher.fetchCompanyDomains(miss).then(function (m) {
         need.forEach(function (it) {
@@ -23516,6 +23586,7 @@ XJ.views.symbol = (function () {
     }
     return Promise.resolve().then(function () {
       if (S.state.symbols[sym].domain) return null;
+      if (XJ.market.usLogoCandidates && XJ.market.usLogoCandidates(sym).length) return null;
       return XJ.fetcher.fetchCompanyDomains([sym]).then(function (m) {
         if (m && m[sym] && S.state.symbols[sym]) S.state.symbols[sym].domain = m[sym];
       }).catch(function () { });
