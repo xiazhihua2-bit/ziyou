@@ -42,32 +42,33 @@ XJ.ui = (function () {
     tag: '<path d="M3.8 12.2V5.4a1.6 1.6 0 0 1 1.6-1.6h6.8l8 8-6.8 6.8-8-8z"/><circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"/>',
     radar: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" stroke-dasharray="2.5 2.5"/><path d="M12 12l5.8-5.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.2 6.5 7.8 6 7.8-6"/>',
+    rocket: '<path d="M12 2.8c2.6 2.8 4 6.5 4 10.6v2.6l-2.2 2.2H10.2L8 16v-2.6c0-4.1 1.4-7.8 4-10.6z"/><path d="M8 13.5 5 16.5v2.7h3M16 13.5l3 3v2.7h-3"/><circle cx="12" cy="9.5" r="1.3" fill="currentColor" stroke="none"/><path d="M10.4 18.2 12 21.4l1.6-3.2"/>',
+    satellite: '<rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3.2 6.5 7.5 10.8M4.8 4.9 9.1 9.2M14.9 14.8l4.3 4.3M16.5 13.2l4.3 4.3"/><path d="M15.8 4.2a5.5 5.5 0 0 1 4 4M14.2 6.4a3 3 0 0 1 2.4 2.4"/>',
+    ai: '<circle cx="12" cy="12" r="2.6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
+    moon: '<path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.8 6.8 0 0 0 10.8 10.8z"/>',
+    crosshair: '<circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
 
-    /* ---- 底部 Tab 填充式图标（实底几何字形，currentColor 着色） ---- */
-    /* 持仓 = 精密扇区盘 */
-    'tab-hold': '<path fill="currentColor" stroke="none" d="M11.6 12.8V5.2A7.6 7.6 0 1 0 19.2 12.8Z"/>' +
-      '<path fill="currentColor" stroke="none" d="M13.8 3.2a7.6 7.6 0 0 1 6.8 6.8h-6.8Z"/>',
-    /* 自选 = 利落书签 + 加号镂空（evenodd） */
-    'tab-watch': '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
-      'M6.6 3.2h10.8c1.1 0 2 .9 2 2v15.4c0 .8-.95 1.25-1.6.78L12 17.6l-5.8 3.82c-.65.47-1.6.02-1.6-.78V5.2c0-1.1.9-2 2-2Z' +
-      'M11.25 7.4h1.5v2h2v1.5h-2v2h-1.5v-2h-2V9.4h2Z"/>',
-    /* 分红日历 = 几何台历（双挂耳 + 精密点阵镂空） */
-    'tab-cal': '<path fill="currentColor" stroke="none" d="M8 2.5h1.6v3.2H8Zm6.4 0H16v3.2h-1.6Z"/>' +
+    /* ---- 底部 Tab 填充式图标（SpaceX 航天实底几何字形，currentColor 着色） ---- */
+    /* 持仓 = 实底星舰火箭剪影 */
+    'tab-hold': '<path fill="currentColor" stroke="none" d="M12 2.3c2.8 2.9 4.2 6.6 4.2 10.9v2.4l2.4 2.5c.3.3.1.9-.4.9h-2.5l-1.1 1.6H9.4L8.3 19H5.8c-.5 0-.7-.6-.4-.9l2.4-2.5v-2.4C7.8 8.9 9.2 5.2 12 2.3Zm0 5.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"/>',
+    /* 自选 = 实底星链卫星与太阳翼 */
+    'tab-watch': '<path fill="currentColor" stroke="none" d="M2.6 8.2 5.8 5l4.4 4.4-3.2 3.2Zm11.2 6.4 3.2-3.2 4.4 4.4-3.2 3.2ZM9.4 9.4h5.2v5.2H9.4Z"/>' +
+      '<path fill="currentColor" stroke="none" d="M16.2 3.6c2.2.3 3.9 2 4.2 4.2l-1.8.2a2.6 2.6 0 0 0-2.6-2.6Z"/>',
+    /* 分红日历 = 精密发射窗口矩阵 */
+    'tab-cal': '<path fill="currentColor" stroke="none" d="M7.8 2.5h1.8v3H7.8Zm6.6 0h1.8v3h-1.8Z"/>' +
       '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
-      'M5.6 5.5h12.8c1.1 0 2 .9 2 2v10.6c0 1.1-.9 2-2 2H5.6c-1.1 0-2-.9-2-2V7.5c0-1.1.9-2 2-2Z' +
-      'M8.2 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
-      'M12 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
-      'M15.8 9.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
-      'M8.2 14.1a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' +
-      'M12 14.1a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>',
-    /* FIRE = 实底火焰 + 内焰镂空 */
+      'M4.8 5.4h14.4c1 0 1.8.8 1.8 1.8v11.6c0 1-.8 1.8-1.8 1.8H4.8c-1 0-1.8-.8-1.8-1.8V7.2c0-1 .8-1.8 1.8-1.8Z' +
+      'M7.4 9.6h2.4v2.4H7.4Zm3.4 0h2.4v2.4h-2.4Zm3.4 0h2.4v2.4h-2.4Z' +
+      'M7.4 13.6h2.4V16H7.4Zm3.4 0h2.4V16h-2.4Z"/>',
+    /* FIRE = 猛禽推进核心火焰 */
     'tab-fire': '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="' +
       'M12 21.3c-3.4 0-6.1-2.6-6.1-6 0-2.4 1.3-4.1 2.6-5.5 1.3-1.4 2.5-2.8 2.9-4.9.3.9.4 2.1.1 3.3 1-1 1.9-2.3 2-4.1 2.5 1.7 4.7 4.8 4.7 8.4 0 3.3-2.7 5.8-6.2 5.8Z' +
       'M12 19.4c-1.4 0-2.6-1.1-2.6-2.5 0-1.1.7-1.9 1.4-2.6.5-.6.9-1.1 1.2-1.9.9 1 2.6 2.6 2.6 4.5 0 1.4-1.2 2.5-2.6 2.5Z"/>',
-    /* 我的 = 极简实底人像 */
+    /* 我的 = 飞行指挥官面罩徽章 */
     'tab-mine': '<path fill="currentColor" stroke="none" d="' +
-      'M12 3.6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z' +
-      'M12 13.4c4.3 0 7.6 2.3 7.6 5.4 0 .9-.7 1.6-1.6 1.6H6c-.9 0-1.6-.7-1.6-1.6 0-3.1 3.3-5.4 7.6-5.4Z"/>',
+      'M12 3.2a4.6 4.6 0 0 1 4.6 4.6v.4c0 1.9-1.1 3.5-2.7 4.2-.6.3-1.2.4-1.9.4s-1.3-.1-1.9-.4A4.6 4.6 0 0 1 7.4 8.2v-.4A4.6 4.6 0 0 1 12 3.2Z' +
+      'M5 19.2c.6-2.9 3.4-5 7-5s6.4 2.1 7 5c.2.9-.5 1.8-1.5 1.8H6.5c-1 0-1.7-.9-1.5-1.8Z"/>',
   };
 
   function icon(name, size, stroke) {
@@ -116,8 +117,8 @@ XJ.ui = (function () {
     var key = ICONS[iconChar] ? iconChar : (EMPTY_ICON_MAP[iconChar] || 'radar');
     return '<div class="card empty-card"><div class="empty">' +
       '<div class="ico hud-emblem" aria-hidden="true">' +
-      '<span class="hud-ring"></span>' + icon(key, 22, 1.5) + '</div>' +
-      '<div class="hud-status">STANDBY · 遥测待命</div>' +
+      '<span class="hud-ring"></span><span class="hud-sweep"></span>' + icon(key, 22, 1.5) + '</div>' +
+      '<div class="hud-status">NO SIGNAL // ORBITAL STANDBY</div>' +
       '<h3>' + U.esc(title) + '</h3>' +
       '<p>' + U.esc(desc) + '</p>' +
       (actionHtml || '') +
@@ -249,7 +250,7 @@ XJ.ui = (function () {
     if (fn) { ev.preventDefault(); fn(node, ev); }
   }
 
-  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.recent-event,.cover-head,.cover-cat,.hero-swatch';
+  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.recent-event,.cover-head,.cover-cat,.hero-swatch,.sx-ai-head';
   function spawnTapPulse(ev) {
     if (ev.button && ev.button !== 0) return;
     if (XJ.anim && XJ.anim.reduced()) return;
