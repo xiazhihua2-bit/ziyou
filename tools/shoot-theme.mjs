@@ -39,7 +39,7 @@ const seed = {
     { expenseId: 'exp_lunch', key: 'LUNCH', label: '午餐', monthlyAmount: 600, enabled: true, sortOrder: 3 },
   ],
   projection: { configId: 'proj_default', monthlyInvest: 15000, years: 10, reinvestRatio: 1, divGrowthRate: 0, startAssets: null },
-  settings: { id: 'app_settings', quoteRefreshMs: 60000, defaultAccountId: 'acc_1', reminderLeadDays: 3, onboarded: true },
+  settings: { id: 'app_settings', quoteRefreshMs: 60000, defaultAccountId: 'acc_1', reminderLeadDays: 3, onboarded: true, theme: 'auto' },
   quoteCache: {},
 };
 SYMS.forEach((sym, i) => {
@@ -67,6 +67,7 @@ const SETUP = `
   var XJ = window.XJ;
   XJ.store.init(XJ.model.fromImport(SEED_JSON));
   XJ.store.ui.accountId = XJ.calc.ALL;
+  document.documentElement.removeAttribute('data-theme');
   XJ.storage.save(XJ.store.state);
   XJ.store.notify();
   return 'seeded';
@@ -166,8 +167,8 @@ try {
     }, sessionId);
     const v = probe.result.value;
     console.log('  [' + mode + '] --bg=' + v.bg + ' bodyBg=' + v.bodyBg);
-    if (mode === 'dark' && v.bg !== '#101318') bad('深色 --bg token 未生效: ' + v.bg);
-    if (mode === 'light' && v.bg !== '#F2F2F7') bad('浅色 --bg token 异常: ' + v.bg);
+    if (mode === 'dark' && v.bg !== '#05070B') bad('深色 --bg token 未生效: ' + v.bg);
+    if (mode === 'light' && v.bg !== '#E8EEF5') bad('浅色 --bg token 异常: ' + v.bg);
     for (const [name, action] of Object.entries(VIEWS)) {
       await browser.send('Runtime.evaluate', { expression: action }, sessionId);
       await sleep(name === 'sheet' ? 500 : 380);
@@ -178,7 +179,7 @@ try {
     ok(mode + ' 截图 x' + Object.keys(VIEWS).length + ' -> shots/theme/');
   }
   /* ---- 手动主题三态：手动档必须盖住系统偏好（走真实点击链路） ---- */
-  for (const [scheme, forced, want] of [['light', 'dark', '#101318'], ['dark', 'light', '#F2F2F7']]) {
+  for (const [scheme, forced, want] of [['light', 'dark', '#05070B'], ['dark', 'light', '#E8EEF5']]) {
     await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
     await sleep(200);
     await browser.send('Runtime.evaluate', { expression: `XJ.store.setUI({ tab: 'mine' })` }, sessionId);
