@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="自由">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E11">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101318">
 <!-- 部署版（dist/pwa/）会在此注入静态 manifest 与 apple-touch-icon；单文件版保持为空 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -207,14 +207,31 @@ a{ color:var(--blue); text-decoration:none; }
   border-bottom:1px solid var(--line);
 }
 .topbar-row{ display:flex; align-items:center; gap:10px; }
-.topbar h1{ font-size:20px; line-height:1.15; margin:0; font-weight:700; letter-spacing:-.025em; }
-.topbar .sub{ font-size:11.5px; color:var(--text-2); margin-top:2px; letter-spacing:.03em; font-variant-numeric:tabular-nums; }
-.topbar .spacer{ flex:1; }
+.top-heading{ min-width:0; flex:1 1 auto; }
+.top-title-line{ display:flex; align-items:center; gap:8px; min-width:0; }
+.topbar h1{ font-size:19px; line-height:1.15; margin:0; font-weight:700; letter-spacing:-.025em; }
+.top-tag{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  padding:2px 7px; border-radius:4px;
+  font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.10em;
+  color:var(--text-2); background:var(--card-2); border:1px solid var(--line);
+}
+.top-tag i{ width:5px; height:5px; border-radius:50%; background:var(--tab-accent); opacity:.85; }
+.top-tag.is-live{ color:var(--tab-accent); border-color:var(--tab-accent); }
+.top-tag.is-live i{ animation:telemetryPulse 1.2s ease-in-out infinite; }
+.top-center{ flex:1; text-align:center; min-width:0; }
+.top-center h1{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-code{
+  font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.12em;
+  color:var(--text-3); margin-top:2px; text-transform:uppercase;
+}
+.topbar .sub{ font-size:11.5px; color:var(--text-2); margin-top:3px; letter-spacing:.02em; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.topbar .spacer{ flex:0 0 0; }
 .icon-btn{
-  width:42px; height:42px; border-radius:50%;
+  width:40px; height:40px; border-radius:10px;
   display:flex; align-items:center; justify-content:center;
-  background:var(--fill); color:var(--text);
-  border:1px solid var(--line-2);
+  background:var(--card); color:var(--text);
+  border:1px solid var(--line);
   transition:transform .16s var(--ease-out), background .16s ease, border-color .16s ease;
   flex:0 0 auto;
 }
@@ -283,7 +300,12 @@ body.dnd-active{ -webkit-user-select:none; user-select:none; }
 .card.tight{ padding:12px 14px; }
 .card.flush{ padding:0; }
 .card-head{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-.card-head h2{ font-size:15px; font-weight:650; margin:0; letter-spacing:-.015em; }
+.card-head h2{ font-size:15px; font-weight:650; margin:0; letter-spacing:-.015em; display:inline-flex; align-items:center; gap:7px; }
+.ch-ico{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:24px; height:24px; border-radius:6px;
+  background:var(--card-2); border:1px solid var(--line); color:var(--tab-accent); flex:0 0 auto;
+}
 .card-head .spacer{ flex:1; }
 .card-head .hint{ font-size:11.5px; color:var(--text-3); letter-spacing:.03em; }
 .section-title{
@@ -362,6 +384,22 @@ body.dnd-active{ -webkit-user-select:none; user-select:none; }
 .row-right{ text-align:right; flex:0 0 auto; }
 .row-v{ font-size:15px; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.2px; }
 .row-v2{ font-size:12px; color:var(--text-3); margin-top:2px; font-variant-numeric:tabular-nums; }
+.row-ico{
+  width:30px; height:30px; border-radius:8px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--card-2); border:1px solid var(--line); color:var(--text-2);
+}
+.row-ico.danger{ background:var(--up-soft); border-color:transparent; color:var(--up); }
+.sys-card{ padding:14px; }
+.sys-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.sys-cell{
+  display:flex; flex-direction:column; gap:4px; min-width:0;
+  padding:10px 12px; border-radius:9px;
+  background:var(--card-2); border:1px solid var(--line-2);
+}
+.sys-cell .k{ font-family:var(--mono); font-size:10px; letter-spacing:.05em; color:var(--text-3); }
+.sys-cell .v{ font-size:13.5px; font-weight:650; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sys-cell .v.is-mono{ font-family:var(--mono); font-size:12px; font-weight:550; }
 .chev{ color:var(--text-3); flex:0 0 auto; }
 
 .avatar{
@@ -439,17 +477,17 @@ body.dnd-active{ -webkit-user-select:none; user-select:none; }
 .cal-week span{ text-align:center; font-size:11px; color:var(--text-3); font-weight:500; padding:2px 0; }
 .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
 .cal-cell{
-  position:relative; aspect-ratio:1/1; border-radius:9px;
+  position:relative; aspect-ratio:1/1; border-radius:6px;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  font-size:13px; font-variant-numeric:tabular-nums;
-  transition:background .15s ease;
+  font-size:12.5px; font-family:var(--mono); font-variant-numeric:tabular-nums;
+  transition:background .15s ease, transform .12s var(--ease-out);
 }
 .cal-cell.blank{ visibility:hidden; }
-.cal-cell.other{ color:var(--text-3); opacity:.45; }
+.cal-cell.other{ color:var(--text-3); opacity:.38; }
 .cal-cell.today{ background:var(--blue); color:var(--on-blue); font-weight:700; }
 .cal-cell.today .cal-dot{ background:rgba(255,255,255,.95); }
-.cal-cell.has{ background:var(--card-2); cursor:pointer; }
-.cal-cell.has:active{ background:var(--line); }
+.cal-cell.has{ background:var(--card-2); border:1px solid var(--line-2); cursor:pointer; }
+.cal-cell.has:active{ background:var(--line); transform:scale(.94); }
 .cal-cell.sel{ outline:2px solid var(--blue); outline-offset:-2px; }
 .cal-dots{ display:flex; gap:2.5px; margin-top:2px; height:5px; align-items:center; }
 .cal-dot{ width:5px; height:5px; border-radius:50%; }
@@ -461,8 +499,14 @@ body.dnd-active{ -webkit-user-select:none; user-select:none; }
 .cal-banner{
   background:var(--exp-lit-grad);
   border:1px solid var(--exp-lit-line);
-  border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:12px;
-  font-size:13.5px; color:var(--pend-tag-fg);
+  border-radius:var(--radius-sm); padding:11px 14px; margin-bottom:12px;
+  font-size:13px; color:var(--pend-tag-fg);
+}
+.cal-banner.is-payout{
+  background:var(--payout-banner-grad); border-color:var(--payout-banner-line); color:var(--payout-banner-fg);
+}
+.cal-banner.is-idle{
+  background:var(--card); border-color:var(--line); color:var(--text-2);
 }
 .cal-banner b{ color:var(--dividend); font-weight:700; }
 
@@ -541,11 +585,31 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   animation:slideUp .2s ease; box-shadow:var(--shadow-lg);
 }
 
-/* ==================== 空态 ==================== */
+/* ==================== 空态（SpaceX 轨道雷达 HUD 徽标） ==================== */
 .empty{ text-align:center; padding:34px 20px; }
-.empty .ico{ font-size:38px; margin-bottom:10px; }
-.empty h3{ font-size:15.5px; font-weight:650; margin:0 0 6px; }
-.empty p{ font-size:13px; color:var(--text-2); margin:0 0 16px; line-height:1.6; }
+.empty .ico.hud-emblem{
+  width:56px; height:56px; margin:0 auto 14px; position:relative;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:50%; color:var(--tab-accent);
+  background:var(--card-2); border:1px solid var(--line);
+}
+.empty .hud-ring{
+  position:absolute; inset:6px; border-radius:50%;
+  border:1px dashed var(--line); pointer-events:none;
+}
+.empty .ico.hud-emblem::before,
+.empty .ico.hud-emblem::after{
+  content:""; position:absolute; background:var(--line); pointer-events:none;
+}
+.empty .ico.hud-emblem::before{ width:1px; height:8px; top:-5px; left:50%; transform:translateX(-50%); box-shadow:0 57px 0 var(--line); }
+.empty .ico.hud-emblem::after{ height:1px; width:8px; left:-5px; top:50%; transform:translateY(-50%); box-shadow:57px 0 0 var(--line); }
+.empty .hud-status{
+  display:inline-block; margin:0 auto 8px; padding:2px 8px; border-radius:4px;
+  font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.10em;
+  color:var(--text-3); background:var(--card-2); border:1px solid var(--line);
+}
+.empty h3{ font-size:15px; font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
+.empty p{ font-size:12.5px; color:var(--text-2); margin:0 0 16px; line-height:1.65; }
 
 /* ==================== 其它 ==================== */
 .muted{ color:var(--text-2); }
@@ -608,10 +672,19 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   --hero-card-glow:rgba(114,217,255,.10);
   --hero-card-accent:#E9AE9C;
 }
-.hd-status{ font-size:12.5px; color:var(--hero-dim); position:relative; z-index:1; }
+.hd-status{ font-size:12px; color:var(--hero-dim); position:relative; z-index:1; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .hd-status b{ color:var(--hero-card-accent); font-weight:650; }
+.hd-tag{
+  display:inline-flex; align-items:center; padding:1.5px 6px; border-radius:3px;
+  font-family:var(--mono); font-size:9px; font-weight:600; letter-spacing:.11em;
+  color:rgba(244,246,249,.78); background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14); text-transform:uppercase; line-height:1.3;
+}
+.hd-tag.is-light{
+  color:var(--tab-accent); background:var(--card-2); border-color:var(--line);
+}
 .hd-row{ display:flex; align-items:flex-end; gap:10px; margin-top:10px; position:relative; z-index:1; }
-.hd-row .lbl{ font-size:12.5px; color:var(--hero-dim); }
+.hd-row .lbl{ font-size:12px; color:var(--hero-dim); display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .hd-amount{
   font-size:38px; font-weight:750; letter-spacing:-1.4px; line-height:1.05;
   /* 2026-10-05：总分红由纯白改为分红红（深色底上最醒目仍不刺眼） */
@@ -634,6 +707,8 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 }
 .earning-head{ display:flex; align-items:center; justify-content:space-between; gap:8px;
   font-size:14.5px; font-weight:650; letter-spacing:.02em; color:var(--text-2); }
+.eh-title{ display:inline-flex; align-items:center; gap:7px; min-width:0; }
+.eh-tick{ width:3px; height:13px; border-radius:1.5px; background:var(--dividend); flex:0 0 auto; display:inline-block; }
 .earning-badge{ display:inline-flex; align-items:center; gap:3px; flex-shrink:0;
   font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--text-2); padding:3px 8px;
   border-radius:999px; background:var(--card-2); border:1px solid var(--line); }
@@ -872,9 +947,8 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:13px; font-weight:650; color:var(--text); cursor:pointer; }
 .pool-enter:active{ opacity:.75; }
 .pool-enter .pe-t b{ font-weight:700; color:var(--tab-accent); margin-left:3px; }
-.pool-enter .pe-r{ font-size:11.5px; font-weight:500; color:var(--text-3); white-space:nowrap; }
-.pool-enter .pe-arrow{ display:inline-block; margin-left:5px; font-size:16px; line-height:1;
-  color:var(--text-3); vertical-align:-1px; }
+.pool-enter .pe-r{ display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--text-3); white-space:nowrap; }
+.pool-enter .pe-arrow{ display:inline-flex; align-items:center; color:var(--text-3); }
 .pool-head{ padding:14px; margin-bottom:8px; display:flex; flex-direction:column; gap:4px; }
 .pool-h1{ font-size:16px; font-weight:700; color:var(--text); }
 .pool-h1 span{ font-size:11px; font-weight:650; color:var(--tab-accent); background:var(--tab-pill);
@@ -890,9 +964,8 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:13px; font-weight:650; color:var(--text); cursor:pointer; }
 .holder-enter:active{ opacity:.75; }
 .holder-enter .he-t b{ font-weight:700; color:var(--tab-accent); margin-left:3px; }
-.holder-enter .he-r{ font-size:11.5px; font-weight:500; color:var(--text-3); white-space:nowrap; }
-.holder-enter .he-arrow{ display:inline-block; margin-left:5px; font-size:16px; line-height:1;
-  color:var(--text-3); vertical-align:-1px; }
+.holder-enter .he-r{ display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--text-3); white-space:nowrap; }
+.holder-enter .he-arrow{ display:inline-flex; align-items:center; color:var(--text-3); }
 .holder-head{ padding:13px 14px; margin-bottom:8px; display:flex; flex-direction:column; gap:4px; }
 .hh-t{ display:flex; align-items:center; gap:7px; font-size:15px; font-weight:700; color:var(--text); }
 .hh-bar{ display:inline-block; width:3px; height:14px; border-radius:2px; background:var(--up); }
@@ -959,8 +1032,10 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hr-v.up{ color:var(--up); }
 .hr-v.down{ color:var(--down); }
 .hr-v.flat{ color:var(--text-3); }
-.hr-rank{ text-align:right; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.hr-arrow{ font-style:normal; margin-left:2px; color:var(--text-3); }
+.hr-rank{ display:inline-flex; align-items:center; justify-content:flex-end; gap:2px; width:100%; text-align:right; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hr-arrow{ display:inline-flex; align-items:center; font-style:normal; color:var(--text-3); }
+.hr-arrow svg{ transform:rotate(90deg); transition:transform .18s var(--ease-out); }
+.hr-arrow.open svg{ transform:rotate(-90deg); }
 .holder-detail{ border-top:1px solid var(--line); padding:9px 10px 10px; background:var(--card-2); }
 .hd-legend{ display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--text-2); margin-bottom:4px; }
 .hd-k{ display:inline-block; flex:0 0 auto; }
@@ -974,7 +1049,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hd-more{ display:flex; align-items:center; justify-content:space-between; width:100%;
   margin-top:8px; padding:7px 10px; border:1px solid var(--line); border-radius:9px;
   background:var(--card); color:var(--text-2); font-family:inherit; font-size:11.5px; text-align:left; }
-.hd-more span{ font-size:15px; color:var(--text-3); }
+.hd-more span{ display:inline-flex; align-items:center; color:var(--text-3); }
 .hd-more:active{ opacity:.75; }
 .holder-foot{ text-align:center; padding:13px 12px 4px; line-height:1.7; }
 @media (max-width:360px){
@@ -1092,11 +1167,11 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   padding:9px 2px 7px; background:none;
 }
 .cover-cat .cc-ico{
-  width:30px; height:30px; border-radius:9px; flex:0 0 auto;
+  width:28px; height:28px; border-radius:8px; flex:0 0 auto;
   display:flex; align-items:center; justify-content:center;
-  font-size:15px; background:var(--card-2);
+  color:var(--text-2); background:var(--card-2); border:1px solid var(--line);
 }
-.cover-cat.open .cc-ico{ background:var(--warm-lit-grad); }
+.cover-cat.open .cc-ico{ background:var(--dividend-soft); border-color:var(--warm-lit-line); color:var(--dividend); }
 .cover-cat .cc-main{ flex:1; min-width:0; }
 .cover-cat .cc-name{ display:block; font-size:14px; font-weight:600; letter-spacing:-.2px; }
 .cover-cat .cc-sub{ display:block; font-size:11.5px; color:var(--text-3); margin-top:1px; }
@@ -1105,7 +1180,9 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   font-size:14px; font-weight:650; color:var(--dividend); font-variant-numeric:tabular-nums;
 }
 .cover-cat.empty .cc-right{ color:var(--text-3); }
-.cover-cat .cc-caret{ font-size:12px; font-weight:400; color:var(--text-3); }
+.cover-cat .cc-caret{ display:inline-flex; align-items:center; color:var(--text-3); }
+.cover-cat .cc-caret svg{ transform:rotate(90deg); transition:transform .18s var(--ease-out); }
+.cover-cat.open .cc-caret svg{ transform:rotate(-90deg); }
 .cover-cat + .bar{ margin-bottom:2px; }
 .cover-icon .nm{ font-size:10px; color:var(--text-2); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .cover-icon.on .nm{ color:var(--dividend); font-weight:600; }
@@ -1175,8 +1252,9 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hc-div-lbl{ font-size:10px; letter-spacing:.05em; color:var(--text-3); margin-top:1px; }
 .hc-grid{
   display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
-  margin-top:11px; padding-top:10px; border-top:.5px solid var(--line-2);
+  margin-top:11px; padding-top:10px; border-top:1px solid var(--line-2);
 }
+.hc-cell + .hc-cell{ border-left:1px solid var(--line-2); padding-left:6px; }
 .hc-cell .k{ font-size:10px; letter-spacing:.04em; color:var(--text-3); }
 .hc-cell .v{ font-size:13px; font-weight:620; margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .hc-cell:nth-child(n+2) .v{ text-align:right; }
@@ -1317,15 +1395,22 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 
 /* ==================== 待除权卡片（对齐息记） ==================== */
 .pend-card{
-  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
-  margin-bottom:12px; overflow:hidden;
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  margin-bottom:12px; overflow:hidden; position:relative;
+}
+.pend-card::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--pend-bar);
 }
 .pend-head{
   display:flex; align-items:center; gap:12px; width:100%; text-align:left;
-  padding:16px 14px 14px;
+  padding:15px 14px 13px 16px;
 }
 .pend-head:active{ background:var(--card-2); }
-.pend-ico{ font-size:30px; line-height:1; flex:0 0 auto; }
+.pend-ico{
+  width:34px; height:34px; border-radius:9px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--pend-bg); border:1px solid var(--exp-lit-line); color:var(--pend-amt);
+}
 .pend-hmain{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
 .pend-title{ font-size:15.5px; font-weight:650; letter-spacing:-.2px; line-height:1.35; }
 .pend-title b{ color:var(--pend-amt); font-weight:750; }
@@ -1811,7 +1896,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .ds-custom-sep{ font-size:12.5px; color:var(--text-3); flex:0 0 auto; }
 
 .ds-hero{ text-align:center; padding:20px 16px 16px; }
-.ds-cap{ font-size:12.5px; color:var(--text-2); }
+.ds-cap{ font-size:12.5px; color:var(--text-2); display:inline-flex; align-items:center; justify-content:center; gap:7px; flex-wrap:wrap; }
 .ds-total{
   font-size:34px; font-weight:700; color:var(--dividend);
   letter-spacing:-1.2px; margin:4px 0 0; font-variant-numeric:tabular-nums;
@@ -1822,9 +1907,11 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .ds-kv > span:last-child{ color:var(--text); font-variant-numeric:tabular-nums; }
 .ds-pend > span:last-child{ color:var(--pend-amt); }
 .ds-fun{
-  background:var(--pend-tag-bg); color:var(--pend-tag-fg); border-radius:10px;
-  padding:9px 12px; font-size:13px; font-weight:550; margin-top:12px;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%;
+  background:var(--card-2); border:1px solid var(--line); color:var(--text-2); border-radius:9px;
+  padding:9px 12px; font-size:12.5px; font-weight:550; margin-top:12px;
 }
+.ds-fun svg{ color:var(--dividend); flex:0 0 auto; }
 .ds-quote{ font-size:12px; color:var(--text-3); margin-top:8px; }
 
 .ds-entry{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px 16px; }
@@ -1882,8 +1969,13 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 
 /* ==================== FIRE 视图 ==================== */
 /* 大数字卡（环境光渐变 + 模糊→清晰动画） */
-.fire-hero{ text-align:left; padding:22px 18px 18px; }
-.fire-hero-title{ font-size:14px; font-weight:600; color:var(--text-2); letter-spacing:-.2px; }
+.fire-hero{ text-align:left; padding:22px 18px 18px; position:relative; }
+.fire-hero::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:2px;
+  background:linear-gradient(90deg, var(--blue) 0%, var(--dividend) 65%, transparent 100%);
+  opacity:.85;
+}
+.fire-hero-title{ font-size:14px; font-weight:650; color:var(--text-2); letter-spacing:.02em; display:inline-flex; align-items:center; gap:7px; }
 .fire-big{
   font-size:38px; font-weight:750; letter-spacing:-1px; line-height:1.15;
   color:var(--text); margin:8px 0 6px; font-variant-numeric:tabular-nums;
@@ -2120,7 +2212,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   .icon-btn[data-act="closeSubPage"]:active svg{ transform:none; }
   .switch input, .switch input::after{ transition:none; }
   .view-enter, .view-push, .view-back, .view-tab-next, .view-tab-prev, .top-push, .top-back, .tabbar-reveal, .tap-pulse, .tab.active, .fi-glass .chip.active, .segmented button.on{ animation:none; }
-  .earning-rate i{ animation:none; }
+  .earning-rate i, .top-tag.is-live i{ animation:none; }
   .mask.closing, .mask.closing .sheet{ animation:none; }
   .bar > i{ transition:none; }
   .fold-caret, .forecast-card > .fold-head > svg, .hd-metrics-toggle svg{ transition:none; }
@@ -2211,6 +2303,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .recent-div .recent-event time{flex-shrink:0;font-size:12px}
 .recent-div .recent-event:active{background:var(--blue-soft)}
 .recent-div .recent-event svg{flex-shrink:0;color:var(--text-3)}
+.re-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--payout)}
+.re-dot.register{background:var(--blue)}
+.re-dot.exdiv{background:var(--up)}
+.re-dot.payout{background:var(--payout)}
+.sym-div-hero{position:relative;margin-bottom:12px}
+.sym-div-hero::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--dividend) 0%,var(--blue) 60%,transparent 100%);opacity:.85}
 @media(prefers-reduced-motion:no-preference){.holding-search{transition:border-color .16s,box-shadow .16s}}
 
 .calendar-types{display:flex;flex-wrap:nowrap;overflow:auto;gap:6px}
@@ -8898,14 +8996,14 @@ XJ.chart = (function () {
         'style="fill:var(--text-3)" text-anchor="' + anchor + '">' + esc(fmtX(series[i].date)) + '</text>';
     });
 
-    /* 标记组（拖动时显示） */
+    /* 标记组（拖动时显示 · SpaceX 精密遥测十字读数框） */
     svg += '<g class="xjc-marker" style="display:none">' +
-      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="3 3"/>' +
-      '<circle class="xjc-dot" r="4.5" fill="#fff" stroke="' + color + '" stroke-width="2.5"/>' +
+      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
+      '<circle class="xjc-dot" r="4" fill="var(--bg-elev)" stroke="' + color + '" stroke-width="2.2"/>' +
       '<g class="xjc-bub">' +
-      '<rect rx="7" width="94" height="33" fill="rgba(28,28,30,0.92)"/>' +
-      '<text class="xjc-bub-v" x="47" y="14.5" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle"></text>' +
-      '<text class="xjc-bub-d" x="47" y="26.5" font-size="9" fill="rgba(255,255,255,0.72)" text-anchor="middle"></text>' +
+      '<rect rx="4" width="96" height="33" fill="rgba(13,17,23,0.95)" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>' +
+      '<text class="xjc-bub-v" x="48" y="14.5" font-size="11" font-weight="700" fill="#F4F6F9" text-anchor="middle"></text>' +
+      '<text class="xjc-bub-d" x="48" y="26.5" font-size="8.8" fill="rgba(244,246,249,0.64)" text-anchor="middle"></text>' +
       '</g></g>';
 
     svg += '</svg>';
@@ -9128,17 +9226,17 @@ XJ.chart = (function () {
     });
     var bubH = seriesList.length * rowH + 16;
     svg += '<g class="xjc-cmpmarker" style="display:none">' +
-      '<rect class="xjc-band" y="' + y0 + '" width="14" height="' + (y1 - y0) + '" fill="#E8A87C" fill-opacity="0.18" rx="2"/>' +
-      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-3)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<rect class="xjc-band" y="' + y0 + '" width="14" height="' + (y1 - y0) + '" fill="#72D9FF" fill-opacity="0.10" rx="1"/>' +
+      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
       '<g class="xjc-cmpbub">' +
-      '<rect rx="7" width="' + bubW + '" height="' + bubH + '" fill="rgba(28,28,30,0.92)"/>' +
-      '<text class="xjc-cmpd" x="11" y="12" font-size="9" fill="rgba(255,255,255,0.66)"></text>' +
+      '<rect rx="4" width="' + bubW + '" height="' + bubH + '" fill="rgba(13,17,23,0.95)" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>' +
+      '<text class="xjc-cmpd" x="11" y="12" font-size="8.8" fill="rgba(244,246,249,0.62)"></text>' +
       seriesList.map(function (s, r) {
         return '<g class="xjc-cmprow" data-row="' + r + '">' +
-          '<circle cx="10" cy="' + (18 + r * rowH + 4) + '" r="3" fill="' + (s.color || '#fff') + '"/>' +
-          '<text class="xjc-cmpn" x="18" y="' + (21 + r * rowH + 4) + '" font-size="9.5" fill="rgba(255,255,255,0.8)"></text>' +
+          '<rect x="8" y="' + (18 + r * rowH + 1.5) + '" width="4.5" height="4.5" rx="1" fill="' + (s.color || '#fff') + '"/>' +
+          '<text class="xjc-cmpn" x="18" y="' + (21 + r * rowH + 4) + '" font-size="9.5" fill="rgba(244,246,249,0.82)"></text>' +
           '<text class="xjc-cmpv" x="' + (bubW - 8) + '" y="' + (21 + r * rowH + 4) +
-          '" font-size="9.5" font-weight="700" fill="#fff" text-anchor="end"></text>' +
+          '" font-size="9.5" font-weight="700" fill="#F4F6F9" text-anchor="end"></text>' +
           '</g>';
       }).join('') +
       '</g></g>';
@@ -14612,6 +14710,18 @@ XJ.ui = (function () {
     chart: '<path d="M4.2 19.2v-8.8M9.6 19.2V5M15 19.2v-6M20.4 19.2H3.2"/>',
     /* 火焰（FIRE Tab）：利落双层水滴线框 */
     flame: '<path d="M12 3.2c.6 2.5-.3 4-1.6 5.5-1.2 1.4-2.7 2.8-2.7 5.2a4.3 4.3 0 0 0 8.6 0c0-1.6-.7-2.7-1.4-3.8"/><path d="M12 20.6a2.4 2.4 0 0 1-2.4-2.4c0-1.2.7-1.8 1.4-2.7.6-.8 1-1.5 1-2.7 1.3 1.1 2.4 2.6 2.4 4.5a2.4 2.4 0 0 1-2.4 3.3z"/>',
+    /* SpaceX 航天遥测扩展线框符号 */
+    scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7.5 12h9"/>',
+    shield: '<path d="M12 3.4 5 6.3v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.3L12 3.4z"/><path d="M9.4 12.1l1.8 1.8 3.6-3.7"/>',
+    spark: '<path d="M12 3.2 14.1 9.9 20.8 12l-6.7 2.1L12 20.8l-2.1-6.7L3.2 12l6.7-2.1L12 3.2z"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+    layers: '<path d="M12 3.8 3.6 8.2 12 12.6l8.4-4.4L12 3.8z"/><path d="M3.6 12.2 12 16.6l8.4-4.4"/><path d="M3.6 16.2 12 20.6l8.4-4.4"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.6 12h16.8M12 3.5c2.4 2.4 3.7 5.4 3.7 8.5s-1.3 6.1-3.7 8.5c-2.4-2.4-3.7-5.4-3.7-8.5S9.6 5.9 12 3.5z"/>',
+    palette: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor" fill-opacity=".18" stroke="none"/>',
+    bell: '<path d="M6.5 16.5h11l-1.3-2V10a4.2 4.2 0 1 0-8.4 0v4.5l-1.3 2z"/><path d="M10.2 19a2 2 0 0 0 3.6 0"/>',
+    tag: '<path d="M3.8 12.2V5.4a1.6 1.6 0 0 1 1.6-1.6h6.8l8 8-6.8 6.8-8-8z"/><circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"/>',
+    radar: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2" stroke-dasharray="2.5 2.5"/><path d="M12 12l5.8-5.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.2 6.5 7.8 6 7.8-6"/>',
 
     /* ---- 底部 Tab 填充式图标（实底几何字形，currentColor 着色） ---- */
     /* 持仓 = 精密扇区盘 */
@@ -14660,7 +14770,7 @@ XJ.ui = (function () {
     var txt = two ? U.shortName(name) : U.initial(name);
     var fs = two ? Math.round(size * 0.30) : Math.round(size * 0.42);
     var bg = U.colorOf(key || name);
-    return '<div class="avatar"' + (cls ? ' ' + cls : '') + ' style="width:' + size + 'px;height:' + size +
+    return '<div class="avatar' + (cls ? ' ' + cls : '') + '" style="width:' + size + 'px;height:' + size +
       'px;background:' + bg + ';font-size:' + fs + 'px">' +
       '<span class="av-txt">' + U.esc(txt) + '</span>' +
       (logo ? '<img class="av-img" src="' + U.esc(logo) + '" alt="" loading="lazy" ' +
@@ -14677,9 +14787,17 @@ XJ.ui = (function () {
     return '<span class="pill ' + (d === 'flat' ? 'gray' : d) + '">' + U.signPct(v, dec === undefined ? 2 : dec) + '</span>';
   }
 
+  var EMPTY_ICON_MAP = {
+    '🌱': 'radar', '🔎': 'search', '🔍': 'search', '📭': 'layers',
+    '📒': 'layers', '🌾': 'radar', '📊': 'chart', '🔥': 'flame', '⭐': 'star',
+  };
+
   function emptyState(iconChar, title, desc, actionHtml) {
-    return '<div class="card"><div class="empty">' +
-      '<div class="ico">' + (iconChar || '🌱') + '</div>' +
+    var key = ICONS[iconChar] ? iconChar : (EMPTY_ICON_MAP[iconChar] || 'radar');
+    return '<div class="card empty-card"><div class="empty">' +
+      '<div class="ico hud-emblem" aria-hidden="true">' +
+      '<span class="hud-ring"></span>' + icon(key, 22, 1.5) + '</div>' +
+      '<div class="hud-status">STANDBY · 遥测待命</div>' +
       '<h3>' + U.esc(title) + '</h3>' +
       '<p>' + U.esc(desc) + '</p>' +
       (actionHtml || '') +
@@ -15286,7 +15404,7 @@ XJ.views.overview = (function () {
         clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
-      '<div class="earning-head"><span>今天钱替你赚了</span><span class="earning-badge">分红估算' +
+      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">LIVE · 分红估算' +
       C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
@@ -15337,7 +15455,9 @@ XJ.views.overview = (function () {
     var st = XJ.store;
     if (!XJ.app || !XJ.app.ensureLogosFor) return;
     if (!st.state || st.state.settings.showLogo === false) return;
-    var syms = XJ.calc.holdings(st.state, st.acc()).map(function (h) { return h.symbol; });
+    var syms = XJ.calc.holdings(st.state, st.acc())
+      .filter(function (h) { return !C.logoOf(h); })
+      .map(function (h) { return h.symbol; });
     if (syms.length) XJ.app.ensureLogosFor(syms);
   }
   function bind() {
@@ -15425,7 +15545,7 @@ XJ.views.overview = (function () {
     return '<section class="hero-dark overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
       '<div class="hd-row">' +
       '<div>' +
-      '<div class="lbl">预测年度分红</div>' +
+      '<div class="lbl"><span class="hd-tag">ANNUAL YIELD</span>预测年度分红</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
       '</div>' +
       '</div>' +
@@ -15505,8 +15625,8 @@ XJ.views.overview = (function () {
    *   默认展开生存类）。点亮顺序由 calc.coverage() 决定：分红先填生存、生存全亮后才流向品质。
    */
   var COVER_CATS = [
-    { key: 'essential', name: '生存支出', icon: '🛡' },
-    { key: 'quality', name: '品质支出', icon: '✨' },
+    { key: 'essential', name: '生存支出', icon: 'shield' },
+    { key: 'quality', name: '品质支出', icon: 'spark' },
   ];
 
   function catOf(e) { return e && e.category === 'quality' ? 'quality' : 'essential'; }
@@ -15554,12 +15674,12 @@ XJ.views.overview = (function () {
       var open = isOpen(c.key);
       return '<button class="cover-cat' + (open ? ' open' : '') + (g.count ? '' : ' empty') +
         '" data-act="toggleCoverCat" data-v="' + c.key + '">' +
-        '<span class="cc-ico">' + c.icon + '</span>' +
+        '<span class="cc-ico">' + UI.icon(c.icon, 15) + '</span>' +
         '<span class="cc-main"><span class="cc-name">' + c.name + '</span>' +
         '<span class="cc-sub">' + U.moneySign(g.monthlyAmount, 0) + '/月 · ' +
         g.litCount + '/' + g.count + ' 已覆盖</span></span>' +
         '<span class="cc-right">' + (g.count ? Math.round(g.progress) + '%' : '—') +
-        '<span class="cc-caret">' + (open ? '⌃' : '⌄') + '</span></span>' +
+        '<span class="cc-caret">' + UI.icon('chevron', 13) + '</span></span>' +
         '</button>' +
         '<div class="bar"><i style="width:' + g.progress.toFixed(1) + '%"></i></div>' +
         (open ? itemIcons(c.key) : '');
@@ -15752,7 +15872,9 @@ XJ.views.overview = (function () {
     return '<section class="card recent-div"><header><strong>近期分红</strong>' +
       '<button class="ghost-btn" data-act="openRecentCalendar" data-date="' + (events.length ? events[0].date : U.today()) + '">查看日历</button></header>' +
       (events.length ? events.map(function (e) {
-        return '<button class="recent-event" data-act="openRecentCalendar" data-date="' + U.esc(e.date) + '"><time>' + U.esc(e.date) + '</time><b>' + U.esc(e.name) +
+        return '<button class="recent-event" data-act="openRecentCalendar" data-date="' + U.esc(e.date) + '">' +
+          '<i class="re-dot ' + U.esc(e.type) + '" aria-hidden="true"></i>' +
+          '<time>' + U.esc(e.date) + '</time><b>' + U.esc(e.name) +
           '</b><span>' + labels[e.type] + '</span>' + UI.icon('chevron', 14) + '</button>';
       }).join('') : '<p class="tiny">暂无已披露的近期分红日期</p>') + '</section>';
   }
@@ -16659,7 +16781,7 @@ XJ.views.calendar = (function () {
     var collapsed = XJ.store.folded('pendCollapsed');   // 默认折叠（util.FOLD.collapsed）
     return '<div class="pend-card' + (collapsed ? ' collapsed' : '') + '">' +
       '<button class="pend-head" data-act="togglePend">' +
-      '<span class="pend-ico">💌</span>' +
+      '<span class="pend-ico">' + UI.icon('mail', 16) + '</span>' +
       '<span class="pend-hmain">' +
       '<span class="pend-title">你有 <b>' + pend.count + '</b> 只持仓已公布分红方案，等待除权日</span>' +
       '<span class="pend-sub" data-anim="A">预计共可得 <b>' + XJ.calc.dividendAmountText(pend.amounts) + '</b>' +
@@ -16692,7 +16814,7 @@ XJ.views.calendar = (function () {
           '</span>' +
           '</button>';
       }).join('') +
-      '<div class="pend-foot">📅 ' + (pend.undatedCount
+      '<div class="pend-foot">' + UI.icon('calendar', 13) + ' ' + (pend.undatedCount
         ? '除权日尚未公告的方案，金额按当前持股数预估；'
         : '') +
       '除权日确定后的第二天，会自动排进日历，公告派息日后生成待核对估算，实际入账以券商流水为准</div>' +
@@ -16777,10 +16899,10 @@ XJ.views.calendar = (function () {
     if (pend.count > 0) {
       html += pendingCard(st, pend);
     } else if (mv.receivedTotal > 0 || mv.receivedAmounts.missing) {
-      html += '<div class="cal-banner" data-anim="A" style="background:var(--payout-banner-grad);border-color:var(--payout-banner-line);color:var(--payout-banner-fg)">' +
+      html += '<div class="cal-banner is-payout" data-anim="A">' +
         '本月分红登记（可能含未核对估算） <b style="color:var(--down)">' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
     } else {
-      html += '<div class="cal-banner" data-anim="A" style="background:var(--card-2);border-color:var(--line);color:var(--text-2)">' +
+      html += '<div class="cal-banner is-idle" data-anim="A">' +
         '当前没有等待除权的分红方案。</div>';
     }
 
@@ -17103,15 +17225,15 @@ XJ.views.plan = (function () {
       /* reached 有两种来路：全部分红覆盖目标支出 / 分红抵扣把目标抵到 0 —— 文案如实区分
          （引擎固定 r=0，这两路其实是同一条件：P0/12 ≥ base ⟺ effective = 0） */
       sub = tl.coveredByOffset
-        ? '🎉 分红已抵扣全部目标支出'
-        : '🎉 全部分红已覆盖目标支出';
+        ? '分红已抵扣全部目标支出'
+        : '全部分红已覆盖目标支出';
     } else {
       var ym = tl.date || U.ymOf(U.today());
       big = Number(ym.slice(0, 4)) + ' 年 ' + Number(ym.slice(5, 7)) + ' 月';
       sub = '距今日 ' + monthsText(tl.months);
     }
     return '<div class="card fire-hero fi-glass">' +
-      '<div class="fire-hero-row"><span class="fire-hero-title">' + title + '</span>' +
+      '<div class="fire-hero-row"><span class="fire-hero-title"><i class="eh-tick" aria-hidden="true"></i>' + title + '</span>' +
       '<span class="fs-mini-seg fi-glass" role="group">' + tierChipsHtml(tier) + '</span></div>' +
       '<div class="fire-big" id="fire-big-num" data-anim="S">' + big + '</div>' +
       '<div class="fire-sub" id="fire-big-sub" data-anim="A">' + sub + '</div>' +
@@ -17146,7 +17268,7 @@ XJ.views.plan = (function () {
         tip = '<div class="fire-tip ' + (d >= 0 ? 'good' : 'warn') + '" id="fire-tip-line">' +
           (d >= 0 ? '自由日提前 ' : '自由日推后 ') + monthsText(Math.abs(d)) + '</div>';
       } else if (cur.reached) {
-        tip = '<div class="fire-tip good" id="fire-tip-line">🎉 按当前滑杆参数，被动收入已可覆盖目标支出</div>';
+        tip = '<div class="fire-tip good" id="fire-tip-line">按当前滑杆参数，被动收入已可覆盖目标支出</div>';
       } else {
         tip = '<div class="fire-tip" id="fire-tip-line">按当前参数' + (cur.solvable ? '' : '暂无法测算（息率与投入不足以增长）') + '</div>';
       }
@@ -17165,11 +17287,11 @@ XJ.views.plan = (function () {
     var effLine = '<div class="fs-offset" id="fire-spend-eff">' +
       '<span class="fs-off-amt">分红抵扣 −' + U.moneySign(eff.offset, 0) + '/月</span>' +
       ' · 抵扣后目标 <b>' + U.moneySign(eff.effective, 0) + '/月</b>' +
-      (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣 🎉</span>' : '') +
+      (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣</span>' : '') +
       '</div>';
 
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>⚖ 试算</h2><span class="spacer"></span>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('sliders', 15) + '</span>试算</h2><span class="spacer"></span>' +
       '<button class="chip" data-act="fireReset">重置</button></div>' +
       sliderHtml('monthlySpend', spendLabel, 0, X.FIRE.spendMax, X.FIRE.spendStep, cfg.monthlySpend, spendVal, spendSwitch) +
       sliderHtml('drip', '每月攒股', 0, X.FIRE.dripMax, X.FIRE.dripStep, cfg.drip, U.moneySign(cfg.drip, 0)) +
@@ -17288,7 +17410,7 @@ XJ.views.plan = (function () {
     if (d0.fireNumber === null) {
       note = '组合市值息率暂无法计算（成本非正或无持仓），FI 进度待行情刷新后自动恢复（随行情自动更新）。';
     } else if (d0.gap <= 0) {
-      note = '🎉 已越过 ' + tierName(tier) + ' 的本金门槛（' + U.moneyCompact(d0.fireNumber) + '）。';
+      note = '已越过 ' + tierName(tier) + ' 的本金门槛（' + U.moneyCompact(d0.fireNumber) + '）。';
     } else {
       var newDivM = drip * (yPct === null ? 0 : yPct) / 1200;      // 每月攒股新增月分红
       var monthsNeed = drip > 0 ? Math.ceil(d0.gap / drip) : null; // 线性：本金缺口 ÷ 每月攒股
@@ -17299,7 +17421,7 @@ XJ.views.plan = (function () {
         '（不计价差与收益变化，随行情刷新自动更新）。';
     }
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>◎ FI 进度</h2><span class="spacer"></span>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('plan', 15) + '</span>FI 进度</h2><span class="spacer"></span>' +
       '<span class="fi-principal">FI 本金 <b data-anim="B">' + U.moneyCompact(pr.fiPrincipal) + '</b></span></div>' +
       bars +
       '<div class="fs-mini-seg fi-range-row fi-glass">' + chips + '</div>' +
@@ -17324,7 +17446,7 @@ XJ.views.plan = (function () {
       ? U.sum(recent, function (p) { return p.pct; }) / recent.length
       : (cov.future.length ? cov.future[0].pct : null);
     var head = '<div class="cov-head"><span class="cov-num" data-anim="S">' +
-      (avgPct === null ? (cov.coveredByOffset ? '🎉' : '—') : U.pct(avgPct, 1)) + '</span>' +
+      (avgPct === null ? (cov.coveredByOffset ? '100%' : '—') : U.pct(avgPct, 1)) + '</span>' +
       '<span class="cov-hint">' + (cov.coveredByOffset
         ? '目标已归零——分红已完全覆盖'
         : '近 12 个月平均 · 达到 100% 即 ' + tierName(tier) + ' 达成') + '</span></div>';
@@ -17337,9 +17459,7 @@ XJ.views.plan = (function () {
       chartSvg = XJ.chart.renderCompare(
         [{ name: '被动收入覆盖率', color: '#007AFF', points: points }],
         { unit: '%', fmtY: function (v) { return v.toFixed(0) + '%'; }, xTicks: 4,
-          area: true, hline: { value: 100, color: 'var(--payout)', label: '100% 🎉' }, chartKey: 'fireCov' });
-    } else {
-      chartHtml = '<div class="tiny" style="padding:8px 0">到账记录不足，暂无法画覆盖率曲线（有分红到账后自动出现）。</div>';
+          area: true, hline: { value: 100, color: 'var(--payout)', label: '100%' }, chartKey: 'fireCov' });
     }
     var covChips = rangeChipsHtml(range, ['3m', '6m', 'ytd', 'all', 'custom'], 'setFireCovRange');
 
@@ -17357,14 +17477,14 @@ XJ.views.plan = (function () {
     var newDivM = drip * (yPct === null ? 0 : yPct) / 1200;
     var note = '月均被动收入 ' + U.moneySign(passiveNow, 2) + '，目标月支出 ' + U.moneySign(eff.base, 2) +
       (eff.offset > 0 ? '（分红抵扣 ' + U.moneySign(eff.offset, 2) + '，抵扣后今天还需 ' + U.moneySign(eff.effective, 2) + '）' : '') +
-      (gapM > 0 ? '——完全覆盖还差 ' + U.moneySign(gapM, 2) + '/月' : '——已完全覆盖 🎉') +
+      (gapM > 0 ? '——完全覆盖还差 ' + U.moneySign(gapM, 2) + '/月' : '——已完全覆盖') +
       '；每月攒股 ' + U.moneySign(drip, 0) + ' 按市值息率新增月分红 ' + U.moneySign(newDivM, 2) +
       (tierTarget && tierTarget.fireNumber !== null
         ? '，完全覆盖约需 ' + U.moneyCompact(tierTarget.fireNumber) + ' 生息资产（按市值息率折算，随行情自动更新）'
         : '') + '。';
 
     return '<div class="card fi-glass">' +
-      '<div class="card-head"><h2>◉ 被动收入覆盖率</h2><span class="spacer"></span><span class="fs-mini-seg">' + chips + '</span></div>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('radar', 15) + '</span>被动收入覆盖率</h2><span class="spacer"></span><span class="fs-mini-seg">' + chips + '</span></div>' +
       head +
       '<div class="fs-mini-seg fi-range-row fi-glass">' + covChips + '</div>' +
       (chartSvg ? '<div class="cov-chart">' + chartSvg + '</div>' : '<div class="tiny" style="padding:8px 0">到账记录不足，暂无法画覆盖率曲线（有分红到账后自动出现）。</div>') +
@@ -17392,7 +17512,7 @@ XJ.views.plan = (function () {
         '</div>';
     }
     return '<div class="card">' +
-      '<div class="card-head"><h2>🏠 支出分类</h2><span class="spacer"></span></div>' +
+      '<div class="card-head"><h2><span class="ch-ico">' + UI.icon('layers', 15) + '</span>支出分类</h2><span class="spacer"></span></div>' +
       group('essential', '生存支出', 'Lean FIRE 的分母') +
       group('quality', '品质支出', 'Regular / Fat FIRE 的分母') +
       '<button class="btn-block ghost" data-act="openExpenses">编辑支出项（金额批量调整 / 新增）</button>' +
@@ -17403,9 +17523,11 @@ XJ.views.plan = (function () {
   function entryCardHtml(st) {
     var dsum = XJ.calc.dividendSummary(st.state, st.acc(), { type: 'year' });
     return '<button class="card ds-entry" data-act="openDivSum">' +
-      '<div><div class="card-head" style="margin:0"><h2>📊 分红汇总</h2></div>' +
+      '<div><div class="card-head" style="margin:0"><h2><span class="ch-ico">' + UI.icon('chart', 15) + '</span>分红汇总</h2></div>' +
       '<div class="row-s">今年已到账 ' + dsum.count + ' 笔' + (dsum.pendingTotal ? ' · 另有预计 ' + U.moneySign(dsum.pendingTotal, 0) : '') + '</div></div>' +
-      '<div class="ds-entry-v">' + U.moneySign(dsum.total, 0) + '</div></button>';
+      '<div class="spacer"></div>' +
+      '<div class="ds-entry-v">' + U.moneySign(dsum.total, 0) + '</div>' +
+      '<span class="chev">' + UI.icon('chevron', 15) + '</span></button>';
   }
 
   /* ---------------- 主渲染 ---------------- */
@@ -17435,7 +17557,7 @@ XJ.views.plan = (function () {
     html += expensesCardHtml(st);
     html += entryCardHtml(st);
 
-    html += '<div class="note-line" style="margin-top:4px"><span class="ic">ℹ️</span><span>' +
+    html += '<div class="note-line" style="margin-top:4px">' + UI.icon('info', 14) + '<span>' +
       'FIRE 试算基于你自己的持仓分红与支出台账推演，只做记录与参考，不构成任何投资建议。</span></div>';
     return html;
   }
@@ -17479,7 +17601,7 @@ XJ.views.divsummary = (function () {
   function hero(sum, fun) {
     var n = sum.confirmedAmounts.missing || !sum.confirmedAmounts.total ? null : XJ.calc.funEquivalent(sum.confirmedAmounts.total, fun.monthly);
     return '<div class="card ds-hero">' +
-      '<div class="ds-cap">登记分红总额</div>' +
+      '<div class="ds-cap"><span class="hd-tag is-light">DIVIDEND LEDGER</span>登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
       '<div class="ds-kv"><span>确认实收</span><span>' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
@@ -17491,8 +17613,8 @@ XJ.views.divsummary = (function () {
           XJ.calc.dividendAmountText(sum.pendingAmounts) + '</span></div>'
         : '') +
       (n !== null
-        ? '<div class="ds-fun" data-anim="A">这些分红相当于 ' + U.thousands(n) + ' 个月' +
-          U.esc(fun.name) + ' 🎵</div>'
+        ? '<div class="ds-fun" data-anim="A">' + UI.icon('spark', 13) + ' <span>这些分红相当于 ' + U.thousands(n) + ' 个月' +
+          U.esc(fun.name) + '</span></div>'
         : '') +
       '<div class="ds-quote">公告估算不代表券商已入账，请按资金流水核对。</div>' +
       '</div>';
@@ -18333,6 +18455,11 @@ XJ.views.watchlist = (function () {
     ensureRowLogos();
   }
 
+  function unbind() {
+    if (sparkObserver) { sparkObserver.disconnect(); sparkObserver = null; }
+    if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
+  }
+
   /**
    * 自选行的公司图标：老条目（加自选时还没有解析入口）档案里没有 logoUrl，一直停在中文简称头像。
    * 进页面补一次 —— ensureLogosFor 内部按 logoStale 去重（当天试过/已拿到就不重复拉），
@@ -18553,7 +18680,7 @@ XJ.views.watchlist = (function () {
     return '<button class="card pool-enter" data-act="poolEnter">' +
       '<span class="pe-t">股票池 <b>' + '515450' + '</b></span>' +
       '<span class="pe-r">' + (XJ.pool515450 ? XJ.pool515450.items().length + ' 只成分股' : '查看持仓') +
-      '<span class="pe-arrow">›</span></span></button>';
+      '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
   function render() {
@@ -18571,11 +18698,7 @@ XJ.views.watchlist = (function () {
       var gName = cur === 'all' || cur === 'holding' ? '' :
         ((groups.filter(function (g) { return g.groupId === cur; })[0] || {}).name || '') + ' ';
       var tip = cur === 'holding' ? '还没有持仓记录' : (gName + '自选还是空的');
-      html += '<div class="card" style="text-align:center;padding:38px 18px">' +
-        '<div style="font-size:40px;line-height:1">⭐</div>' +
-        '<div style="font-size:15px;font-weight:650;margin-top:10px">' + U.esc(tip) + '</div>' +
-        '<div class="tiny" style="margin-top:6px">点上方「代码 / 名称」搜索股票，点星加入自选。</div>' +
-        '</div>';
+      html += UI.emptyState('star', tip, '点上方「代码 / 名称」搜索股票，点星加入自选。');
       return html;
     }
 
@@ -18593,7 +18716,7 @@ XJ.views.watchlist = (function () {
     return html;
   }
 
-  return { render: render, bind: bind, fillYield: fillYield, toggleSort: toggleSort,
+  return { render: render, bind: bind, unbind: unbind, fillYield: fillYield, toggleSort: toggleSort,
     currentSymbols: function () {
       var store = XJ.store;
       return sortedRows(store, store.ui.wlGroup || 'all', null).map(function (row) { return row.symbol; });
@@ -18730,7 +18853,7 @@ XJ.views.pool = (function () {
     return '<button class="card holder-enter" data-act="holderEnter">' +
       '<span class="he-t">股东持股情况 <b>' + '515450' + '</b></span>' +
       '<span class="he-r">' + (H ? H.rows(H.latest()).length + ' 家参股公司' : '查看报告') +
-      '<span class="he-arrow">›</span></span></button>';
+      '<span class="he-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
   function sortStat() {
@@ -18956,7 +19079,7 @@ XJ.views.holder = (function () {
       '<div class="hr-v">' + fx(r.ratio) + '%</div>' +
       '<div class="hr-v ' + chgCls + '">' + chg + '</div>' +
       '<div class="hr-rank">' + (r.rank == null ? '—' : r.rank) +
-      '<i class="hr-arrow">' + (open ? '⌃' : '⌄') + '</i></div>' +
+      '<i class="hr-arrow' + (open ? ' open' : '') + '">' + XJ.ui.icon('chevron', 12) + '</i></div>' +
       '</div>' +
       (open ? detailHtml(r) : '') + '</div>';
   }
@@ -18986,7 +19109,7 @@ XJ.views.holder = (function () {
       '<div class="hd-main">' + main + '</div>' +
       (brush ? '<div class="hd-brush">' + brush + '</div>' : '') +
       '<button class="hd-more" data-act="holderOpenSymbol" data-sym="' + esc(r.s) + '">' +
-      '查看 ' + esc(r.n) + ' 个股详情<span>›</span></button>' +
+      '查看 ' + esc(r.n) + ' 个股详情<span>' + XJ.ui.icon('chevron', 13) + '</span></button>' +
       '</div>';
   }
 
@@ -19169,12 +19292,10 @@ XJ.views.search = (function () {
 
   function listHtml() {
     if (!memo.kw) {
-      return '<div class="card" style="text-align:center;padding:30px 18px">' +
-        '<div class="tiny" style="font-size:12.5px;line-height:1.7">输入代码、名称或拼音首字母搜索<br>点右侧 <b class="c-up">☆→★</b> 加入自选分组</div></div>';
+      return UI.emptyState('search', '检索全球核心标的', '输入代码、名称或拼音首字母，点击右侧星标加入自选分组');
     }
     if (!memo.hits.length) {
-      return '<div class="card" style="text-align:center;padding:30px 18px">' +
-        '<div class="tiny" style="font-size:12.5px">没有匹配的 A股 / 港股 / 美股成分 / 日经225成分 / ETF</div></div>';
+      return UI.emptyState('radar', '未找到匹配标的', '范围限 A股 / 港股 / 美股核心指数成分 / 日经225成分 / ETF');
     }
     var shown = memo.hits.slice(0, 20);
     ensurePx(shown.map(function (h) { return h.symbol; }), function () {
@@ -19504,12 +19625,14 @@ XJ.views.mine = (function () {
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportJson">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出全部数据（JSON）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出全部数据（JSON）</div>' +
       '<div class="row-s">含账户、持仓、交易、分红方案与到账记录，可在其他设备导入</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="openTransfer">' +
-      '<div class="row-main"><div class="row-t">📱 跨设备搬运（手机 / 平板）</div>' +
+      '<span class="row-ico">' + UI.icon('globe', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">跨设备搬运（手机 / 平板）</div>' +
       '<div class="row-s">生成一段文本或链接，用微信/QQ 发到另一台设备打开即可导入，不经过任何服务器</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
@@ -19517,34 +19640,39 @@ XJ.views.mine = (function () {
     html += renderSync();
 
     html += '<button class="list-row" data-act="importJson">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('upload', 17) + ' 导入数据（JSON）</div>' +
+      '<span class="row-ico">' + UI.icon('upload', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导入数据（JSON）</div>' +
       '<div class="row-s">从别的设备/浏览器迁移数据</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportCsvTx">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出交易流水（CSV）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出交易流水（CSV）</div>' +
       '<div class="row-s">可用 Excel 直接打开</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportCsvRec">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出分红台账（CSV）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出分红台账（CSV）</div>' +
       '<div class="row-s">按到账日期排序</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="clearData">' +
-      '<div class="row-main"><div class="row-t c-up">' + UI.icon('trash', 17) + ' 清空本地数据</div>' +
+      '<span class="row-ico danger">' + UI.icon('trash', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t c-up">清空本地数据</div>' +
       '<div class="row-s">删除本机保存的全部记录，操作前建议先导出备份</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '</div>';
 
-    html += '<div class="card">' +
-      '<div class="kv"><span class="k">存储方式</span><span class="v">' + U.esc(modeLabel) + '</span></div>' +
-      '<div class="kv"><span class="k">持仓标的</span><span class="v">' + s.count + ' 只</span></div>' +
-      '<div class="kv"><span class="k">交易 / 到账记录</span><span class="v">' + st.state.transactions.length + ' / ' + st.state.received.length + '</span></div>' +
-      '<div class="kv"><span class="k">最近行情同步</span><span class="v muted" style="font-weight:400">' +
-      (lastQuote ? U.esc(String(lastQuote).slice(0, 16).replace('T', ' ')) : '尚未同步') + '</span></div>' +
-      '</div>';
+    html += '<div class="card sys-card">' +
+      '<div class="sys-grid">' +
+      '<div class="sys-cell"><span class="k">STORAGE · 存储方式</span><strong class="v">' + U.esc(modeLabel) + '</strong></div>' +
+      '<div class="sys-cell"><span class="k">HOLDINGS · 持仓标的</span><strong class="v">' + s.count + ' 只</strong></div>' +
+      '<div class="sys-cell"><span class="k">RECORDS · 交易 / 到账</span><strong class="v">' + st.state.transactions.length + ' / ' + st.state.received.length + '</strong></div>' +
+      '<div class="sys-cell"><span class="k">LAST SYNC · 最近行情</span><strong class="v is-mono">' +
+      (lastQuote ? U.esc(String(lastQuote).slice(0, 16).replace('T', ' ')) : '尚未同步') + '</strong></div>' +
+      '</div></div>';
     return html;
   }
 
@@ -19558,33 +19686,40 @@ XJ.views.mine = (function () {
     var theme = (s.theme === 'light' || s.theme === 'dark') ? s.theme : 'auto';
     var THEMES = [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
     var themeLabel = THEMES.filter(function (t) { return t[0] === theme; })[0][1];
-    html += '<div class="list-row" style="pointer-events:none"><div class="row-main">' +
-      '<div class="row-t">🎨 外观</div>' +
+    html += '<div class="list-row" style="pointer-events:none">' +
+      '<span class="row-ico">' + UI.icon('palette', 16) + '</span>' +
+      '<div class="row-main">' +
+      '<div class="row-t">外观</div>' +
       '<div class="row-s">当前 ' + U.esc(themeLabel) + ' · 只影响这台设备（不参与同步）</div></div></div>';
-    html += '<div class="chips" style="padding:0 16px 12px">' + THEMES.map(function (t) {
+    html += '<div class="chips" style="padding:0 16px 12px 56px">' + THEMES.map(function (t) {
       return '<button type="button" class="chip' + (theme === t[0] ? ' active' : '') +
         '" data-act="setTheme" data-v="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
 
     html += '<button class="list-row" data-act="openOcrSettings">' +
-      '<div class="row-main"><div class="row-t">📷 截图识别设置</div>' +
+      '<span class="row-ico">' + UI.icon('scan', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">截图识别设置</div>' +
       '<div class="row-s">智谱 GLM-4V 多模态识别 · 模型与 API Key（截图会上传到智谱服务器）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="openReminderSetting">' +
+      '<span class="row-ico">' + UI.icon('bell', 16) + '</span>' +
       '<div class="row-main"><div class="row-t">分红提前提醒</div>' +
       '<div class="row-s">在除权除息日前 ' + U.n0(s.reminderLeadDays) + ' 天提示（需保持页面打开）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="openDivFunSetting">' +
-      '<div class="row-main"><div class="row-t">🎁 分红换算基准</div>' +
+      '<span class="row-ico">' + UI.icon('spark', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">分红换算基准</div>' +
       '<div class="row-s">「分红汇总」里「相当于 N 个月 ___」的换算对象与月费（当前 ' +
       U.esc((s.dividendFun && s.dividendFun.name) || '视频会员') + ' ¥' +
       U.thousands(U.n0(s.dividendFun && s.dividendFun.monthly)) + '/月）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="refreshLogos">' +
-      '<div class="row-main"><div class="row-t">🏷 重新获取公司图标</div>' +
-      '<div class="row-s">清空图标缓存并重新解析（A股个股取同花顺，港股美股取官网图标）</div></div>' +
+      '<span class="row-ico">' + UI.icon('tag', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">重新获取公司图标</div>' +
+      '<div class="row-s">清空图标缓存并重新解析（A股取同花顺，美股按代码直取品牌源，港股取官网图标）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="checkReminders">' +
+      '<span class="row-ico">' + UI.icon('calendar', 16) + '</span>' +
       '<div class="row-main"><div class="row-t">立即检查待收分红</div>' +
       '<div class="row-s">列出即将到账的分红</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
@@ -19621,7 +19756,8 @@ XJ.views.mine = (function () {
     html += '<div class="section-title">账户分析</div>';
     html += '<div class="card flush">' +
       '<button class="list-row" data-act="openAnalysis">' +
-      '<div class="row-main"><div class="row-t">📊 账户分析</div>' +
+      '<span class="row-ico">' + UI.icon('chart', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">账户分析</div>' +
       '<div class="row-s">资产走势曲线（市值/净资产/收益率） · 持仓盈亏榜 · 股息率分层 · 市场分布 · 集中度</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>' +
       '</div>';
@@ -19652,12 +19788,12 @@ XJ.views.analysis = (function () {
     var html = '';
 
     /* ① 风险提醒（诚实前置） */
-    html += '<div class="warn-card"><span class="ic">⚠️</span>' +
+    html += '<div class="warn-card"><span class="ic">' + UI.icon('warn', 16) + '</span>' +
       '<span><b>风险提醒</b><br>本页数据基于你的持仓与最近交易日收盘价测算。行情来自公开渠道，可能存在瑕疵或延迟，' +
       '市值随行情波动，仅供参考，<b>不构成任何投资建议</b>。</span></div>';
 
     if (!s.count) {
-      html += UI.emptyState('📊', '暂无持仓数据', '添加持仓并同步行情后，这里会显示账户的深度分析。',
+      html += UI.emptyState('chart', '暂无持仓数据', '添加持仓并同步行情后，这里会显示账户的深度分析。',
         '<button class="ghost-btn primary" data-act="closeSubPage">返回</button>');
       return html;
     }
@@ -19666,7 +19802,7 @@ XJ.views.analysis = (function () {
     /* ② 总资产（深色卡） */
     var unrealized = s.totalUnrealized;
     html += '<div class="hero-dark" style="margin-bottom:12px">' +
-      '<div class="hd-status">当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
+      '<div class="hd-status"><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalMarketValue) + '</div>' +
       (delta
         ? '<div class="hd-status" style="margin-top:6px">较上次记录 <b>' + U.signMoney(delta.mv, 0) + '</b>' +
@@ -19804,8 +19940,7 @@ XJ.views.analysis = (function () {
     html += '</div>';                          // 收第 2 组 .an-split
     html += '<div class="note-line" style="margin-top:10px">' + UI.icon('info', 13) +
       '<span>HHI（赫芬达尔指数）越大越集中：&lt;0.15 相对分散，0.15–0.25 较为集中，&gt;0.25 高度集中。' +
-      'Σ 为累计占比，集中度高意味着单只标的大幅波动会显著影响账户整体。</span></div>' +
-      '</div>';
+      'Σ 为累计占比，集中度高意味着单只标的大幅波动会显著影响账户整体。</span></div>';
 
     return html;
   }
@@ -20191,30 +20326,30 @@ XJ.views.symbol = (function () {
     /* 美股给口径说明；日股等无分红源的市场如实提示，并给出手工补录的出口 */
     var isUs = XJ.market.assetType(symbol) === 'us';
     if (isUs) {
-      html += '<div class="warn-card"><span class="ic">ⓘ</span><span>' +
+      html += '<div class="warn-card"><span class="ic">' + UI.icon('info', 15) + '</span><span>' +
         '<b>美股分红口径</b>：方案自动同步自东方财富美股 F10 公开报表，' +
         U.esc(XJ.usdiv.rateNote(st.state, symbol)) + '。<br>' +
         '实施状态按【除息日推断】（数据源没有官方进度字段）；派息日为数据源给出的真实发放日。<br>' +
         '美股按季度/月度派息，没有年报预案公告日，不绘制按财年口径的股息率曲线；' +
         '预测年分红按近 12 个月（除息日归属）年化。</span></div>';
     } else if (!XJ.market.supportsDividend(symbol)) {
-      html += '<div class="warn-card"><span class="ic">ⓘ</span><span>' +
+      html += '<div class="warn-card"><span class="ic">' + UI.icon('info', 15) + '</span><span>' +
         '<b>' + U.esc(XJ.market.kind(symbol)) + '暂无公开可用的免费分红数据源</b>，无法自动同步分红方案与派息日。<br>' +
         '可在下方「分红记录」中手工补录历史分红，系统会照常计算股价息率与分红回本进度。</span></div>';
     }
 
     /* ① 预测年分红 */
     if (h) {
-      html += '<div class="card" style="background:var(--slogan-grad);border:1px solid var(--warn-line);margin-bottom:12px">' +
-        '<div style="display:flex;align-items:flex-start">' +
+      html += '<div class="card sym-div-hero">' +
+        '<div style="display:flex;align-items:flex-start;gap:10px">' +
         '<div style="flex:1;min-width:0">' +
-        '<div class="muted" style="font-size:12px">预测年分红</div>' +
-        '<div style="font-size:32px;font-weight:750;letter-spacing:-1.2px;color:var(--dividend);margin-top:3px">' +
+        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px"><span class="hd-tag is-light">ANNUAL PROJECTION</span>预测年分红</div>' +
+        '<div style="font-size:32px;font-weight:700;letter-spacing:-1px;color:var(--dividend);margin-top:5px;font-variant-numeric:tabular-nums">' +
         U.moneySign(h.predictedDividendCny) + '</div>' +
-        '<div class="tiny" style="margin-top:6px">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
+        '<div class="tiny" style="margin-top:6px;font-variant-numeric:tabular-nums">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
         '<div class="tiny" style="margin-top:2px">' + U.esc(C.planBasisLabel(h)) + '</div>' +
         '</div>' +
-        '<button class="ghost-btn" data-act="openBasisEditor" data-symbol="' + U.esc(symbol) + '">觉得不准？</button>' +
+        '<button class="ghost-btn" data-act="openBasisEditor" data-symbol="' + U.esc(symbol) + '">口径调整</button>' +
         '</div>' +
         '</div>';
     }
@@ -20520,8 +20655,8 @@ XJ.views.symbol = (function () {
     root.innerHTML = '<div class="float-mask" data-act="closeFloat"></div>' +
       '<div class="float-wrap" style="top:' + (box.bottom + 8) + 'px;right:' + (window.innerWidth - box.right) + 'px">' +
       '<div class="float-menu" id="holding-add-options">' +
-      '<button class="float-item" data-act="floatManual">' + UI.icon('plus', 17) + ' 手动添加</button>' +
-      '<button class="float-item" data-act="floatOcr">截图识别</button></div></div>';
+      '<button class="float-item" data-act="floatManual">' + UI.icon('plus', 16) + ' 手动添加</button>' +
+      '<button class="float-item" data-act="floatOcr">' + UI.icon('scan', 16) + ' 截图识别</button></div></div>';
   }
 
   var notifyTimer = null;
@@ -20531,7 +20666,7 @@ XJ.views.symbol = (function () {
   }
 
   function topHtml() {
-    /* 子页面：返回 + 居中标题 */
+    /* 子页面：返回 + 居中标题 + 航天遥测副标 */
     if (S.ui.subPage) {
       var subTitle = {
         analysis: '账户分析',
@@ -20541,20 +20676,31 @@ XJ.views.symbol = (function () {
         pool: '股票池',
         holder: '股东持股情况',
       }[S.ui.subPage] || '';
-      return '<div class="topbar-row">' +
+      var subCode = {
+        analysis: 'PORTFOLIO ANALYTICS',
+        divsummary: 'DIVIDEND LEDGER',
+        search: 'SYMBOL LOOKUP',
+        symbol: S.ui.subArg ? XJ.market.displayCode(S.ui.subArg) : 'ASSET DOSSIER',
+        pool: 'ETF · 515450',
+        holder: 'SHAREHOLDER · 515450',
+      }[S.ui.subPage] || '';
+      return '<div class="topbar-row is-sub">' +
         '<button class="icon-btn" data-act="closeSubPage" aria-label="返回">' + UI.icon('back', 18) + '</button>' +
-        '<div style="flex:1;text-align:center;min-width:0"><h1 style="font-size:17px">' + U.esc(subTitle) + '</h1></div>' +
-        '<div style="width:34px;flex:0 0 auto"></div>' +
+        '<div class="top-center">' +
+        '<h1 style="font-size:16.5px">' + U.esc(subTitle) + '</h1>' +
+        (subCode ? '<div class="top-code">' + U.esc(subCode) + '</div>' : '') +
+        '</div>' +
+        '<div style="width:40px;flex:0 0 auto"></div>' +
         '</div>';
     }
 
     var meta = {
-      overview: ['自由', '股息收入追踪'],
-      watchlist: ['自选', '分组盯盘 · 官方图标'],
-      calendar: ['分红日历', '股权登记 · 除权除息 · 派息日'],
-      find: ['FIRE', '被动收入 · 财务自由试算'],
-      mine: ['我的', '账户 · 数据 · 设置'],
-    }[S.ui.tab] || ['自由', ''];
+      overview: ['自由', '股息收入追踪', 'PORTFOLIO'],
+      watchlist: ['自选', '分组盯盘 · 官方图标', 'WATCHLIST'],
+      calendar: ['分红日历', '股权登记 · 除权除息 · 派息日', 'SCHEDULE'],
+      find: ['FIRE', '被动收入 · 财务自由试算', 'SIMULATION'],
+      mine: ['我的', '账户 · 数据 · 设置', 'SYSTEM'],
+    }[S.ui.tab] || ['自由', '', 'TELEMETRY'];
 
     var sub = meta[1];
     if (S.ui.tab === 'overview' && S.hasAnyData()) {
@@ -20563,15 +20709,17 @@ XJ.views.symbol = (function () {
     }
 
     return '<div class="topbar-row">' +
-      '<div style="min-width:0">' +
-      '<h1>' + U.esc(meta[0]) + '</h1>' +
+      '<div class="top-heading">' +
+      '<div class="top-title-line"><h1>' + U.esc(meta[0]) + '</h1>' +
+      '<span class="top-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
+      '<i aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC' : meta[2]) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
       '<button class="icon-btn' + (S.ui.busy ? ' spinning' : '') + '" data-act="refresh" title="同步数据" aria-label="同步数据">' +
-      UI.icon('refresh', 18) + '</button>' +
+      UI.icon('refresh', 17) + '</button>' +
       (S.ui.tab === 'overview' ?
-        '<button class="icon-btn" data-act="toggleFloat" aria-label="添加持仓" aria-expanded="' + !!S.ui.floatOpen + '">' + UI.icon('plus', 19) + '</button>' : '') +
+        '<button class="icon-btn" data-act="toggleFloat" aria-label="添加持仓" aria-expanded="' + !!S.ui.floatOpen + '">' + UI.icon('plus', 18) + '</button>' : '') +
       '</div>';
   }
 
@@ -20684,7 +20832,12 @@ XJ.views.symbol = (function () {
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
-    XJ.views.overview.unbind(); // 全量重建或离页时释放分红时钟
+    /* 全量重建或切页时释放各视图的定时器 / IntersectionObserver */
+    ['overview', 'watchlist'].forEach(function (vk) {
+      if (XJ.views[vk] && typeof XJ.views[vk].unbind === 'function') {
+        try { XJ.views[vk].unbind(); } catch (e) { /* 忽略 */ }
+      }
+    });
     body.innerHTML = viewHtml();
     tabs.innerHTML = tabsHtml();
     if (searching) {
@@ -20808,6 +20961,9 @@ XJ.views.symbol = (function () {
       if (!opts.silent) UI.toast('当前页面没有可刷新的标的');
       return Promise.resolve();
     }
+    var startState = S.state;
+    function isStale() { return S.state !== startState; }
+    function abortStale() { syncing = false; S.ui.busy = false; S.ui.status = ''; }
     syncing = true;
     S.ui.busy = true;
     S.ui.status = '正在同步行情…';
@@ -20821,6 +20977,7 @@ XJ.views.symbol = (function () {
       XJ.fetcher.fetchQuotes(syms),
       XJ.fetcher.fetchFX().catch(function () { return {}; }),
     ]).then(function (res) {
+      if (isStale()) { abortStale(); return; }
       var quotes = res[0] || {}, fx = res[1] || {};
       mergeRates(fx);
 
@@ -20838,10 +20995,12 @@ XJ.views.symbol = (function () {
       throttledNotify(0);
 
       return XJ.fetcher.fetchDividends(syms, function (kind, i, t, sym, label) {
+        if (isStale()) return;
         S.ui.status = '正在同步' + (label || '分红方案') + ' ' + i + '/' + t + '…';
         throttledNotify(400);
       });
     }).then(function (res) {
+      if (isStale()) { abortStale(); return; }
       var planMap = (res && res.plans) || {};
       var planCount = 0;
       Object.keys(planMap).forEach(function (sym) {
@@ -20861,11 +21020,13 @@ XJ.views.symbol = (function () {
         return !(S.state.symbols[s] && S.state.symbols[s].domain);
       });
       return XJ.fetcher.fetchCompanyDomains(needDomain).then(function (domains) {
+        if (isStale()) { abortStale(); return; }
         Object.keys(domains).forEach(function (s) {
           if (S.state.symbols[s]) S.state.symbols[s].domain = domains[s];
         });
         return healSymbolNames();
       }).then(function (healed) {
+        if (isStale()) { abortStale(); return; }
         var recAdded = C.applyAutoReceived(S.state);
         if (supportedCount > failedPlans.length) S.state.settings.lastPlanAt = U.nowStamp();
         /* 每日资产快照（人民币口径，同一天覆盖同一条） */
@@ -20894,6 +21055,7 @@ XJ.views.symbol = (function () {
         if (S.state.settings && S.state.settings.showYieldBench) ensureBench(false);
       });
     }).catch(function (e) {
+      if (isStale()) { abortStale(); return; }
       console.error('[sync]', e);
       S.ui.busy = false;
       S.ui.status = '刷新失败，可稍后重试';
@@ -20991,8 +21153,10 @@ XJ.views.symbol = (function () {
     });
     if (!need.length) return Promise.resolve(0);
 
+    var startState = S.state;
     logoResolving = true;
     return XJ.fetcher.resolveLogos(need, 2).then(function (hits) {
+      if (S.state !== startState) { logoResolving = false; return 0; }
       var got = 0;
       need.forEach(function (it) {
         var rec = S.state.symbols[it.symbol];
@@ -21011,7 +21175,8 @@ XJ.views.symbol = (function () {
         }
       });
       logoResolving = false;
-      S.commitNow(null);
+      if (got) S.commitNow(null);
+      else if (XJ.storage && XJ.storage.save) XJ.storage.save(S.state);
       return got;
     }).catch(function () { logoResolving = false; return 0; });
   }
@@ -21045,6 +21210,8 @@ XJ.views.symbol = (function () {
       need.push({ symbol: sym, domain: rec.domain || null });
     });
     if (!need.length) return Promise.resolve(finish(0));
+    var startState = S.state;
+    function clearPending() { need.forEach(function (it) { delete logoPending[it.symbol]; }); }
 
     return Promise.resolve().then(function () {
       /* 自选股没走过持仓的域名抓取：先补官网域名（A/港有 F10 源；美股优先走 ticker 直取不阻塞等待域名），再验真候选 */
@@ -21054,6 +21221,7 @@ XJ.views.symbol = (function () {
       }).map(function (it) { return it.symbol; });
       if (!miss.length) return null;
       return XJ.fetcher.fetchCompanyDomains(miss).then(function (m) {
+        if (S.state !== startState) return;
         need.forEach(function (it) {
           if (!it.domain && m && m[it.symbol]) {
             it.domain = m[it.symbol];
@@ -21063,8 +21231,10 @@ XJ.views.symbol = (function () {
         });
       }).catch(function () { });
     }).then(function () {
+      if (S.state !== startState) { clearPending(); return null; }
       return XJ.fetcher.resolveLogos(need, 2);
     }).then(function (hits) {
+      if (!hits || S.state !== startState) { clearPending(); return finish(0); }
       var got = 0;
       need.forEach(function (it) {
         delete logoPending[it.symbol];
@@ -21083,7 +21253,8 @@ XJ.views.symbol = (function () {
           rec.logoState = 'bad';
         }
       });
-      S.commitNow(null);
+      if (got) S.commitNow(null);
+      else if (XJ.storage && XJ.storage.save) XJ.storage.save(S.state);
       return finish(got);
     }).catch(function () {
       need.forEach(function (it) { delete logoPending[it.symbol]; });
@@ -23713,10 +23884,6 @@ XJ.views.symbol = (function () {
    */
   function ensureSymbolAssets(sym) {
     if (!S.state.symbols[sym]) return Promise.resolve(false);
-    /* 已有 ok 结论 / 今天已试过 → 不重复拉（点星换组等重复触发场景） */
-    if (!XJ.market.logoStale(S.state.symbols[sym], U.today(), XJ.fetcher.LOGO_ALGO)) {
-      return Promise.resolve(false);
-    }
     /* 已有有效结论（或今天已试过）不重复拉慢接口；新记录 logoStale 恒真 */
     if (!XJ.market.logoStale(S.state.symbols[sym], U.today(), XJ.fetcher.LOGO_ALGO)) {
       return Promise.resolve(false);
@@ -24581,7 +24748,7 @@ XJ.views.symbol = (function () {
       var eff = C.fireEffectiveSpend(cfg);
       var effTxt = '<span class="fs-off-amt">分红抵扣 −' + U.moneySign(eff.offset, 0) + '/月</span>' +
         ' · 抵扣后目标 <b>' + U.moneySign(eff.effective, 0) + '/月</b>' +
-        (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣 🎉</span>' : '');
+        (eff.covered ? '<span class="fs-off-done"> · 已完全抵扣</span>' : '');
       if (effEl.__effTxt !== effTxt) { effEl.__effTxt = effTxt; effEl.innerHTML = effTxt; }
     }
     return tl;
@@ -24652,6 +24819,15 @@ XJ.views.symbol = (function () {
     var el = document.documentElement;
     if (t === 'light' || t === 'dark') el.setAttribute('data-theme', t);
     else el.removeAttribute('data-theme');
+    try {
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      metas.forEach(function (m) {
+        var media = m.getAttribute('media') || '';
+        if (t === 'dark') m.setAttribute('content', '#101318');
+        else if (t === 'light') m.setAttribute('content', '#F2F2F7');
+        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#101318' : '#F2F2F7');
+      });
+    } catch (e) { /* 忽略 */ }
   }
 
   UI.on('setTheme', function (node) {
