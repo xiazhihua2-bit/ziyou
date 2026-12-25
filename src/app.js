@@ -524,8 +524,11 @@
     if (!need.length) return Promise.resolve(finish(0));
 
     return Promise.resolve().then(function () {
-      /* 自选股没走过持仓的域名抓取：先补官网域名（A/港/美有 F10 源），再验真候选 */
-      var miss = need.filter(function (it) { return !it.domain && !XJ.fetcher.bundledLogo(it.symbol); }).map(function (it) { return it.symbol; });
+      /* 自选股没走过持仓的域名抓取：先补官网域名（A/港有 F10 源；美股优先走 ticker 直取不阻塞等待域名），再验真候选 */
+      var miss = need.filter(function (it) {
+        return !it.domain && !XJ.fetcher.bundledLogo(it.symbol) &&
+          !(XJ.market.usLogoCandidates && XJ.market.usLogoCandidates(it.symbol).length);
+      }).map(function (it) { return it.symbol; });
       if (!miss.length) return null;
       return XJ.fetcher.fetchCompanyDomains(miss).then(function (m) {
         need.forEach(function (it) {
@@ -3188,6 +3191,7 @@
     }
     return Promise.resolve().then(function () {
       if (S.state.symbols[sym].domain) return null;
+      if (XJ.market.usLogoCandidates && XJ.market.usLogoCandidates(sym).length) return null;
       return XJ.fetcher.fetchCompanyDomains([sym]).then(function (m) {
         if (m && m[sym] && S.state.symbols[sym]) S.state.symbols[sym].domain = m[sym];
       }).catch(function () { });
