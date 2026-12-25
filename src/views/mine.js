@@ -254,12 +254,14 @@ XJ.views.mine = (function () {
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportJson">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出全部数据（JSON）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出全部数据（JSON）</div>' +
       '<div class="row-s">含账户、持仓、交易、分红方案与到账记录，可在其他设备导入</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="openTransfer">' +
-      '<div class="row-main"><div class="row-t">📱 跨设备搬运（手机 / 平板）</div>' +
+      '<span class="row-ico">' + UI.icon('globe', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">跨设备搬运（手机 / 平板）</div>' +
       '<div class="row-s">生成一段文本或链接，用微信/QQ 发到另一台设备打开即可导入，不经过任何服务器</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
@@ -267,34 +269,39 @@ XJ.views.mine = (function () {
     html += renderSync();
 
     html += '<button class="list-row" data-act="importJson">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('upload', 17) + ' 导入数据（JSON）</div>' +
+      '<span class="row-ico">' + UI.icon('upload', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导入数据（JSON）</div>' +
       '<div class="row-s">从别的设备/浏览器迁移数据</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportCsvTx">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出交易流水（CSV）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出交易流水（CSV）</div>' +
       '<div class="row-s">可用 Excel 直接打开</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="exportCsvRec">' +
-      '<div class="row-main"><div class="row-t">' + UI.icon('download', 17) + ' 导出分红台账（CSV）</div>' +
+      '<span class="row-ico">' + UI.icon('download', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">导出分红台账（CSV）</div>' +
       '<div class="row-s">按到账日期排序</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '<button class="list-row" data-act="clearData">' +
-      '<div class="row-main"><div class="row-t c-up">' + UI.icon('trash', 17) + ' 清空本地数据</div>' +
+      '<span class="row-ico danger">' + UI.icon('trash', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t c-up">清空本地数据</div>' +
       '<div class="row-s">删除本机保存的全部记录，操作前建议先导出备份</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
 
     html += '</div>';
 
-    html += '<div class="card">' +
-      '<div class="kv"><span class="k">存储方式</span><span class="v">' + U.esc(modeLabel) + '</span></div>' +
-      '<div class="kv"><span class="k">持仓标的</span><span class="v">' + s.count + ' 只</span></div>' +
-      '<div class="kv"><span class="k">交易 / 到账记录</span><span class="v">' + st.state.transactions.length + ' / ' + st.state.received.length + '</span></div>' +
-      '<div class="kv"><span class="k">最近行情同步</span><span class="v muted" style="font-weight:400">' +
-      (lastQuote ? U.esc(String(lastQuote).slice(0, 16).replace('T', ' ')) : '尚未同步') + '</span></div>' +
-      '</div>';
+    html += '<div class="card sys-card">' +
+      '<div class="sys-grid">' +
+      '<div class="sys-cell"><span class="k">STORAGE · 存储方式</span><strong class="v">' + U.esc(modeLabel) + '</strong></div>' +
+      '<div class="sys-cell"><span class="k">HOLDINGS · 持仓标的</span><strong class="v">' + s.count + ' 只</strong></div>' +
+      '<div class="sys-cell"><span class="k">RECORDS · 交易 / 到账</span><strong class="v">' + st.state.transactions.length + ' / ' + st.state.received.length + '</strong></div>' +
+      '<div class="sys-cell"><span class="k">LAST SYNC · 最近行情</span><strong class="v is-mono">' +
+      (lastQuote ? U.esc(String(lastQuote).slice(0, 16).replace('T', ' ')) : '尚未同步') + '</strong></div>' +
+      '</div></div>';
     return html;
   }
 
@@ -308,33 +315,40 @@ XJ.views.mine = (function () {
     var theme = (s.theme === 'light' || s.theme === 'dark') ? s.theme : 'auto';
     var THEMES = [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
     var themeLabel = THEMES.filter(function (t) { return t[0] === theme; })[0][1];
-    html += '<div class="list-row" style="pointer-events:none"><div class="row-main">' +
-      '<div class="row-t">🎨 外观</div>' +
+    html += '<div class="list-row" style="pointer-events:none">' +
+      '<span class="row-ico">' + UI.icon('palette', 16) + '</span>' +
+      '<div class="row-main">' +
+      '<div class="row-t">外观</div>' +
       '<div class="row-s">当前 ' + U.esc(themeLabel) + ' · 只影响这台设备（不参与同步）</div></div></div>';
-    html += '<div class="chips" style="padding:0 16px 12px">' + THEMES.map(function (t) {
+    html += '<div class="chips" style="padding:0 16px 12px 56px">' + THEMES.map(function (t) {
       return '<button type="button" class="chip' + (theme === t[0] ? ' active' : '') +
         '" data-act="setTheme" data-v="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
 
     html += '<button class="list-row" data-act="openOcrSettings">' +
-      '<div class="row-main"><div class="row-t">📷 截图识别设置</div>' +
+      '<span class="row-ico">' + UI.icon('scan', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">截图识别设置</div>' +
       '<div class="row-s">智谱 GLM-4V 多模态识别 · 模型与 API Key（截图会上传到智谱服务器）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="openReminderSetting">' +
+      '<span class="row-ico">' + UI.icon('bell', 16) + '</span>' +
       '<div class="row-main"><div class="row-t">分红提前提醒</div>' +
       '<div class="row-s">在除权除息日前 ' + U.n0(s.reminderLeadDays) + ' 天提示（需保持页面打开）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="openDivFunSetting">' +
-      '<div class="row-main"><div class="row-t">🎁 分红换算基准</div>' +
+      '<span class="row-ico">' + UI.icon('spark', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">分红换算基准</div>' +
       '<div class="row-s">「分红汇总」里「相当于 N 个月 ___」的换算对象与月费（当前 ' +
       U.esc((s.dividendFun && s.dividendFun.name) || '视频会员') + ' ¥' +
       U.thousands(U.n0(s.dividendFun && s.dividendFun.monthly)) + '/月）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="refreshLogos">' +
-      '<div class="row-main"><div class="row-t">🏷 重新获取公司图标</div>' +
-      '<div class="row-s">清空图标缓存并重新解析（A股个股取同花顺，港股美股取官网图标）</div></div>' +
+      '<span class="row-ico">' + UI.icon('tag', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">重新获取公司图标</div>' +
+      '<div class="row-s">清空图标缓存并重新解析（A股取同花顺，美股按代码直取品牌源，港股取官网图标）</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     html += '<button class="list-row" data-act="checkReminders">' +
+      '<span class="row-ico">' + UI.icon('calendar', 16) + '</span>' +
       '<div class="row-main"><div class="row-t">立即检查待收分红</div>' +
       '<div class="row-s">列出即将到账的分红</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
@@ -371,7 +385,8 @@ XJ.views.mine = (function () {
     html += '<div class="section-title">账户分析</div>';
     html += '<div class="card flush">' +
       '<button class="list-row" data-act="openAnalysis">' +
-      '<div class="row-main"><div class="row-t">📊 账户分析</div>' +
+      '<span class="row-ico">' + UI.icon('chart', 16) + '</span>' +
+      '<div class="row-main"><div class="row-t">账户分析</div>' +
       '<div class="row-s">资产走势曲线（市值/净资产/收益率） · 持仓盈亏榜 · 股息率分层 · 市场分布 · 集中度</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>' +
       '</div>';
