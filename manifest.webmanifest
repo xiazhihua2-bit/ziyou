@@ -1,13 +1,13 @@
 {
-  "name": "自由 · 股息收入追踪",
-  "short_name": "自由",
-  "description": "记录每一笔股息收入，看分红覆盖生活的进度。只做记录，不荐股。",
+  "name": "SpaceX · 轨道股息遥测",
+  "short_name": "SpaceX",
+  "description": "SPACEX 轨道股息遥测终端：星舰级持仓与被动收入任务控制面板。只做记录，不荐股。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F2F2F7",
-  "theme_color": "#F2F2F7",
+  "background_color": "#05070B",
+  "theme_color": "#05070B",
   "lang": "zh-CN",
   "icons": [
     {
