@@ -212,6 +212,11 @@ XJ.views.watchlist = (function () {
     ensureRowLogos();
   }
 
+  function unbind() {
+    if (sparkObserver) { sparkObserver.disconnect(); sparkObserver = null; }
+    if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
+  }
+
   /**
    * 自选行的公司图标：老条目（加自选时还没有解析入口）档案里没有 logoUrl，一直停在中文简称头像。
    * 进页面补一次 —— ensureLogosFor 内部按 logoStale 去重（当天试过/已拿到就不重复拉），
@@ -432,7 +437,7 @@ XJ.views.watchlist = (function () {
     return '<button class="card pool-enter" data-act="poolEnter">' +
       '<span class="pe-t">股票池 <b>' + '515450' + '</b></span>' +
       '<span class="pe-r">' + (XJ.pool515450 ? XJ.pool515450.items().length + ' 只成分股' : '查看持仓') +
-      '<span class="pe-arrow">›</span></span></button>';
+      '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
   function render() {
@@ -450,11 +455,7 @@ XJ.views.watchlist = (function () {
       var gName = cur === 'all' || cur === 'holding' ? '' :
         ((groups.filter(function (g) { return g.groupId === cur; })[0] || {}).name || '') + ' ';
       var tip = cur === 'holding' ? '还没有持仓记录' : (gName + '自选还是空的');
-      html += '<div class="card" style="text-align:center;padding:38px 18px">' +
-        '<div style="font-size:40px;line-height:1">⭐</div>' +
-        '<div style="font-size:15px;font-weight:650;margin-top:10px">' + U.esc(tip) + '</div>' +
-        '<div class="tiny" style="margin-top:6px">点上方「代码 / 名称」搜索股票，点星加入自选。</div>' +
-        '</div>';
+      html += UI.emptyState('star', tip, '点上方「代码 / 名称」搜索股票，点星加入自选。');
       return html;
     }
 
@@ -472,7 +473,7 @@ XJ.views.watchlist = (function () {
     return html;
   }
 
-  return { render: render, bind: bind, fillYield: fillYield, toggleSort: toggleSort,
+  return { render: render, bind: bind, unbind: unbind, fillYield: fillYield, toggleSort: toggleSort,
     currentSymbols: function () {
       var store = XJ.store;
       return sortedRows(store, store.ui.wlGroup || 'all', null).map(function (row) { return row.symbol; });
