@@ -63,29 +63,27 @@ function drawExpr(size, maskable) {
   var S=${size}, MASK=${maskable}, c=document.createElement('canvas'); c.width=c.height=S;
   var g=c.getContext('2d');
   var u=S/512;
-  /* 深空黑曜径向背景 */
-  var bg=g.createRadialGradient(S*0.5,S*0.36,S*0.04,S*0.5,S*0.5,S*0.72);
-  bg.addColorStop(0,'#0B1220'); bg.addColorStop(0.6,'#06090F'); bg.addColorStop(1,'#04060A');
+  /* spacex.com 纯黑曜背景 */
+  var bg=g.createRadialGradient(S*0.5,S*0.32,S*0.02,S*0.5,S*0.5,S*0.72);
+  bg.addColorStop(0,'#111111'); bg.addColorStop(0.55,'#050505'); bg.addColorStop(1,'#000000');
   g.fillStyle=bg; g.fillRect(0,0,S,S);
-  /* 确定性星野微粒 */
-  var stars=[[0.12,0.18,1.5],[0.24,0.12,1.1],[0.78,0.16,1.4],[0.86,0.28,1.0],[0.15,0.74,1.2],[0.82,0.72,1.5],[0.68,0.85,1.0],[0.32,0.86,1.3],[0.09,0.46,1.0],[0.91,0.52,1.2],[0.45,0.11,1.0],[0.62,0.24,0.9],[0.36,0.68,0.9],[0.74,0.44,1.1]];
+  /* 极细星野微粒 */
+  var stars=[[0.12,0.18,1.3],[0.24,0.12,1.0],[0.78,0.16,1.2],[0.86,0.28,0.9],[0.15,0.74,1.0],[0.82,0.72,1.3],[0.68,0.85,0.9],[0.32,0.86,1.1]];
   for(var i=0;i<stars.length;i++){
-    g.fillStyle='rgba(226,242,255,'+(0.35+(i%3)*0.2)+')';
+    g.fillStyle='rgba(255,255,255,'+(0.22+(i%3)*0.14)+')';
     g.beginPath(); g.arc(stars[i][0]*S,stars[i][1]*S,stars[i][2]*u,0,Math.PI*2); g.fill();
   }
   var cx=S/2, cy=S/2;
   var scale = MASK ? 0.72 : 0.88;
   var r = S*0.42*scale;
-  /* 轨道纬线/经线极细工程圆弧 */
+  /* 极细单色轨道圆环 */
   g.save();
-  g.strokeStyle='rgba(148,197,255,0.14)'; g.lineWidth=1.5*u;
+  g.strokeStyle='rgba(255,255,255,0.14)'; g.lineWidth=1.5*u;
   g.beginPath(); g.arc(cx,cy,r,0,Math.PI*2); g.stroke();
-  g.strokeStyle='rgba(56,189,248,0.10)'; g.lineWidth=1.2*u;
+  g.strokeStyle='rgba(255,255,255,0.08)'; g.lineWidth=1.2*u;
   g.beginPath(); g.ellipse(cx,cy,r*1.08,r*0.36,-0.32,0,Math.PI*2); g.stroke();
-  g.strokeStyle='rgba(255,255,255,0.14)'; g.lineWidth=2.2*u;
-  g.beginPath(); g.arc(cx,cy,r*0.86,0,Math.PI*2); g.stroke();
   /* 十字刻度线 */
-  g.strokeStyle='rgba(148,197,255,0.28)'; g.lineWidth=1.5*u;
+  g.strokeStyle='rgba(255,255,255,0.26)'; g.lineWidth=1.5*u;
   var tk=10*u;
   g.beginPath();
   g.moveTo(cx,cy-r-tk*0.6); g.lineTo(cx,cy-r+tk*0.6);
@@ -93,47 +91,36 @@ function drawExpr(size, maskable) {
   g.moveTo(cx-r-tk*0.6,cy); g.lineTo(cx-r+tk*0.6,cy);
   g.moveTo(cx+r-tk*0.6,cy); g.lineTo(cx+r+tk*0.6,cy);
   g.stroke();
-  /* 几何 SpaceX 主体 X */
+  /* 几何 SpaceX 主体 X（官方纯白） */
   g.translate(cx,cy);
   var k = scale * u;
-  g.fillStyle='#F0F4F8';
-  /* 左上→右下粗锋 */
+  g.fillStyle='#FFFFFF';
   g.beginPath();
   g.moveTo(-118*k,-112*k);
   g.lineTo(-56*k,-112*k);
   g.lineTo(118*k,112*k);
   g.lineTo(56*k,112*k);
   g.closePath(); g.fill();
-  /* 左下短折锋 */
   g.beginPath();
   g.moveTo(-120*k,112*k);
   g.lineTo(-68*k,112*k);
   g.lineTo(-6*k,36*k);
   g.lineTo(-34*k,6*k);
   g.closePath(); g.fill();
-  /* 星舰轨道弧光扫掠（右上方青白渐变） */
+  /* 银白轨道弧光扫掠 */
   var arcGrad=g.createLinearGradient(-40*k,96*k,172*k,-148*k);
-  arcGrad.addColorStop(0,'rgba(56,189,248,0.12)');
-  arcGrad.addColorStop(0.32,'#38BDF8');
-  arcGrad.addColorStop(0.75,'#E6F7FF');
+  arcGrad.addColorStop(0,'rgba(255,255,255,0.18)');
+  arcGrad.addColorStop(0.4,'#E5E7EB');
   arcGrad.addColorStop(1,'#FFFFFF');
   g.save();
-  g.shadowColor='rgba(56,189,248,0.65)'; g.shadowBlur=18*k;
-  g.strokeStyle=arcGrad; g.lineCap='round'; g.lineWidth=18*k;
+  g.shadowColor='rgba(255,255,255,0.45)'; g.shadowBlur=14*k;
+  g.strokeStyle=arcGrad; g.lineCap='round'; g.lineWidth=17*k;
   g.beginPath();
   g.moveTo(-48*k,106*k);
   g.bezierCurveTo(6*k,10*k,76*k,-74*k,166*k,-140*k);
   g.stroke();
-  /* 弧光内芯高光 */
-  g.strokeStyle='#FFFFFF'; g.lineWidth=6*k;
-  g.beginPath();
-  g.moveTo(8*k,28*k);
-  g.bezierCurveTo(46*k,-34*k,98*k,-92*k,166*k,-140*k);
-  g.stroke();
-  /* 推进器星点 */
-  g.shadowColor='#38BDF8'; g.shadowBlur=22*k;
   g.fillStyle='#FFFFFF';
-  g.beginPath(); g.arc(166*k,-140*k,11*k,0,Math.PI*2); g.fill();
+  g.beginPath(); g.arc(166*k,-140*k,10*k,0,Math.PI*2); g.fill();
   g.restore();
   g.restore();
   return c.toDataURL('image/png');
