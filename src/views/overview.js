@@ -312,28 +312,34 @@ XJ.views.overview = (function () {
     var heroColor = XJ.model.HERO_COLORS.some(function (c) { return c.key === cfg.heroColor; })
       ? cfg.heroColor : XJ.model.HERO_COLOR_DEFAULT;
 
-    return '<section class="hero-dark overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
+    var yldTxt = s.marketYield === null ? '—' : U.pct(s.marketYield);
+    return '<section class="hero-dark overview-hero sx-flight-deck' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
+      /* 顶部 SpaceX 直播遥测状态栏 */
+      '<div class="hd-topbar">' +
+      '<span class="hd-tag"><i class="sx-live-dot" aria-hidden="true"></i>STARSHIP DIVIDEND TELEMETRY // 预测年度分红</span>' +
+      '<span class="hd-status-pill">' + s.count + ' 只载荷 · 息率 ' + U.esc(yldTxt) + '</span>' +
+      '</div>' +
+      /* 主仪表区：大数字 + 双圆弧表盘 + 9 机猛禽点阵 */
       '<div class="hd-webcast-row">' +
       '<div class="hd-row">' +
-      '<div>' +
-      '<div class="lbl"><span class="hd-tag">PAYLOAD TELEMETRY</span>预测年度分红</div>' +
+      '<div class="hd-main-col">' +
+      '<div class="lbl">EST. ANNUAL DIVIDEND // 预测年度分红</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
+      '<div class="hd-runrate">月均约 <b>' + U.moneySign(s.monthlyDividend, 0) + '</b></div>' +
       '</div>' +
       '</div>' +
       (XJ.spacex && XJ.spacex.webcastGaugesSvg ? XJ.spacex.webcastGaugesSvg(s, cov) : '') +
       '</div>' +
+      todayPnlLine(s) +
+      /* 双栏工程规格条 */
       '<div class="hd-dividends">' +
-      '<div class="hd-dividend"><span class="hd-dividend-label">每日到账约</span>' +
+      '<div class="hd-dividend"><span class="hd-dividend-label">DAILY // 每日到账约</span>' +
       '<strong class="hd-daily-amount">' + U.moneySign(s.totalPredicted / 365, 2) + '</strong>' +
       '<small>按年度预测折算' + (s.missingFx ? ' · 合计不完整' : '') + '</small></div>' +
       '<button class="hd-dividend hd-receipts" data-act="openDivSum" data-range="all">' +
-      '<span class="hd-dividend-label">分红登记总额</span>' + UI.icon('chevron', 14) +
+      '<span class="hd-dividend-label">LOGGED // 分红登记总额</span>' + UI.icon('chevron', 14) +
       '<strong class="hd-receipts-amount">' + (s.receivedCount ? XJ.calc.dividendAmountText(s.receivedAmounts, 2) : '暂无到账记录') + '</strong>' +
       (s.includesAutoReceipts ? '<small>含公告税前估算，实际到账待核对</small>' : '') + '</button></div>' +
-      /* 当日参考盈亏：现价相对【昨收】的浮动（人民币口径，跨币种已折算）。
-         刻意放在 hd-row 下方独立一行、不塞进 HERO_METRICS —— 老用户的
-         settings.heroMetrics 里没有这个 key，塞进去会导致它默认不显示。 */
-      todayPnlLine(s) +
       (s.missingFx ? '<div class="hd-today-note">部分持仓缺少汇率，人民币合计不完整</div>' : '') +
       (collapsed ? '' : '<div class="hd-metrics">' + metrics + '</div>') +
       '<div class="hd-actions">' + actions + '</div>' +
