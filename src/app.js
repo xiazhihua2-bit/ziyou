@@ -4231,9 +4231,9 @@
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       metas.forEach(function (m) {
         var media = m.getAttribute('media') || '';
-        if (t === 'dark') m.setAttribute('content', '#05070B');
-        else if (t === 'light') m.setAttribute('content', '#E8EEF5');
-        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#05070B' : '#E8EEF5');
+        if (t === 'dark') m.setAttribute('content', '#000000');
+        else if (t === 'light') m.setAttribute('content', '#F5F5F5');
+        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#000000' : '#F5F5F5');
       });
     } catch (e) { /* 忽略 */ }
   }
@@ -4819,11 +4819,9 @@
     if (document.querySelector('link[rel="manifest"]')) return;
     try {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
-        '<rect width="512" height="512" rx="108" fill="#05070B"/>' +
-        '<circle cx="256" cy="256" r="204" fill="none" stroke="#38BDF8" stroke-opacity=".22" stroke-width="4"/>' +
-        '<path d="M138 144h62l174 224h-62L138 144zM136 368h52l62-76-28-30-86 106z" fill="#F0F4F8"/>' +
-        '<path d="M208 362C262 266 332 182 422 116" fill="none" stroke="#38BDF8" stroke-width="20" stroke-linecap="round"/>' +
-        '<circle cx="422" cy="116" r="14" fill="#E6F7FF"/></svg>';
+        '<rect width="512" height="512" rx="84" fill="#000000"/>' +
+        '<path d="M138 144h62l174 224h-62L138 144zM136 368h52l62-76-28-30-86 106z" fill="#FFFFFF"/>' +
+        '<path d="M208 362C262 266 332 182 422 116" fill="none" stroke="#E5E7EB" stroke-width="18" stroke-linecap="round"/></svg>';
       var iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       var manifest = {
         name: 'SpaceX · 轨道股息遥测',
@@ -4834,8 +4832,8 @@
         display: 'standalone',
         /* 与部署版 dist/pwa/manifest.webmanifest 对齐：平板要能横屏 */
         orientation: 'any',
-        background_color: '#05070B',
-        theme_color: '#05070B',
+        background_color: '#000000',
+        theme_color: '#000000',
         icons: [
           { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' },
           { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'maskable' },
