@@ -2942,3 +2942,128 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   border-radius:2px; background:var(--card-2);
   border:1px solid var(--line); color:var(--text-2);
 }
+
+
+/* ==================== SpaceX 发射直播遥测 HUD（Webcast HUD） ==================== */
+
+/* ---- 顶部机位直播角标（LIVE | PORTFOLIO ONBOARD） ---- */
+.sx-feed-tag{
+  display:inline-flex; align-items:center; gap:5px; flex:0 1 auto; min-width:0;
+  font-family:var(--mono); font-size:9px; font-weight:600; letter-spacing:.11em;
+  color:var(--text-2); text-transform:uppercase;
+  padding-left:7px; border-left:1px solid var(--line);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sx-feed-tag.is-live{ color:var(--text); }
+.sx-live-dot{
+  width:5px; height:5px; border-radius:50%; background:#E0312F; flex:0 0 auto;
+  display:inline-block;
+  animation:sxLiveBlink 1.8s ease-in-out infinite;
+}
+@keyframes sxLiveBlink{
+  0%,100%{ opacity:1; }
+  50%{ opacity:.35; }
+}
+@media(max-width:360px){
+  .sx-feed-tag{ font-size:7.5px; letter-spacing:.05em; padding-left:5px; }
+}
+
+/* ---- 英雄卡双圆弧仪表盘 + 9 机引擎点阵 ---- */
+.hd-webcast-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  position:relative; z-index:1;
+}
+.hd-webcast-row .hd-row{ margin-top:0; flex:1 1 auto; min-width:0; }
+.sx-gauges-wrap{ flex:0 0 auto; width:176px; max-width:48%; }
+.sx-gauges-svg{ width:100%; height:auto; display:block; }
+@media(max-width:360px){
+  .hd-webcast-row{ flex-direction:column; align-items:flex-start; gap:8px; }
+  .sx-gauges-wrap{ width:100%; max-width:210px; }
+}
+
+/* ---- 分红时钟：LOX / DAY 推进剂进度条 + 北京时间 T+ ---- */
+.sx-prop-bar{
+  display:flex; align-items:center; gap:8px; margin:10px 0 0;
+  font-family:var(--mono); font-size:9px; letter-spacing:.08em;
+  color:var(--text-3); font-variant-numeric:tabular-nums;
+}
+.sx-prop-lbl{ flex:0 0 auto; }
+.sx-prop-track{
+  flex:1 1 auto; height:2px; background:var(--line-2); overflow:hidden; position:relative;
+}
+.sx-prop-track i{
+  display:block; height:100%; background:var(--text); opacity:.82;
+}
+.sx-prop-clk{ flex:0 0 auto; color:var(--text-2); font-weight:600; }
+
+/* ---- 弧形任务时间轴（MISSION TIMELINE） ---- */
+.sx-ai-head{
+  flex-direction:column; align-items:stretch; gap:6px; padding:11px 14px 9px;
+}
+.sx-arc-top{
+  display:flex; align-items:center; gap:8px; width:100%;
+}
+.sx-arc-top .sx-ai-tag{
+  flex:0 0 auto; font-family:var(--mono); font-size:9px; font-weight:700;
+  letter-spacing:.12em; color:var(--text);
+}
+.sx-arc-top .sx-ai-line{
+  flex:1 1 auto; min-width:0; font-size:11px; color:var(--text-2);
+  text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-family:var(--mono);
+}
+.sx-arc-wrap{ width:100%; }
+.sx-arc-svg{ width:100%; height:auto; display:block; }
+
+/* ---- 开场直播：底部三分栏遥测条 ---- */
+.sx-sp-live{ border-left-color:rgba(255,255,255,.32); color:#FFFFFF; padding-left:8px; }
+.sx-sp-webcast{
+  display:grid; grid-template-columns:1.25fr 1fr; gap:12px; align-items:center;
+  border-top:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(180deg, rgba(0,0,0,.52) 0%, rgba(0,0,0,.92) 100%);
+  padding:10px 12px 12px;
+}
+@media(max-width:380px){
+  .sx-sp-webcast{ grid-template-columns:1fr; gap:8px; }
+}
+.sx-sp-wc-left{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+.sx-sp-wc-svg{ width:100%; max-width:200px; height:auto; display:block; }
+.sx-sp-props{
+  display:flex; gap:10px; font-family:var(--mono); font-size:7.5px; letter-spacing:.08em;
+  color:rgba(255,255,255,.68);
+}
+.sx-sp-props > div{ flex:1 1 0; display:flex; align-items:center; gap:5px; }
+.sx-sp-ptrack{
+  flex:1 1 auto; height:3px; background:rgba(255,255,255,.16); overflow:hidden; display:block;
+}
+.sx-sp-ptrack i{ display:block; height:100%; background:#FFFFFF; }
+.sx-sp-wc-mid{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0;
+}
+.sx-sp-clock{
+  font-family:var(--mono); font-size:15px; font-weight:700; letter-spacing:.06em;
+  color:#FFFFFF; font-variant-numeric:tabular-nums;
+}
+.sx-sp-wc-mid .sx-sp-phase{
+  font-size:8.5px; letter-spacing:.14em; color:rgba(255,255,255,.65); margin:0;
+}
+.sx-sp-arc-svg{ width:100%; max-width:200px; height:auto; display:block; }
+
+/* ---- 底栏 Webcast 透明黑底渐变边栏 ---- */
+.tabbar-inner{
+  background:linear-gradient(180deg, rgba(10,10,10,.88) 0%, rgba(0,0,0,.96) 100%);
+  border:1px solid rgba(255,255,255,.16);
+}
+:root[data-theme="light"] .tabbar-inner{
+  background:linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(245,245,245,.98) 100%);
+  border:1px solid rgba(0,0,0,.14);
+}
+.tabbar-inner .tab{ letter-spacing:.06em; }
+
+/* ---- 极简深空背景 ---- */
+.sx-bg-stars{ opacity:.55; }
+.sx-bg-orbit{ opacity:.24; }
+
+@media (prefers-reduced-motion: reduce){
+  .sx-live-dot{ animation:none; opacity:1; }
+}
