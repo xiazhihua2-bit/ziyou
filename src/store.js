@@ -44,6 +44,7 @@ XJ.store = (function () {
       calYear: null,
       calMonth: null,
       selDate: null,
+      calPnlDate: null,         // 日历点击查看个股盈亏明细的日期（再点一次收回）
       sortMode: 'dividend',     // dividend | marketValue | yield | costYield | pl | holdDays
       holdingQuery: '',
       marketFilter: 'all',      // all | stock | etf | of | hk | us
