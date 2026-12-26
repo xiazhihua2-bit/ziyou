@@ -3573,8 +3573,118 @@ XJ.calc = (function () {
     return out;
   }
 
+  /* ---------------- 日历单日 / 月度 / 年度盈亏与收益率 ----------------
+   * 基于 marketValueSeries（含已收分红）计算：
+   *   - 单日盈亏 = nw(t) - nw(t-1)
+   *   - 单日收益率 = 单日盈亏 / (V(t-1) + 当日投入)
+   *   - 月度/年度盈亏 = rangeReturn(sub).gain
+   *   - 月度/年度收益率 = twrIndex(sub) 连乘收益率
+   * 当日存在实时参考盈亏（summary.todayPnl）时，注入/覆盖 today 点，
+   * 使日历与首页英雄卡实时联动。
+   */
+  function calendarPnl(state, accountId, year, month, opts) {
+    opts = opts || {};
+    var acc = accountId || ALL;
+    var today = opts.today || U.today();
+    var priceMap = {};
+    Object.keys(state.priceHistory || {}).forEach(function (sym) {
+      var rec = state.priceHistory[sym];
+      if (rec && rec.points && rec.points.length) priceMap[sym] = rec.points;
+    });
+
+    var res = marketValueSeries(state, acc, priceMap, {
+      periodPerformance: true,
+      end: today,
+      fx: state.settings && state.settings.fx,
+      today: today,
+    });
+    var series = (res.series || []).slice();
+    var s = null;
+    try { s = summary(state, acc); } catch (e) { s = null; }
+    var hasLiveToday = s && s.todayPnl !== null && s.todayPnl !== undefined;
+
+    if (series.length && hasLiveToday) {
+      var last = series[series.length - 1];
+      if (last.date < today) {
+        series.push({
+          date: today,
+          mv: U.n0(s.totalMarketValue),
+          recv: last.recv,
+          net: last.net,
+          nw: Math.round((U.n0(last.nw) + U.n0(s.todayPnl)) * 100) / 100,
+          flow: 0,
+          flowIn: 0,
+          flowOut: 0,
+          live: true,
+        });
+      }
+    }
+
+    var byDate = {};
+    for (var i = 1; i < series.length; i++) {
+      var prev = series[i - 1], p = series[i];
+      if (p.mv <= 0 && prev.mv <= 0 && Math.abs(U.n0(p.nw) - U.n0(prev.nw)) < 0.005) continue;
+      var pnl = Math.round((U.n0(p.nw) - U.n0(prev.nw)) * 100) / 100;
+      var prevV = U.n0(prev.mv) + U.n0(prev.recv);
+      var incoming = p.flowIn == null ? Math.max(0, U.n0(p.flow)) : U.n0(p.flowIn);
+      var base = prevV + incoming;
+      var pct = base > 1e-6 ? (pnl / base * 100) : null;
+      byDate[p.date] = { date: p.date, pnl: pnl, pct: pct, live: !!p.live };
+    }
+    if (hasLiveToday && series.length && series[series.length - 1].date === today) {
+      byDate[today] = {
+        date: today,
+        pnl: Math.round(U.n0(s.todayPnl) * 100) / 100,
+        pct: s.todayPnlPct === undefined ? null : s.todayPnlPct,
+        live: true,
+      };
+    }
+
+    function periodStats(prefix) {
+      var firstIdx = -1, lastIdx = -1;
+      for (var k = 0; k < series.length; k++) {
+        if (series[k].date.slice(0, prefix.length) === prefix) {
+          if (firstIdx < 0) firstIdx = k;
+          lastIdx = k;
+        }
+      }
+      if (firstIdx < 0) {
+        return { pnl: null, pct: null, days: 0, winDays: 0, lossDays: 0 };
+      }
+      var sub = series.slice(Math.max(0, firstIdx - 1), lastIdx + 1);
+      var rr = rangeReturn(sub);
+      var twr = twrIndex(sub);
+      var pnlVal = rr ? rr.gain : null;
+      var pctVal = twr.length >= 2 ? (twr[twr.length - 1].idx * 100 - 100) : (rr ? rr.pct : null);
+      var days = 0, winDays = 0, lossDays = 0;
+      Object.keys(byDate).forEach(function (d) {
+        if (d.slice(0, prefix.length) !== prefix) return;
+        var item = byDate[d];
+        days++;
+        if (item.pnl > 0) winDays++;
+        else if (item.pnl < 0) lossDays++;
+      });
+      return { pnl: pnlVal, pct: pctVal, days: days, winDays: winDays, lossDays: lossDays };
+    }
+
+    var monthStat = periodStats(year + '-' + U.pad2(month));
+    var yearStat = periodStats(String(year));
+    var yearMonths = [];
+    for (var m = 1; m <= 12; m++) {
+      yearMonths.push(Object.assign({ month: m }, periodStats(year + '-' + U.pad2(m))));
+    }
+
+    return {
+      byDate: byDate,
+      month: Object.assign({ year: year, month: month }, monthStat),
+      year: Object.assign({ year: year, months: yearMonths }, yearStat),
+      missingFx: !!res.missingFx,
+    };
+  }
+
   return {
     ALL: ALL,
+    calendarPnl: calendarPnl,
     alignMinute: alignMinute,
     netWorthAdjust: netWorthAdjust,
     cnyRateOf: cnyRateOf,
