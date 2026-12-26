@@ -11,7 +11,7 @@ XJ.views.calendar = (function () {
   /* ---------------- 顶部切换 ---------------- */
   function segSwitch(st) {
     var cur = st.ui.calView || 'calendar';
-    return '<div class="sx-cal-badge"><span class="hd-tag is-light">LAUNCH WINDOW // 发射窗口</span></div>' +
+    return '<div class="sx-cal-badge"><span class="hd-tag is-light">MISSION TIMELINE | 发射窗口</span></div>' +
       '<div class="segmented" style="margin-bottom:12px">' +
       [['calendar', '日历'], ['annual', '年度总览']].map(function (o) {
         return '<button class="' + (o[0] === cur ? 'active' : '') + '" data-act="setCalView" data-v="' + o[0] + '">' + o[1] + '</button>';
