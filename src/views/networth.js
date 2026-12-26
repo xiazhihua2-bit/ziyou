@@ -166,9 +166,9 @@ XJ.views.networth = (function () {
 
     var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
-    /* 标题行（首页那张带 01 序号；账户分析里不带） */
+    /* 标题行（spacex.com 极简遥测 kicker） */
     html += '<div class="card-head" style="margin-bottom:6px">' +
-      (ns ? '' : '<span class="nw-no">01</span>') +
+      (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
       '<h2>资产走势</h2><div class="spacer"></div>' +
       '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
       (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
@@ -305,7 +305,16 @@ XJ.views.networth = (function () {
           }
           return;
         }
-        var pts = XJ.calc.rebasePercent(r.bars, 'c', common);
+        var pts;
+        if (gran === 'month') {
+          var mBars = XJ.calc.downsample(r.bars.map(function (bar) {
+            return Object.assign({}, bar, { date: bar.d });
+          }), 'month');
+          if (mBars.length && mBars[0].d !== r.bars[0].d) mBars.unshift(Object.assign({}, r.bars[0], { date: r.bars[0].d }));
+          pts = XJ.calc.rebasePercent(mBars, 'c', common);
+        } else {
+          pts = XJ.calc.rebasePercent(r.bars, 'c', common);
+        }
         if (pts.length < 2) return;
         chartSeries.push({ key: r.key, name: r.def.name, color: MK.indexColor(r.key), points: pts });
       });
@@ -325,9 +334,9 @@ XJ.views.networth = (function () {
     }
 
     /* ---- 指数图例（多选） ----
-       只列出**有历史数据源**的指数；日经225 / 台湾加权 / 韩国KOSPI 没有可用的免费历史源，
-       整项不出现在图例里（不做假数据、也不占位置）。「当日」区间下没有分时的（美股指数）仍置灰说明。 */
-    if (isPct) {
+       成本收益率模式不叠加指数，因此同步隐藏指数图例。
+       「曲线/K线」切换只在非当日且非成本收益率模式下显示。 */
+    if (isPct && retMode !== 'cost') {
       var usableIdx = MK.INDICES.filter(function (d) { return MK.indexHasHistory(d.key); });
       html += '<div class="nw-idx">' + usableIdx.map(function (d) {
         var on = (st.state.settings.indexCompare || []).indexOf(d.key) >= 0;
@@ -340,15 +349,17 @@ XJ.views.networth = (function () {
           U.esc(d.name) + (usable ? '' : '<em class="nw-idxno">当日无分时</em>') +
           '</button>';
       }).join('') + '</div>';
-      /* 曲线 / K 线切换 */
-      html += '<div class="nw-modes">' +
-        '<div class="segmented nw-seg">' + MODES.map(function (m) {
-          return '<button class="' + (m[0] === mode ? 'active' : '') + '" data-act="setNwMode" data-ns="' + ns +
-            '" data-v="' + m[0] + '">' + m[1] + '</button>';
-        }).join('') + '</div>' +
-        '<div class="spacer" style="flex:1"></div>' +
-        '<span class="tiny">' + (mode === 'candle' ? '蜡烛为选中指数' : '') + '</span>' +
-        '</div>';
+      /* 曲线 / K 线切换（当日无 K 线） */
+      if (!isToday) {
+        html += '<div class="nw-modes">' +
+          '<div class="segmented nw-seg">' + MODES.map(function (m) {
+            return '<button class="' + (m[0] === mode ? 'active' : '') + '" data-act="setNwMode" data-ns="' + ns +
+              '" data-v="' + m[0] + '">' + m[1] + '</button>';
+          }).join('') + '</div>' +
+          '<div class="spacer" style="flex:1"></div>' +
+          '<span class="tiny">' + (mode === 'candle' ? '蜡烛为选中指数' : '') + '</span>' +
+          '</div>';
+      }
     }
 
     /* ---- 数据不足时给空态（放在图例之后，这样指数选择条仍然可见可操作） ---- */
@@ -410,14 +421,16 @@ XJ.views.networth = (function () {
       if (common) {
         b.twr.forEach(function (p) { if (baseIdx === null && p.date >= common) baseIdx = p.idx; });
       }
-      var cur = lastIdx ? lastIdx.idx * 100 - 100 : null;
-      var basePct = baseIdx ? baseIdx * 100 - 100 : 0;
+      var portSer = chartSeries.filter(function (s) { return s.key === 'ret'; })[0];
+      var cur = (portSer && portSer.points.length)
+        ? portSer.points[portSer.points.length - 1].pct
+        : ((lastIdx && baseIdx > 0) ? Math.round((lastIdx.idx / baseIdx - 1) * 10000) / 100 : null);
       html += '<div class="nw-amount' + (cur !== null && cur < 0 ? ' down' : '') + '" data-anim="S">' +
-        (cur === null ? '—' : U.signPct(cur - basePct)) + '</div>';
+        (cur === null ? '—' : U.signPct(cur)) + '</div>';
       html += '<div class="tiny nw-sub">组合时间加权收益率（按日估算，含股息）· 起点 ' +
         U.esc(common || '—') + '</div>';
       if (cur !== null) {
-        /* 与各指数同期涨幅逐条对比 */
+        /* 与各指数同期涨幅逐条对比（均以 common 为几何基准） */
         var rows = chartSeries.filter(function (s) { return s.key !== 'ret'; }).map(function (s) {
           var last = s.points[s.points.length - 1];
           return { name: s.name, pct: last ? last.pct : null, color: s.color };
@@ -425,7 +438,8 @@ XJ.views.networth = (function () {
         if (rows.length) {
           html += '<div class="nw-vs">' + rows.map(function (r) {
             var diff = r.pct === null ? null : cur - r.pct;
-            return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' + U.esc(r.name) +
+            return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' +
+              '<span class="nw-vsnm">' + U.esc(r.name) + '</span>' +
               '<b>' + (r.pct === null ? '—' : U.signPct(r.pct)) + '</b>' +
               (diff === null ? '' : '<em class="' + (diff >= 0 ? 'c-up' : 'c-down') + '">' +
                 (diff >= 0 ? '领先 ' : '落后 ') + U.pct(Math.abs(diff)) + '</em>') + '</span>';
@@ -455,9 +469,10 @@ XJ.views.networth = (function () {
         return { name: s.name, pct: last ? last.pct : null, color: s.color };
       });
       if (curP !== null && idxRows.length) {
-        html += '<div class="nw-vs">' + idxRows.map(function (r) {
+          html += '<div class="nw-vs">' + idxRows.map(function (r) {
           var diff = r.pct === null ? null : curP - r.pct;
-          return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' + U.esc(r.name) +
+          return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' +
+            '<span class="nw-vsnm">' + U.esc(r.name) + '</span>' +
             '<b>' + (r.pct === null ? '—' : U.signPct(r.pct)) + '</b>' +
             (diff === null ? '' : '<em class="' + (diff >= 0 ? 'c-up' : 'c-down') + '">' +
               (diff >= 0 ? '领先 ' : '落后 ') + U.pct(Math.abs(diff)) + '</em>') + '</span>';
@@ -510,7 +525,7 @@ XJ.views.networth = (function () {
           var up = delta.diff >= 0;
           html += '<div style="margin-top:7px"><span class="nw-delta ' + (up ? 'up' : 'down') + '" data-anim="A">' +
             (up ? '▲' : '▼') + ' 较区间起点 ' + U.signMoney(delta.diff, 0) +
-            (delta.pct === null ? '' : ' · ' + U.pct(delta.pct, 1)) + '</span></div>';
+            (delta.pct === null ? '' : ' · ' + U.signPct(delta.pct, 1)) + '</span></div>';
         }
       }
     }
@@ -521,6 +536,7 @@ XJ.views.networth = (function () {
     });
     html += '<div class="nw-chart">' + XJ.chart.renderCompare(chartPts, {
       mode: isToday ? 'line' : mode, candles: candles, xTicks: 4,
+      area: chartPts.length === 1 || mode === 'line',
       unit: isPct ? '%' : 'money',
       fmtY: isPct ? U.pctAxis : U.moneyAxis,
     }) + '</div>';
@@ -724,8 +740,8 @@ XJ.views.networth = (function () {
       };
     })();
 
-    /* ---- 指数分时（仅收益率模式叠加，与日粒度口径一致） ---- */
-    if (metric === 'ret') {
+    /* ---- 指数分时（仅收益率且非成本收益率模式叠加，与日粒度口径一致） ---- */
+    if (metric === 'ret' && mode !== 'cost') {
       var im = st.indexMinute || {};
       (st.state.settings.indexCompare || []).forEach(function (key) {
         var def = MK.indexDef(key);
