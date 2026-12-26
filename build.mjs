@@ -60,7 +60,7 @@ const KEY_PLACEHOLDER = '__XJ_OCR_KEY__';
 
 const APP_NAME = 'SpaceX · 轨道股息遥测';
 const SHORT_NAME = 'SpaceX';
-const THEME = '#05070B';
+const THEME = '#000000';
 const ICON_FILES = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 /* ---------------- 手动主题通道（构建期派生，源码零漂移） ----------------
