@@ -14,8 +14,8 @@
  */
 XJ.holderChart = (function () {
   var U = XJ.util;
-  var COLORS = ['#4A8FE0', '#F3B93F', '#9B6DD6', '#2FC2B4', '#EE5C9A', '#F58A2E'];
-  var BLUE = '#3B82F6', ORANGE = '#F58A2E';
+  var COLORS = ['#3B82F6', '#94A3B8', '#64748B', '#FF5A3C', '#E2E8F0', '#475569'];
+  var BLUE = '#3B82F6', ORANGE = '#FF5A3C';
 
   function esc(s) { return U.esc(String(s === null || s === undefined ? '' : s)); }
   function fx(v, n) { return Number(v).toFixed(n === undefined ? 2 : n); }
@@ -94,10 +94,10 @@ XJ.holderChart = (function () {
     for (var k = 0; k <= 4; k++) {
       var y = y1 - (y1 - y0) * k / 4;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:var(--line)" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x0 - 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" text-anchor="end" ' +
+        '" style="stroke:var(--line-2)" stroke-width="0.7"/>';
+      svg += '<text x="' + (x0 - 5) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" text-anchor="end" ' +
         'style="fill:var(--text-3)">' + esc(fx(shMax * k / 4, shMax >= 100 ? 0 : 1)) + '万</text>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" ' +
+      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" ' +
         'style="fill:var(--text-3)">' + esc(fx(rtMax * k / 4, 0)) + '%</text>';
     }
 
@@ -106,7 +106,7 @@ XJ.holderChart = (function () {
       if (p.sh === null || !(p.sh > 0)) return;
       var top = pySh(p.sh / 1e4), h = Math.max(1, y1 - top);
       svg += '<rect x="' + (cx(i) - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) +
-        '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + BLUE + '"/>';
+        '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1" fill="' + BLUE + '" fill-opacity="0.72"/>';
     });
 
     /* 折线：持股比例（%），跳过空期不连假点 */
@@ -142,7 +142,7 @@ XJ.holderChart = (function () {
     svg += '<g class="hb-marker" style="display:none">' +
       '<line class="hb-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-3)" stroke-width="1" stroke-dasharray="3 3"/>' +
       '<g class="hb-bub">' +
-      '<rect rx="7" width="132" height="49" fill="rgba(28,28,30,0.92)"/>' +
+      '<rect rx="1" width="132" height="49" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
       '<text class="hb-d" x="9" y="14" font-size="9" fill="rgba(255,255,255,0.7)"></text>' +
       '<text class="hb-sh" x="9" y="29" font-size="10.5" font-weight="700" fill="#fff"></text>' +
       '<text class="hb-rt" x="9" y="43" font-size="10.5" font-weight="700" fill="#fff"></text>' +
