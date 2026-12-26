@@ -51,6 +51,7 @@ XJ.store = (function () {
       annualMonth: null,        // 年度总览选中月份
       calType: 'all',
       calView: 'calendar',      // calendar | annual
+      calPnlMode: 'amt',        // amt | pct（日历盈亏数字 / 收益率切换）
       /* ---- 以下折叠态一律取 FOLD.collapsed / FOLD.open（全站默认「折叠」） ---- */
       pendCollapsed: FOLD.collapsed,        // 分红日历「待除权」卡片
       coverOpenCats: { essential: FOLD.open, quality: FOLD.open },  // 分红覆盖卡两类明细
