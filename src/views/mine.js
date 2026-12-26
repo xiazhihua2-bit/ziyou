@@ -379,10 +379,10 @@ XJ.views.mine = (function () {
     var html = '<div class="card sx-starbase-banner">' +
       '<div class="sx-sb-top">' +
       (XJ.spacex && XJ.spacex.spacexWordmark ? XJ.spacex.spacexWordmark() : '<b>SPACEX</b>') +
-      '<span class="hd-tag">STARBASE · ONLINE</span></div>' +
-      '<div class="sx-sb-sub">轨道股息遥测指挥中心 · 星舰 / 星链 / AI 本地终端</div>' +
+      '<span class="sx-feed-tag"><i class="sx-live-dot" aria-hidden="true"></i>LIVE | STARBASE COMMAND</span></div>' +
+      '<div class="sx-sb-sub">轨道股息遥测直播终端 · 实时仪表 / 弧形时间轴 / 推进剂分布</div>' +
       '<div class="sx-sb-actions">' +
-      '<button type="button" class="ghost-btn primary" data-act="replayRocket">' + UI.icon('rocket', 15) + ' 重播火箭回收动画</button>' +
+      '<button type="button" class="ghost-btn primary" data-act="replayRocket">' + UI.icon('rocket', 15) + ' 重播火箭回收直播</button>' +
       '</div></div>';
     html += renderAccounts();
     html += '<div class="section-title">交易记录</div>';
