@@ -2212,6 +2212,12 @@
     S.setUI({ calView: node.getAttribute('data-v') });
   });
 
+  UI.on('setCalPnlMode', function (node) {
+    var v = node.getAttribute('data-v');
+    if (v !== 'amt' && v !== 'pct') return;
+    S.setUI({ calPnlMode: v });
+  });
+
   UI.on('annualPrev', function () {
     var cur = S.ui.annualYear || (C.availableYears(S.state, S.acc())[0]) || U.yearOf(U.today());
     S.setUI({ annualYear: cur - 1, annualMonth: null });
