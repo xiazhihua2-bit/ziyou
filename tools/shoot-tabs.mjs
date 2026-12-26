@@ -225,8 +225,8 @@ try {
     else bad('胶囊宽度异常 ' + tb.barWidth + ' @ ' + tb.viewport);
 
     const st = out.style || {};
-    if (st.activeId === 'overview' && st.activeColor && st.activeColor.replace(/\s/g, '') === 'rgb(56,189,248)')
-      ok('★ 选中态 = SpaceX 星链青 #38BDF8（' + st.activeColor + '）');
+    if (st.activeId === 'overview' && st.activeColor && st.activeColor.replace(/\s/g, '') === 'rgb(255,255,255)')
+      ok('★ 选中态 = spacex.com 纯白 #FFFFFF（' + st.activeColor + '）');
     else bad('选中态颜色异常 ' + st.activeColor);
     if (st.activeBg && st.activeBg !== 'rgba(0, 0, 0, 0)')
       ok('★ 选中项有药丸底（' + st.activeBg + '）');
