@@ -161,7 +161,7 @@ XJ.views.overview = (function () {
         clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
-      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">PROPULSION // LIVE' +
+      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">T+ LIVE · 分红时钟' +
       C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
@@ -174,6 +174,7 @@ XJ.views.overview = (function () {
         (cumulative.from ? '自 ' + cumulative.from + ' 建仓起估算' : '添加持仓后开始累计')) + '</div></div></div>' +
       '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
       (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
+      (XJ.spacex && XJ.spacex.propellantDayBar ? XJ.spacex.propellantDayBar() : '') +
       '<p class="earning-note">' + note + '</p></section>';
   }
 
@@ -263,7 +264,7 @@ XJ.views.overview = (function () {
       '<span class="hd-today-note">较昨收 · 跨币种已折算</span></div>';
   }
 
-  function heroCard(st, s) {
+  function heroCard(st, s, cov) {
     var cfg = st.state.settings;
     var collapsed = XJ.store.folded('heroCollapsed', cfg);   // 默认折叠（util.FOLD.collapsed）
     var all = XJ.model.HERO_METRICS;
@@ -300,12 +301,14 @@ XJ.views.overview = (function () {
       ? cfg.heroColor : XJ.model.HERO_COLOR_DEFAULT;
 
     return '<section class="hero-dark overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
-      (XJ.spacex && XJ.spacex.starshipBlueprintSvg ? XJ.spacex.starshipBlueprintSvg() : '') +
+      '<div class="hd-webcast-row">' +
       '<div class="hd-row">' +
       '<div>' +
-      '<div class="lbl"><span class="hd-tag">STARSHIP PAYLOAD</span>预测年度分红</div>' +
+      '<div class="lbl"><span class="hd-tag">PAYLOAD TELEMETRY</span>预测年度分红</div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
       '</div>' +
+      '</div>' +
+      (XJ.spacex && XJ.spacex.webcastGaugesSvg ? XJ.spacex.webcastGaugesSvg(s, cov) : '') +
       '</div>' +
       '<div class="hd-dividends">' +
       '<div class="hd-dividend"><span class="hd-dividend-label">每日到账约</span>' +
@@ -449,7 +452,7 @@ XJ.views.overview = (function () {
 
     return '<div class="card' + (collapsed ? ' cover-collapsed' : '') + '">' +
       '<div class="card-head">' +
-      '<h2><span class="hd-tag is-light">ORBITAL</span>分红覆盖</h2><div class="spacer"></div>' +
+      '<h2><span class="hd-tag is-light">STAGE COVERAGE</span>分红覆盖</h2><div class="spacer"></div>' +
       '<span class="hint">' + U.esc(ms.name) + '</span>' +
       '<button class="ghost-btn" data-act="gotoTab" data-tab="find">详情</button></div>' +
       '<button class="cover-head" data-act="toggleCoverCard" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' +
@@ -677,7 +680,7 @@ XJ.views.overview = (function () {
     html += '<div class="sx-command-grid">' + earningsCard(s);
 
     if (!st.hasAnyData() && !s.receivedCount) {
-      html += heroCard(st, s) + '</div>';
+      html += heroCard(st, s, cov) + '</div>';
       html += UI.emptyState('rocket', '还没有持仓记录',
         '添加第一只持仓，启动你的轨道股息遥测。只需股票代码、持有数量和成本价。',
         '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button>');
@@ -685,7 +688,7 @@ XJ.views.overview = (function () {
       return html;
     }
 
-    html += heroCard(st, s) + '</div>';
+    html += heroCard(st, s, cov) + '</div>';
     if (XJ.spacex && XJ.spacex.aiTelemetryStrip) html += XJ.spacex.aiTelemetryStrip(st, s, cov);
     var quoteAt = new Date(st.state.settings.lastQuoteAt || '');
     if (isFinite(quoteAt.getTime())) {
@@ -703,7 +706,7 @@ XJ.views.overview = (function () {
     /* ---- 我的持仓 ---- */
     var all = sortHoldings(s.holdings, st.ui.sortMode);
 
-    html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
+    html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
     if (all.length) html += recentDividends(st, all);
 
