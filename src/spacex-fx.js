@@ -38,9 +38,9 @@ XJ.spacex = (function () {
       '<path d="M204 9h8l26 16h-8L204 9z"/>' +
       '<path d="M204 25h8l6.8-5.4-4.2-3.4L204 25z"/>' +
       '</g>' +
-      /* X 右上星舰轨道弧光 */
-      '<path d="M217 24.5C226 15.5 239 8.2 258 3.5" fill="none" stroke="var(--tab-accent)" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<circle cx="258" cy="3.5" r="2.2" fill="var(--tab-accent)"/>' +
+      /* X 右上星舰轨道弧光（spacex.com 纯白/银灰官方单色） */
+      '<path d="M217 24.5C226 15.5 239 8.2 258 3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>' +
+      '<circle cx="258" cy="3.5" r="1.9" fill="currentColor" opacity=".92"/>' +
       '</svg>';
   }
 
@@ -375,9 +375,9 @@ XJ.spacex = (function () {
 
     return '<section class="card sx-ai-strip' + (open ? ' is-open' : '') + '" aria-label="星链与AI组合遥测">' +
       '<button type="button" class="sx-ai-head" data-act="toggleAiDeck" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-      '<span class="sx-ai-orb" aria-hidden="true">' + XJ.ui.icon('ai', 14, 1.8) + '</span>' +
+      '<span class="sx-ai-orb" aria-hidden="true">' + XJ.ui.icon('ai', 13, 1.5) + '</span>' +
       '<span class="sx-ai-meta">' +
-      '<span class="sx-ai-tag">STARLINK · AI TELEMETRY</span>' +
+      '<span class="sx-ai-tag">TELEMETRY // LOCAL ENGINE</span>' +
       '<span class="sx-ai-line">' + U.esc(summary) + '</span>' +
       '</span>' +
       '<span class="sx-ai-caret">' + XJ.ui.icon('chevron', 14) + '</span>' +
