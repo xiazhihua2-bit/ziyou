@@ -70,23 +70,23 @@ XJ.spacex = (function () {
     var dotSvg = dots.map(function (d, idx) {
       var on = idx < litCount;
       return '<circle cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="' + (idx === 0 ? '3.1' : '2.7') +
-        '" fill="' + (on ? '#38BDF8' : 'none') + '" stroke="' + (on ? '#38BDF8' : 'rgba(147,197,253,0.32)') +
+        '" fill="' + (on ? '#FFFFFF' : 'none') + '" stroke="' + (on ? '#FFFFFF' : 'rgba(255,255,255,0.28)') +
         '" stroke-width="1"/>';
     }).join('');
 
     return '<div class="sx-gauges-wrap" aria-hidden="true">' +
       '<svg viewBox="0 0 202 64" class="sx-gauges-svg">' +
-      '<path d="' + arcPath(32, 34, 24, 1) + '" fill="none" stroke="rgba(147,197,253,0.20)" stroke-width="2.4" stroke-linecap="round"/>' +
-      (yldPct > 0 ? '<path d="' + arcPath(32, 34, 24, yldPct) + '" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>' : '') +
-      '<text x="32" y="34" text-anchor="middle" fill="#F0F6FF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(yldTxt) + '</text>' +
-      '<text x="32" y="46" text-anchor="middle" fill="rgba(147,197,253,0.68)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">YIELD</text>' +
-      '<path d="' + arcPath(102, 34, 24, 1) + '" fill="none" stroke="rgba(147,197,253,0.20)" stroke-width="2.4" stroke-linecap="round"/>' +
-      (covPct > 0 ? '<path d="' + arcPath(102, 34, 24, covPct) + '" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round"/>' : '') +
-      '<text x="102" y="34" text-anchor="middle" fill="#F0F6FF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(covTxt) + '</text>' +
-      '<text x="102" y="46" text-anchor="middle" fill="rgba(147,197,253,0.68)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">COVER</text>' +
-      '<line x1="142" y1="12" x2="142" y2="52" stroke="rgba(56,189,248,0.22)" stroke-width="1"/>' +
+      '<path d="' + arcPath(32, 34, 24, 1) + '" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4" stroke-linecap="round"/>' +
+      (yldPct > 0 ? '<path d="' + arcPath(32, 34, 24, yldPct) + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>' : '') +
+      '<text x="32" y="34" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(yldTxt) + '</text>' +
+      '<text x="32" y="46" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">YIELD</text>' +
+      '<path d="' + arcPath(102, 34, 24, 1) + '" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4" stroke-linecap="round"/>' +
+      (covPct > 0 ? '<path d="' + arcPath(102, 34, 24, covPct) + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>' : '') +
+      '<text x="102" y="34" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(covTxt) + '</text>' +
+      '<text x="102" y="46" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">COVER</text>' +
+      '<line x1="142" y1="12" x2="142" y2="52" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
       dotSvg +
-      '<text x="170" y="56" text-anchor="middle" fill="rgba(147,197,253,0.68)" font-family="var(--mono)" font-size="6" letter-spacing="0.10em">ENG ' + litCount + '/9</text>' +
+      '<text x="170" y="56" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6" letter-spacing="0.10em">ENG ' + litCount + '/9</text>' +
       '</svg></div>';
   }
 
