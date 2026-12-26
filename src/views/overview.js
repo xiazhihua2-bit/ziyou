@@ -207,6 +207,18 @@ XJ.views.overview = (function () {
     if (XJ.anim) XJ.anim.patch(earningTotalNode, totalText, 'A', writeClockNumber, immediate);
     else writeClockNumber(earningTotalNode, totalText);
     earningDay = clock.day;
+    var propClk = document.querySelector('.sx-prop-clk');
+    var propFill = document.querySelector('.sx-prop-track i');
+    if (propClk || propFill) {
+      var shifted = now + 8 * 3600000;
+      var elapsedMs = ((shifted % 86400000) + 86400000) % 86400000;
+      if (propFill) propFill.style.width = (elapsedMs / 86400000 * 100).toFixed(1) + '%';
+      if (propClk) {
+        var sec = Math.floor(elapsedMs / 1000);
+        propClk.textContent = 'T+ ' + U.pad2(Math.floor(sec / 3600)) + ':' +
+          U.pad2(Math.floor((sec % 3600) / 60)) + ':' + U.pad2(sec % 60);
+      }
+    }
     earningTimer = setTimeout(function () { tickEarnings(false); }, 1000);
   }
   function ensureHoldingLogos() {
