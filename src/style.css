@@ -6,79 +6,82 @@
  *   --glass-bg-strong 顶栏/底栏/弹层/悬浮按钮（真玻璃，backdrop blur + 饱和度提升）
  */
 :root{
-  --bg:#E8EEF5;
+  --bg:#F5F5F5;
   --bg-elev:#FFFFFF;
-  --card:#F8FAFD;
-  --card-2:#EEF3F9;
-  --text:#0A0F18;
-  --text-2:#4A5A70;
-  --text-3:#7A8BA3;
-  --line:rgba(10,15,24,.12);
-  --line-2:rgba(10,15,24,.06);
-  --on-blue:#fff; --blue:#0284C7;
-  --blue-soft:rgba(2,132,199,.12);
+  --card:#FFFFFF;
+  --card-2:#F0F0F0;
+  --text:#000000;
+  --text-2:#52565C;
+  --text-3:#868A90;
+  --line:rgba(0,0,0,.14);
+  --line-2:rgba(0,0,0,.07);
+  --on-blue:#FFFFFF; --blue:#000000;
+  --blue-soft:rgba(0,0,0,.07);
+  --chart-mv:#000000;
+  --chart-nw:#475569;
+  --chart-ret:#E8461F;
   --up:#E0312F;          /* 涨 · 红（中国习惯） */
   --down:#12A150;        /* 跌 · 绿 */
   --payout:#10B981;      /* 派息日 · 绿 */
   --dividend:#E8461F;    /* 分红金额 · 橙红 */
   --dividend-mid:#E8A87C;/* 柱状图 / 进度条 · 浅橙 */
   --dividend-soft:rgba(232,70,31,.12);
-  --hero-bg:#0B1220;     /* 首页深色卡 */
-  --hero-bg-2:#142033;
-  --hero-text:#F0F4F8;
-  --hero-dim:rgba(226,238,252,.62);
-  --warn-bg:#FFF8EC;
-  --warn-line:rgba(232,70,31,.22);
+  --hero-bg:#0A0A0A;     /* 首页深色卡 */
+  --hero-bg-2:#141414;
+  --hero-text:#FFFFFF;
+  --hero-dim:rgba(255,255,255,.62);
+  --warn-bg:#F8F8F8;
+  --warn-line:rgba(0,0,0,.18);
   /* 待除权模块 */
   --pend-amt:#C8801E;
-  --pend-bg:#FDF7EF;
-  --pend-bg-2:#FAF0E2;
-  --pend-bar:#D9A05B;
-  --pend-tag-bg:#F3E0BE;
-  --pend-tag-fg:#B0761A;
-  --pend-text:#A08060;
-  --pend-text-2:#C0A88C;
-  /* ---- 表面层（SpaceX 洁净航天工程面） ---- */
-  --glass-bg:rgba(248,250,253,.92);
-  --glass-bg-2:rgba(238,243,249,.92);
-  --glass-bg-strong:rgba(232,238,245,.88);
-  --glass-border:rgba(10,15,24,.12);
-  --glass-edge:rgba(10,15,24,.07);
-  --glass-highlight:rgba(255,255,255,.95);
-  --glass-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 4px 16px rgba(10,15,24,.06);
-  --glass-shadow-lg:0 4px 14px rgba(10,15,24,.10), 0 22px 48px rgba(10,15,24,.16);
-  --blur:saturate(150%) blur(18px);
-  --blur-soft:saturate(140%) blur(12px);
-  --scrim:rgba(5,7,11,.56);
+  --pend-bg:#FAFAFA;
+  --pend-bg-2:#F3F3F3;
+  --pend-bar:#C8801E;
+  --pend-tag-bg:rgba(200,128,30,.12);
+  --pend-tag-fg:#9A5F12;
+  --pend-text:#6B5B45;
+  --pend-text-2:#9A8C7A;
+  /* ---- 表面层（spacex.com 官方极简白底编辑面） ---- */
+  --glass-bg:#FFFFFF;
+  --glass-bg-2:#F2F2F2;
+  --glass-bg-strong:rgba(245,245,245,.92);
+  --glass-border:rgba(0,0,0,.14);
+  --glass-edge:rgba(0,0,0,.08);
+  --glass-highlight:rgba(255,255,255,.9);
+  --glass-shadow:none;
+  --glass-shadow-lg:0 12px 36px rgba(0,0,0,.14);
+  --blur:saturate(120%) blur(16px);
+  --blur-soft:saturate(120%) blur(10px);
+  --scrim:rgba(0,0,0,.62);
   /* ---- 中性填充 / 反转字色 / 语义软底 ---- */
-  --fill:rgba(10,15,24,.07);
-  --fill-2:rgba(10,15,24,.14);
-  --tab-accent:#0284C7;
-  --tab-pill:rgba(2,132,199,.12);
+  --fill:rgba(0,0,0,.06);
+  --fill-2:rgba(0,0,0,.12);
+  --tab-accent:#000000;
+  --tab-pill:rgba(0,0,0,.07);
   --invert-fg:#FFFFFF;
   --up-soft:rgba(224,49,47,.10);
   --down-soft:rgba(16,185,129,.12);
-  --scrollbar:rgba(10,15,24,.18);
-  --hero-grad:linear-gradient(155deg,#FFFFFF 0%,#EDF4FB 60%,#DDEBF7 100%);
-  --hero-glow:rgba(2,132,199,.12);
-  --slogan-grad:linear-gradient(150deg,#FFF8F6,#FFF1EC);
-  --slogan-warm-fg:#9A3A22;
-  --warn-fg:#8A4A2A;
-  --exp-lit-grad:linear-gradient(150deg,#FFFBF2,#FFF7E8);
-  --exp-lit-line:rgba(240,163,10,.32);
-  --warm-lit-grad:linear-gradient(150deg,#FFF3EE,#FFE7DE);
+  --scrollbar:rgba(0,0,0,.22);
+  --hero-grad:linear-gradient(160deg,#FFFFFF 0%,#F5F5F5 100%);
+  --hero-glow:rgba(0,0,0,0);
+  --slogan-grad:linear-gradient(150deg,#FAFAFA,#F2F2F2);
+  --slogan-warm-fg:#7C2D12;
+  --warn-fg:#52565C;
+  --exp-lit-grad:linear-gradient(150deg,#FFFFFF,#F5F5F5);
+  --exp-lit-line:rgba(0,0,0,.28);
+  --warm-lit-grad:linear-gradient(150deg,#FFF8F6,#FFF0EC);
   --warm-lit-line:rgba(232,70,31,.28);
-  --payout-banner-grad:linear-gradient(150deg,#F4FBF6,#EDF9F1);
+  --payout-banner-grad:linear-gradient(150deg,#F5FAF7,#EEF7F2);
   --payout-banner-line:rgba(16,185,129,.26);
   --payout-banner-fg:#047857;
-  --brush-line:#94C5E8;
+  --brush-line:#000000;
   --glow-warm:rgba(0,0,0,0);
   --glow-cool:rgba(0,0,0,0);
-  --radius:6px;
-  --radius-sm:4px;
+  --radius:2px;
+  --radius-sm:2px;
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-in:cubic-bezier(.4,0,1,1);
-  --shadow:var(--glass-shadow);
+  --shadow:none;
   --shadow-lg:var(--glass-shadow-lg);
   --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-t:env(safe-area-inset-top, 0px);
@@ -87,63 +90,66 @@
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
-/* ==================== 深色模式（SpaceX 深空黑曜） ==================== */
+/* ==================== 深色模式（spacex.com 官方纯黑） ==================== */
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#05070B;
-    --bg-elev:#0D1420;
-    --card:#0B1018;
-    --card-2:#111926;
-    --text:#F0F4F8;
-    --text-2:#8B9BB4;
-    --text-3:#5A6B84;
-    --line:rgba(148,197,255,.14);
-    --line-2:rgba(148,197,255,.07);
-    --on-blue:#05070B; --blue:#38BDF8;
-    --blue-soft:rgba(56,189,248,.14);
+    --bg:#000000;
+    --bg-elev:#0D0D0D;
+    --card:#080808;
+    --card-2:#111111;
+    --text:#FFFFFF;
+    --text-2:#9A9EA4;
+    --text-3:#63676D;
+    --line:rgba(255,255,255,.15);
+    --line-2:rgba(255,255,255,.08);
+    --on-blue:#000000; --blue:#FFFFFF;
+    --blue-soft:rgba(255,255,255,.10);
+    --chart-mv:#FFFFFF;
+    --chart-nw:#94A3B8;
+    --chart-ret:#FF5A3C;
     --dividend-soft:rgba(255,90,60,.16);
-    --hero-bg:#0B1018;
-    --hero-bg-2:#141E2E;
-    --warn-bg:#291D10;
-    --warn-line:rgba(245,158,11,.28);
+    --hero-bg:#080808;
+    --hero-bg-2:#121212;
+    --warn-bg:#0D0D0D;
+    --warn-line:rgba(255,255,255,.18);
     --pend-amt:#F5B96A;
-    --pend-bg:#1A150E;
-    --pend-bg-2:#221B12;
+    --pend-bg:#0D0B08;
+    --pend-bg-2:#14110C;
     --pend-bar:#D9A05B;
-    --pend-tag-bg:#332616;
+    --pend-tag-bg:rgba(245,185,106,.14);
     --pend-tag-fg:#F5B96A;
     --pend-text:#C9AE8C;
     --pend-text-2:#8A745C;
-    --glass-bg:rgba(11,16,24,.90);
-    --glass-bg-2:rgba(17,25,38,.82);
-    --glass-bg-strong:rgba(5,7,11,.88);
-    --glass-border:rgba(148,197,255,.16);
-    --glass-edge:rgba(0,0,0,.55);
-    --glass-highlight:rgba(148,197,255,.12);
-    --glass-shadow:0 1px 0 rgba(148,197,255,.06) inset, 0 8px 28px rgba(0,0,0,.48);
-    --glass-shadow-lg:0 8px 24px rgba(0,0,0,.62), 0 28px 64px rgba(0,0,0,.70);
-    --scrim:rgba(0,0,0,.74);
-    --fill:rgba(148,197,255,.09);
-    --fill-2:rgba(148,197,255,.16);
-    --tab-accent:#38BDF8;
-    --tab-pill:rgba(56,189,248,.14);
-    --invert-fg:#05070B;
+    --glass-bg:rgba(8,8,8,.94);
+    --glass-bg-2:rgba(17,17,17,.90);
+    --glass-bg-strong:rgba(0,0,0,.92);
+    --glass-border:rgba(255,255,255,.15);
+    --glass-edge:rgba(255,255,255,.06);
+    --glass-highlight:rgba(255,255,255,.14);
+    --glass-shadow:none;
+    --glass-shadow-lg:0 16px 48px rgba(0,0,0,.85);
+    --scrim:rgba(0,0,0,.82);
+    --fill:rgba(255,255,255,.07);
+    --fill-2:rgba(255,255,255,.14);
+    --tab-accent:#FFFFFF;
+    --tab-pill:rgba(255,255,255,.12);
+    --invert-fg:#000000;
     --up-soft:rgba(240,82,82,.20);
     --down-soft:rgba(16,185,129,.20);
-    --scrollbar:rgba(148,197,255,.22);
-    --hero-grad:linear-gradient(155deg,#121C2C 0%,#0B1018 58%,#070A10 100%);
-    --hero-glow:rgba(56,189,248,.14);
-    --slogan-grad:linear-gradient(150deg,#201715,#1A1210);
-    --slogan-warm-fg:#F2A288;
-    --warn-fg:#F2B89A;
-    --exp-lit-grad:linear-gradient(150deg,#2A2216,#221C12);
-    --exp-lit-line:rgba(245,158,11,.42);
-    --warm-lit-grad:linear-gradient(150deg,#2E1B16,#241511);
+    --scrollbar:rgba(255,255,255,.24);
+    --hero-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
+    --hero-glow:rgba(255,255,255,.03);
+    --slogan-grad:linear-gradient(150deg,#111111,#0A0A0A);
+    --slogan-warm-fg:#E5E7EB;
+    --warn-fg:#9A9EA4;
+    --exp-lit-grad:linear-gradient(150deg,#141414,#0D0D0D);
+    --exp-lit-line:rgba(255,255,255,.32);
+    --warm-lit-grad:linear-gradient(150deg,#1F1412,#160E0C);
     --warm-lit-line:rgba(255,90,60,.40);
-    --payout-banner-grad:linear-gradient(150deg,#0E1F1A,#0B1814);
-    --payout-banner-line:rgba(16,185,129,.34);
+    --payout-banner-grad:linear-gradient(150deg,#0A1612,#07100D);
+    --payout-banner-line:rgba(16,185,129,.32);
     --payout-banner-fg:#34D399;
-    --brush-line:#38BDF8;
+    --brush-line:#FFFFFF;
     --glow-warm:rgba(0,0,0,0);
     --glow-cool:rgba(0,0,0,0);
   }
@@ -2683,4 +2689,256 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 @media (prefers-reduced-motion: reduce){
   .hud-sweep, .sx-ai-strip .sx-ai-orb svg, .topbar-scan.is-busy::after, .sx-sp-badge i{ animation:none; }
   .sx-sat-group{ display:none; }
+}
+
+
+/* ==================== spacex.com 官方官网极简黑白架构覆盖 ====================
+ * 设计语言：纯黑 #000000 / 纯白 #FFFFFF / 银灰 #9A9EA4 / 1px 发丝分割线 / 0-2px 锐角 /
+ *          无多余发光与渐变噪音 / 规格表横排数据美学。 */
+
+/* ---- 全局纯色工程面与发丝边框 ---- */
+.hero-dark{
+  --hero-card-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
+  --hero-card-glow:rgba(255,255,255,.04);
+  --hero-card-accent:#D1D5DB;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:none;
+  border-radius:var(--radius);
+}
+.hero-dark[data-hero="navy"]{
+  --hero-card-grad:linear-gradient(160deg,#101B2B 0%,#080E18 60%,#04070D 100%);
+}
+.hero-dark[data-hero="teal"]{
+  --hero-card-grad:linear-gradient(160deg,#0C211D 0%,#061311 60%,#030A09 100%);
+}
+.hero-dark[data-hero="umber"]{
+  --hero-card-grad:linear-gradient(160deg,#241A10 0%,#140F09 60%,#0A0704 100%);
+}
+.hero-dark[data-hero="wine"]{
+  --hero-card-grad:linear-gradient(160deg,#281219 0%,#160A0E 60%,#0B0507 100%);
+}
+.hero-dark[data-hero="plum"]{
+  --hero-card-grad:linear-gradient(160deg,#1B162C 0%,#100D1B 60%,#08060E 100%);
+}
+.earnings-card::before, .sym-div-hero::before{
+  background:var(--text); opacity:.72; height:1px;
+}
+.earnings-card::after, .hero-dark::before{ display:none; }
+.sx-blueprint{ color:#FFFFFF; opacity:.06; }
+
+/* ---- 常驻背景：极克制的纯黑白星野与银灰轨道弧 ---- */
+.sx-bg-grid{
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:64px 64px;
+}
+:root[data-theme="light"] .sx-bg-grid{
+  background-image:
+    linear-gradient(to right, rgba(0,0,0,.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,.035) 1px, transparent 1px);
+}
+.sx-bg-orbit{ opacity:.22; }
+.sx-sat{ filter:none; }
+
+/* ---- 火箭回收开场：纯黑官网风 ---- */
+#sx-launch-splash{
+  background:radial-gradient(ellipse at 50% 35%, #111111 0%, #000000 72%);
+}
+.sx-sp-badge{
+  color:#FFFFFF; background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.26); border-radius:2px;
+}
+.sx-sp-badge i{ background:#FFFFFF; box-shadow:0 0 6px #FFFFFF; }
+.sx-sp-skip{ border-radius:2px; border-color:rgba(255,255,255,.28); }
+.sx-sp-telemetry{
+  border-radius:2px; border-color:rgba(255,255,255,.22); background:rgba(0,0,0,.88);
+}
+.sx-sp-phase{ color:#FFFFFF; }
+.sx-sp-grid > div{ border-left-color:rgba(255,255,255,.32); }
+
+/* ---- 顶栏 / 底栏 / 控件：锐角纯黑白反白 ---- */
+.topbar{ box-shadow:none; }
+.top-tag{
+  border-radius:2px; border-color:var(--line); background:transparent;
+  color:var(--text-2); letter-spacing:.12em;
+}
+.top-tag i{ background:var(--text); }
+.icon-btn, .sx-hud-btn{ border-radius:2px; background:transparent; }
+.tabbar-inner{
+  border-radius:2px; box-shadow:none;
+  background:var(--glass-bg-strong); border:1px solid var(--line);
+}
+.tab{ border-radius:2px; }
+.tab-laser{ box-shadow:none; left:18%; right:18%; }
+.wl-index{
+  border-radius:2px; border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(160deg,#111111 0%,#050505 100%);
+}
+.wi-kicker{ color:var(--hero-dim); }
+.wl-search, .pool-enter, .hold-card, .ghost-btn, .btn-block, .chip, .wl-chip, .segmented, .segmented button{
+  border-radius:2px;
+}
+.ghost-btn{ border:1px solid var(--line); background:transparent; }
+.ghost-btn.primary{
+  background:var(--text); color:var(--bg); border-color:var(--text);
+}
+.sx-ai-strip::before{ background:var(--text); width:1.5px; opacity:.65; }
+.sx-ai-strip .sx-ai-orb svg{ animation:none; }
+.sx-ai-orb{ border-radius:2px; background:transparent; }
+.sx-ai-tag{ color:var(--text-2); }
+.sx-ai-bar-track{ height:2px; border-radius:0; }
+.sx-ai-bar-track i{ background:var(--text); border-radius:0; }
+.sx-ai-kpi{ border-radius:2px; }
+.hud-sweep{
+  background:conic-gradient(from 0deg, transparent 0deg, transparent 290deg, rgba(255,255,255,.22) 360deg);
+}
+.tap-pulse{
+  border-radius:2px; box-shadow:none; border-color:var(--text);
+}
+
+/* ---- 通用 kicker 与 spacex.com 规格表统计排版 ---- */
+.sx-kicker-row{ margin:14px 2px 4px; }
+.sx-kicker{
+  display:inline-block;
+  font-family:var(--mono); font-size:9px; font-weight:600;
+  letter-spacing:.16em; text-transform:uppercase;
+  color:var(--text-3); margin-right:8px; vertical-align:middle;
+}
+.section-title .sx-kicker{ display:block; margin:0 0 2px; font-size:8.5px; }
+
+/* ---- 资产走势卡（spacex.com 性能遥测风） ---- */
+.nw-card{
+  border-radius:2px; border:1px solid var(--line);
+  background:var(--card); padding:18px 16px 14px;
+}
+.nw-card .card-head h2{ font-size:15px; font-weight:700; letter-spacing:.02em; }
+.nw-toprow{
+  display:flex; align-items:center; gap:8px;
+  border-bottom:1px solid var(--line-2); margin:8px 0 10px; padding-bottom:0;
+}
+.nw-metrics{ display:flex; align-items:stretch; gap:18px; }
+.nw-metric{
+  position:relative; padding:6px 0 9px;
+  background:transparent; border:0; border-radius:0;
+  font-size:13px; font-weight:500; color:var(--text-3);
+  border-bottom:2px solid transparent;
+  transition:color .16s ease, border-color .16s ease;
+}
+.nw-metric.active{
+  color:var(--text); font-weight:650; border-bottom-color:var(--text);
+  background:transparent;
+}
+.nw-amount{
+  font-family:var(--font);
+  font-size:clamp(28px,7vw,38px); font-weight:700; letter-spacing:-.035em;
+  line-height:1.1; margin:10px 0 4px;
+  color:var(--text); font-variant-numeric:tabular-nums;
+}
+.nw-amount.down{ color:var(--down); }
+.nw-sub{
+  font-family:var(--mono); font-size:10px; letter-spacing:.02em; color:var(--text-3);
+}
+.nw-delta{
+  display:inline-flex; align-items:center; gap:4px;
+  padding:2px 7px; border-radius:2px;
+  font-family:var(--mono); font-size:11px; font-weight:600;
+  border:1px solid var(--line); background:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.nw-delta.up{ color:var(--up); border-color:rgba(224,49,47,.32); }
+.nw-delta.down{ color:var(--down); border-color:rgba(16,185,129,.32); }
+.nw-ranges .chip{
+  border-radius:2px; padding:4px 10px; font-size:11.5px;
+  background:transparent; border:1px solid var(--line); color:var(--text-2);
+}
+.nw-ranges .chip.active{
+  background:var(--text); color:var(--bg); border-color:var(--text); font-weight:650;
+}
+.nw-idxitem{
+  border-radius:2px; border:1px solid var(--line-2); background:transparent;
+  font-size:11px; padding:4px 8px;
+}
+.nw-idxitem.on{ border-color:var(--text-2); color:var(--text); }
+.nw-vs{
+  display:flex; flex-direction:column; gap:0;
+  margin-top:10px; border-top:1px solid var(--line-2);
+}
+.nw-vsitem{
+  display:flex; align-items:center; gap:8px; width:100%;
+  padding:6px 0; border-bottom:1px solid var(--line-2);
+  background:transparent; border-radius:0; font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+}
+.nw-vsitem .nw-vsnm{ color:var(--text-2); flex:1 1 auto; min-width:0; }
+.nw-vsitem b{ font-family:var(--mono); color:var(--text); font-weight:600; }
+.nw-vsitem em{ font-family:var(--mono); font-style:normal; font-size:10.5px; min-width:74px; text-align:right; }
+.nw-chart{ margin:10px 0 4px; }
+.nw-legend{
+  font-family:var(--mono); font-size:10px; color:var(--text-2);
+  padding-top:4px;
+}
+.nw-legend i{ width:10px; height:2px; border-radius:0; }
+.nw-method{ border-top:1px solid var(--line-2); }
+
+/* ---- 账户分析：spacex.com 规格总览条 ---- */
+.metric-grid{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  background:var(--card); margin-bottom:14px;
+}
+.metric-grid .metric{
+  border:0; border-radius:0; box-shadow:none; background:transparent;
+  padding:14px 10px; text-align:left;
+}
+.metric-grid .metric + .metric{ border-left:1px solid var(--line-2); }
+.metric-grid .metric .k{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--text-3);
+}
+.metric-grid .metric .v{
+  font-size:20px; font-weight:700; letter-spacing:-.02em;
+  margin-top:4px; font-variant-numeric:tabular-nums;
+}
+.metric-grid .metric .s{ font-size:10.5px; color:var(--text-3); margin-top:2px; }
+.bar{ height:2px; border-radius:0; background:var(--line-2); }
+.bar > i{ border-radius:0; background:var(--text); }
+.conc-bar{ height:2px; border-radius:0; }
+.conc-bar > i{ border-radius:0; background:var(--text); }
+.yj-pct-bar{ height:2px; border-radius:0; }
+.yj-pct-bar > i{ border-radius:0; background:var(--chart-ret); }
+.sub-stock{ border-radius:2px; border:1px solid var(--line-2); background:transparent; }
+
+/* ---- 分红汇总：spacex.com 左对齐账本规格卡 ---- */
+.ds-hero{
+  text-align:left; padding:20px 18px 16px;
+  border:1px solid var(--line); border-radius:2px;
+}
+.ds-total{
+  font-family:var(--font); font-size:clamp(30px,8vw,40px);
+  font-weight:700; letter-spacing:-.035em; color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.ds-rule{ height:1px; background:var(--line); margin:12px 0; }
+.ds-kv{ padding:6px 0; border-bottom:1px solid var(--line-2); font-size:12.5px; }
+.ds-kv span:last-child{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.ds-sym{ border-radius:2px; border:1px solid var(--line-2); }
+.ds-code{ font-family:var(--mono); }
+.ds-amt{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+
+/* ---- 个股详情：股息率分位极简卡 ---- */
+.yj-card{ border-radius:2px; border:1px solid var(--line); }
+.yj-pct{ border-radius:2px; border:1px solid var(--line-2); background:var(--card-2); }
+.yj-pct-num{ font-family:var(--font); font-weight:700; letter-spacing:-.03em; }
+.yj-pct-btn{ border-radius:2px; }
+.yj-pct-btn.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
+
+/* ---- 提醒条：去黄底，克制黑白细框 ---- */
+.warn-card{
+  border-radius:2px; background:var(--card);
+  border:1px solid var(--line); color:var(--text-2);
+}
+.offline-bar{
+  border-radius:2px; background:var(--card-2);
+  border:1px solid var(--line); color:var(--text-2);
 }
