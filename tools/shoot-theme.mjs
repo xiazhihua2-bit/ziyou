@@ -167,8 +167,8 @@ try {
     }, sessionId);
     const v = probe.result.value;
     console.log('  [' + mode + '] --bg=' + v.bg + ' bodyBg=' + v.bodyBg);
-    if (mode === 'dark' && v.bg !== '#05070B') bad('深色 --bg token 未生效: ' + v.bg);
-    if (mode === 'light' && v.bg !== '#E8EEF5') bad('浅色 --bg token 异常: ' + v.bg);
+    if (mode === 'dark' && v.bg !== '#000000') bad('深色 --bg token 未生效: ' + v.bg);
+    if (mode === 'light' && v.bg !== '#F5F5F5') bad('浅色 --bg token 异常: ' + v.bg);
     for (const [name, action] of Object.entries(VIEWS)) {
       await browser.send('Runtime.evaluate', { expression: action }, sessionId);
       await sleep(name === 'sheet' ? 500 : 380);
@@ -179,7 +179,7 @@ try {
     ok(mode + ' 截图 x' + Object.keys(VIEWS).length + ' -> shots/theme/');
   }
   /* ---- 手动主题三态：手动档必须盖住系统偏好（走真实点击链路） ---- */
-  for (const [scheme, forced, want] of [['light', 'dark', '#05070B'], ['dark', 'light', '#E8EEF5']]) {
+  for (const [scheme, forced, want] of [['light', 'dark', '#000000'], ['dark', 'light', '#F5F5F5']]) {
     await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
     await sleep(200);
     await browser.send('Runtime.evaluate', { expression: `XJ.store.setUI({ tab: 'mine' })` }, sessionId);
