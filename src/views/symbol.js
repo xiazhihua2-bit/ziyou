@@ -41,10 +41,10 @@ XJ.views.symbol = (function () {
    * 腾讯单次 count 上限 2000 根（只够 8.2 年），所以取数分两个窗口拼接
    * （见 fetcher.fetchYieldHistory），而不是退回周线 —— 退周线会让相邻点差好几天。
    */
-  var YJ_COLOR = '#E8461F';        // 股息率（与分红金额同色）
-  var YJ_BENCH_COLOR = '#E9A93C';  // 余额宝七日年化
-  var YJ_MARK_COLOR = '#F08A24';   // 除权除息日散点
-  var YJ_AVG_COLOR = '#4A7BB0';    // 历史平均股息率（分财年，虚线）—— 中性冷色，不与涨红跌绿抢语义
+  var YJ_COLOR = 'var(--chart-ret)';       // 股息率（信号橙红）
+  var YJ_BENCH_COLOR = '#9A9EA4';          // 余额宝七日年化（中性银灰）
+  var YJ_MARK_COLOR = '#FF5A3C';           // 除权除息日散点
+  var YJ_AVG_COLOR = 'var(--chart-nw)';    // 历史平均股息率（分财年，虚线）
   var YJ_TEN_YEARS = 3653;         // ≈10 年
 
   function yjBenchOn(st) {
