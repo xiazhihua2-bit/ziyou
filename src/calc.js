@@ -3682,9 +3682,177 @@ XJ.calc = (function () {
     };
   }
 
+  /* ---------------- 单日各股票盈亏明细（供日历点击展开） ----------------
+   * 当日（date === today）优先使用持仓实时行情与昨收价，与首页「当日参考盈亏」同源；
+   * 历史日期按当日 K 线收盘价较上一交易日收盘价、当日持股数与当日快照汇率计算。
+   */
+  function dayStockPnl(state, accountId, date, opts) {
+    opts = opts || {};
+    var acc = accountId || ALL;
+    var today = opts.today || U.today();
+    var r2 = function (v) { return Math.round(v * 100) / 100; };
+    if (!date) return { date: '', isLive: false, totalPnl: 0, totalPct: null, items: [] };
+
+    /* 收集该日到账分红（用于展示「+分红」） */
+    var divMap = {};
+    (state.received || []).forEach(function (r) {
+      if (!r || !r.symbol || r.exDividendDate !== date) return;
+      if (acc !== ALL && r.accountId !== acc) return;
+      var rate = cnyRateOf(state, r.symbol);
+      if (rate === null) return;
+      divMap[r.symbol] = (divMap[r.symbol] || 0) + U.n0(r.amount) * rate;
+    });
+
+    /* ① 若为今天，优先用实时行情相对昨收计算 */
+    if (date === today) {
+      var liveHoldings = [];
+      try { liveHoldings = holdings(state, acc); } catch (e) { liveHoldings = []; }
+      var liveItems = [];
+      var livePrevSum = 0;
+      liveHoldings.forEach(function (h) {
+        if (!(h.qty > 0)) return;
+        var q = state.quoteCache && state.quoteCache[h.symbol];
+        var px = U.num(q && q.price);
+        var prev = U.num(q && q.prevClose);
+        var rate = h.fxRate;
+        if (px === null || prev === null || !(px > 0) || !(prev > 0) || rate === null) return;
+        var prevMvCny = prev * h.qty * rate;
+        var pnlCny = r2((px - prev) * h.qty * rate);
+        var pct = (px - prev) / prev * 100;
+        livePrevSum += prevMvCny;
+        liveItems.push({
+          symbol: h.symbol,
+          name: h.name || XJ.model.codeOf(h.symbol),
+          code: XJ.market.displayCode(h.symbol),
+          qty: h.qty,
+          prevPrice: prev,
+          price: px,
+          currency: XJ.market.currency(h.symbol),
+          fxRate: rate,
+          pnlCny: pnlCny,
+          pct: pct,
+          divCny: divMap[h.symbol] ? r2(divMap[h.symbol]) : 0,
+          isLive: true,
+        });
+      });
+      if (liveItems.length) {
+        liveItems.sort(function (a, b) { return Math.abs(b.pnlCny) - Math.abs(a.pnlCny); });
+        var liveTotal = r2(liveItems.reduce(function (sum, it) { return sum + it.pnlCny; }, 0));
+        return {
+          date: date,
+          isLive: true,
+          totalPnl: liveTotal,
+          totalPct: livePrevSum > 0 ? liveTotal / livePrevSum * 100 : null,
+          items: liveItems,
+        };
+      }
+    }
+
+    /* ② 历史日期（或今日无实时昨收时回退日线 K 线） */
+    var txs = (state.transactions || []).filter(function (t) {
+      return acc === ALL || t.accountId === acc;
+    });
+    if (!txs.length) return { date: date, isLive: false, totalPnl: 0, totalPct: null, items: [] };
+
+    var fx = (state.settings && state.settings.fx) || {};
+    var snapDates = state.snapshots ? Object.keys(state.snapshots) : [];
+    var fxDays = snapDates.filter(function (d) {
+      var sn = state.snapshots[d];
+      return sn && sn.fx && (U.num(sn.fx.HKD) || U.num(sn.fx.USD));
+    }).sort();
+    var dayFx = fx;
+    if (fxDays.length && date < today) {
+      dayFx = state.snapshots[fxDays[0]].fx;
+      for (var fi = 0; fi < fxDays.length; fi++) {
+        if (fxDays[fi] > date) break;
+        dayFx = state.snapshots[fxDays[fi]].fx;
+      }
+    }
+
+    var syms = [];
+    txs.forEach(function (t) { if (syms.indexOf(t.symbol) < 0) syms.push(t.symbol); });
+
+    var items = [];
+    var totalPrevMv = 0;
+    syms.forEach(function (sym) {
+      var recEntry = state.priceHistory && state.priceHistory[sym];
+      var pts = (recEntry && recEntry.points) || [];
+      if (!pts.length) return;
+      var curIdx = -1;
+      for (var i = 0; i < pts.length; i++) {
+        if (pts[i][0] === date) { curIdx = i; break; }
+      }
+      if (curIdx < 0) return;
+      var prevIdx = curIdx - 1;
+      while (prevIdx >= 0 && !(U.num(pts[prevIdx][1]) > 0)) prevIdx--;
+      if (prevIdx < 0) return;
+      var curPx = U.num(pts[curIdx][1]);
+      var prevPx = U.num(pts[prevIdx][1]);
+      if (curPx === null || prevPx === null || !(curPx > 0) || !(prevPx > 0)) return;
+
+      var stx = txs.filter(function (t) { return t.symbol === sym; });
+      var recs = (state.received || []).filter(function (r) {
+        return r.symbol === sym && (acc === ALL || r.accountId === acc);
+      });
+      var meta = (state.symbols && state.symbols[sym]) || {};
+      var method = meta.costMethod || defaultCostMethod();
+      var accounts = {};
+      stx.forEach(function (t) {
+        var key = t.accountId || '';
+        if (!accounts[key]) accounts[key] = { txs: [], recSum: 0 };
+        accounts[key].txs.push(t);
+      });
+      recs.forEach(function (r) {
+        var g = accounts[r.accountId || ''];
+        if (g && r.exDividendDate && r.exDividendDate <= date) g.recSum += U.n0(r.amount);
+      });
+      var qty = 0;
+      Object.keys(accounts).forEach(function (key) {
+        var g = accounts[key];
+        var part = position(g.txs, date, method, g.recSum);
+        qty += part.qty;
+      });
+      if (!(qty > 0)) return;
+
+      var cur = XJ.market.currency(sym);
+      var rate = fxRate(cur, dayFx);
+      if (rate === null) return;
+      var prevMvCny = prevPx * qty * rate;
+      var pnlCny = r2((curPx - prevPx) * qty * rate);
+      var pct = (curPx - prevPx) / prevPx * 100;
+      totalPrevMv += prevMvCny;
+      items.push({
+        symbol: sym,
+        name: (state.quoteCache && state.quoteCache[sym] && state.quoteCache[sym].name) ||
+          meta.name || XJ.model.codeOf(sym),
+        code: XJ.market.displayCode(sym),
+        qty: qty,
+        prevPrice: prevPx,
+        price: curPx,
+        currency: cur,
+        fxRate: rate,
+        pnlCny: pnlCny,
+        pct: pct,
+        divCny: divMap[sym] ? r2(divMap[sym]) : 0,
+        isLive: false,
+      });
+    });
+
+    items.sort(function (a, b) { return Math.abs(b.pnlCny) - Math.abs(a.pnlCny); });
+    var totalPnl = r2(items.reduce(function (sum, it) { return sum + it.pnlCny; }, 0));
+    return {
+      date: date,
+      isLive: false,
+      totalPnl: totalPnl,
+      totalPct: totalPrevMv > 0 ? totalPnl / totalPrevMv * 100 : null,
+      items: items,
+    };
+  }
+
   return {
     ALL: ALL,
     calendarPnl: calendarPnl,
+    dayStockPnl: dayStockPnl,
     alignMinute: alignMinute,
     netWorthAdjust: netWorthAdjust,
     cnyRateOf: cnyRateOf,
