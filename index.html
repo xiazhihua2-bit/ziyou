@@ -8,9 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SpaceX">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#E8EEF5">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#05070B">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305070B'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%2338BDF8' stroke-opacity='.25' stroke-width='1.5'/%3E%3Cpath d='M16 48 L30 31 L36 37 L24 48 Z M16 17 L26 17 L48 48 L38 48 Z' fill='%23F0F4F8'/%3E%3Cpath d='M25 46 C32 32 42 20 55 12' fill='none' stroke='%2338BDF8' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='55' cy='12' r='2.5' fill='%23E6F7FF'/%3E%3C/svg%3E">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F5F5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23000000'/%3E%3Cpath d='M16 17 L26 17 L48 48 L38 48 Z M16 48 L24 48 L32 37 L27 32 Z' fill='%23FFFFFF'/%3E%3Cpath d='M25 46 C32 32 42 20 55 12' fill='none' stroke='%23E5E7EB' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- 部署版（dist/pwa/）会在此注入静态 manifest 与 apple-touch-icon；单文件版保持为空 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -26,79 +26,82 @@
  *   --glass-bg-strong 顶栏/底栏/弹层/悬浮按钮（真玻璃，backdrop blur + 饱和度提升）
  */
 :root{
-  --bg:#E8EEF5;
+  --bg:#F5F5F5;
   --bg-elev:#FFFFFF;
-  --card:#F8FAFD;
-  --card-2:#EEF3F9;
-  --text:#0A0F18;
-  --text-2:#4A5A70;
-  --text-3:#7A8BA3;
-  --line:rgba(10,15,24,.12);
-  --line-2:rgba(10,15,24,.06);
-  --on-blue:#fff; --blue:#0284C7;
-  --blue-soft:rgba(2,132,199,.12);
+  --card:#FFFFFF;
+  --card-2:#F0F0F0;
+  --text:#000000;
+  --text-2:#52565C;
+  --text-3:#868A90;
+  --line:rgba(0,0,0,.14);
+  --line-2:rgba(0,0,0,.07);
+  --on-blue:#FFFFFF; --blue:#000000;
+  --blue-soft:rgba(0,0,0,.07);
+  --chart-mv:#000000;
+  --chart-nw:#475569;
+  --chart-ret:#E8461F;
   --up:#E0312F;          /* 涨 · 红（中国习惯） */
   --down:#12A150;        /* 跌 · 绿 */
   --payout:#10B981;      /* 派息日 · 绿 */
   --dividend:#E8461F;    /* 分红金额 · 橙红 */
   --dividend-mid:#E8A87C;/* 柱状图 / 进度条 · 浅橙 */
   --dividend-soft:rgba(232,70,31,.12);
-  --hero-bg:#0B1220;     /* 首页深色卡 */
-  --hero-bg-2:#142033;
-  --hero-text:#F0F4F8;
-  --hero-dim:rgba(226,238,252,.62);
-  --warn-bg:#FFF8EC;
-  --warn-line:rgba(232,70,31,.22);
+  --hero-bg:#0A0A0A;     /* 首页深色卡 */
+  --hero-bg-2:#141414;
+  --hero-text:#FFFFFF;
+  --hero-dim:rgba(255,255,255,.62);
+  --warn-bg:#F8F8F8;
+  --warn-line:rgba(0,0,0,.18);
   /* 待除权模块 */
   --pend-amt:#C8801E;
-  --pend-bg:#FDF7EF;
-  --pend-bg-2:#FAF0E2;
-  --pend-bar:#D9A05B;
-  --pend-tag-bg:#F3E0BE;
-  --pend-tag-fg:#B0761A;
-  --pend-text:#A08060;
-  --pend-text-2:#C0A88C;
-  /* ---- 表面层（SpaceX 洁净航天工程面） ---- */
-  --glass-bg:rgba(248,250,253,.92);
-  --glass-bg-2:rgba(238,243,249,.92);
-  --glass-bg-strong:rgba(232,238,245,.88);
-  --glass-border:rgba(10,15,24,.12);
-  --glass-edge:rgba(10,15,24,.07);
-  --glass-highlight:rgba(255,255,255,.95);
-  --glass-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 4px 16px rgba(10,15,24,.06);
-  --glass-shadow-lg:0 4px 14px rgba(10,15,24,.10), 0 22px 48px rgba(10,15,24,.16);
-  --blur:saturate(150%) blur(18px);
-  --blur-soft:saturate(140%) blur(12px);
-  --scrim:rgba(5,7,11,.56);
+  --pend-bg:#FAFAFA;
+  --pend-bg-2:#F3F3F3;
+  --pend-bar:#C8801E;
+  --pend-tag-bg:rgba(200,128,30,.12);
+  --pend-tag-fg:#9A5F12;
+  --pend-text:#6B5B45;
+  --pend-text-2:#9A8C7A;
+  /* ---- 表面层（spacex.com 官方极简白底编辑面） ---- */
+  --glass-bg:#FFFFFF;
+  --glass-bg-2:#F2F2F2;
+  --glass-bg-strong:rgba(245,245,245,.92);
+  --glass-border:rgba(0,0,0,.14);
+  --glass-edge:rgba(0,0,0,.08);
+  --glass-highlight:rgba(255,255,255,.9);
+  --glass-shadow:none;
+  --glass-shadow-lg:0 12px 36px rgba(0,0,0,.14);
+  --blur:saturate(120%) blur(16px);
+  --blur-soft:saturate(120%) blur(10px);
+  --scrim:rgba(0,0,0,.62);
   /* ---- 中性填充 / 反转字色 / 语义软底 ---- */
-  --fill:rgba(10,15,24,.07);
-  --fill-2:rgba(10,15,24,.14);
-  --tab-accent:#0284C7;
-  --tab-pill:rgba(2,132,199,.12);
+  --fill:rgba(0,0,0,.06);
+  --fill-2:rgba(0,0,0,.12);
+  --tab-accent:#000000;
+  --tab-pill:rgba(0,0,0,.07);
   --invert-fg:#FFFFFF;
   --up-soft:rgba(224,49,47,.10);
   --down-soft:rgba(16,185,129,.12);
-  --scrollbar:rgba(10,15,24,.18);
-  --hero-grad:linear-gradient(155deg,#FFFFFF 0%,#EDF4FB 60%,#DDEBF7 100%);
-  --hero-glow:rgba(2,132,199,.12);
-  --slogan-grad:linear-gradient(150deg,#FFF8F6,#FFF1EC);
-  --slogan-warm-fg:#9A3A22;
-  --warn-fg:#8A4A2A;
-  --exp-lit-grad:linear-gradient(150deg,#FFFBF2,#FFF7E8);
-  --exp-lit-line:rgba(240,163,10,.32);
-  --warm-lit-grad:linear-gradient(150deg,#FFF3EE,#FFE7DE);
+  --scrollbar:rgba(0,0,0,.22);
+  --hero-grad:linear-gradient(160deg,#FFFFFF 0%,#F5F5F5 100%);
+  --hero-glow:rgba(0,0,0,0);
+  --slogan-grad:linear-gradient(150deg,#FAFAFA,#F2F2F2);
+  --slogan-warm-fg:#7C2D12;
+  --warn-fg:#52565C;
+  --exp-lit-grad:linear-gradient(150deg,#FFFFFF,#F5F5F5);
+  --exp-lit-line:rgba(0,0,0,.28);
+  --warm-lit-grad:linear-gradient(150deg,#FFF8F6,#FFF0EC);
   --warm-lit-line:rgba(232,70,31,.28);
-  --payout-banner-grad:linear-gradient(150deg,#F4FBF6,#EDF9F1);
+  --payout-banner-grad:linear-gradient(150deg,#F5FAF7,#EEF7F2);
   --payout-banner-line:rgba(16,185,129,.26);
   --payout-banner-fg:#047857;
-  --brush-line:#94C5E8;
+  --brush-line:#000000;
   --glow-warm:rgba(0,0,0,0);
   --glow-cool:rgba(0,0,0,0);
-  --radius:6px;
-  --radius-sm:4px;
+  --radius:2px;
+  --radius-sm:2px;
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-in:cubic-bezier(.4,0,1,1);
-  --shadow:var(--glass-shadow);
+  --shadow:none;
   --shadow-lg:var(--glass-shadow-lg);
   --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-t:env(safe-area-inset-top, 0px);
@@ -107,63 +110,66 @@
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
-/* ==================== 深色模式（SpaceX 深空黑曜） ==================== */
+/* ==================== 深色模式（spacex.com 官方纯黑） ==================== */
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#05070B;
-    --bg-elev:#0D1420;
-    --card:#0B1018;
-    --card-2:#111926;
-    --text:#F0F4F8;
-    --text-2:#8B9BB4;
-    --text-3:#5A6B84;
-    --line:rgba(148,197,255,.14);
-    --line-2:rgba(148,197,255,.07);
-    --on-blue:#05070B; --blue:#38BDF8;
-    --blue-soft:rgba(56,189,248,.14);
+    --bg:#000000;
+    --bg-elev:#0D0D0D;
+    --card:#080808;
+    --card-2:#111111;
+    --text:#FFFFFF;
+    --text-2:#9A9EA4;
+    --text-3:#63676D;
+    --line:rgba(255,255,255,.15);
+    --line-2:rgba(255,255,255,.08);
+    --on-blue:#000000; --blue:#FFFFFF;
+    --blue-soft:rgba(255,255,255,.10);
+    --chart-mv:#FFFFFF;
+    --chart-nw:#94A3B8;
+    --chart-ret:#FF5A3C;
     --dividend-soft:rgba(255,90,60,.16);
-    --hero-bg:#0B1018;
-    --hero-bg-2:#141E2E;
-    --warn-bg:#291D10;
-    --warn-line:rgba(245,158,11,.28);
+    --hero-bg:#080808;
+    --hero-bg-2:#121212;
+    --warn-bg:#0D0D0D;
+    --warn-line:rgba(255,255,255,.18);
     --pend-amt:#F5B96A;
-    --pend-bg:#1A150E;
-    --pend-bg-2:#221B12;
+    --pend-bg:#0D0B08;
+    --pend-bg-2:#14110C;
     --pend-bar:#D9A05B;
-    --pend-tag-bg:#332616;
+    --pend-tag-bg:rgba(245,185,106,.14);
     --pend-tag-fg:#F5B96A;
     --pend-text:#C9AE8C;
     --pend-text-2:#8A745C;
-    --glass-bg:rgba(11,16,24,.90);
-    --glass-bg-2:rgba(17,25,38,.82);
-    --glass-bg-strong:rgba(5,7,11,.88);
-    --glass-border:rgba(148,197,255,.16);
-    --glass-edge:rgba(0,0,0,.55);
-    --glass-highlight:rgba(148,197,255,.12);
-    --glass-shadow:0 1px 0 rgba(148,197,255,.06) inset, 0 8px 28px rgba(0,0,0,.48);
-    --glass-shadow-lg:0 8px 24px rgba(0,0,0,.62), 0 28px 64px rgba(0,0,0,.70);
-    --scrim:rgba(0,0,0,.74);
-    --fill:rgba(148,197,255,.09);
-    --fill-2:rgba(148,197,255,.16);
-    --tab-accent:#38BDF8;
-    --tab-pill:rgba(56,189,248,.14);
-    --invert-fg:#05070B;
+    --glass-bg:rgba(8,8,8,.94);
+    --glass-bg-2:rgba(17,17,17,.90);
+    --glass-bg-strong:rgba(0,0,0,.92);
+    --glass-border:rgba(255,255,255,.15);
+    --glass-edge:rgba(255,255,255,.06);
+    --glass-highlight:rgba(255,255,255,.14);
+    --glass-shadow:none;
+    --glass-shadow-lg:0 16px 48px rgba(0,0,0,.85);
+    --scrim:rgba(0,0,0,.82);
+    --fill:rgba(255,255,255,.07);
+    --fill-2:rgba(255,255,255,.14);
+    --tab-accent:#FFFFFF;
+    --tab-pill:rgba(255,255,255,.12);
+    --invert-fg:#000000;
     --up-soft:rgba(240,82,82,.20);
     --down-soft:rgba(16,185,129,.20);
-    --scrollbar:rgba(148,197,255,.22);
-    --hero-grad:linear-gradient(155deg,#121C2C 0%,#0B1018 58%,#070A10 100%);
-    --hero-glow:rgba(56,189,248,.14);
-    --slogan-grad:linear-gradient(150deg,#201715,#1A1210);
-    --slogan-warm-fg:#F2A288;
-    --warn-fg:#F2B89A;
-    --exp-lit-grad:linear-gradient(150deg,#2A2216,#221C12);
-    --exp-lit-line:rgba(245,158,11,.42);
-    --warm-lit-grad:linear-gradient(150deg,#2E1B16,#241511);
+    --scrollbar:rgba(255,255,255,.24);
+    --hero-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
+    --hero-glow:rgba(255,255,255,.03);
+    --slogan-grad:linear-gradient(150deg,#111111,#0A0A0A);
+    --slogan-warm-fg:#E5E7EB;
+    --warn-fg:#9A9EA4;
+    --exp-lit-grad:linear-gradient(150deg,#141414,#0D0D0D);
+    --exp-lit-line:rgba(255,255,255,.32);
+    --warm-lit-grad:linear-gradient(150deg,#1F1412,#160E0C);
     --warm-lit-line:rgba(255,90,60,.40);
-    --payout-banner-grad:linear-gradient(150deg,#0E1F1A,#0B1814);
-    --payout-banner-line:rgba(16,185,129,.34);
+    --payout-banner-grad:linear-gradient(150deg,#0A1612,#07100D);
+    --payout-banner-line:rgba(16,185,129,.32);
     --payout-banner-fg:#34D399;
-    --brush-line:#38BDF8;
+    --brush-line:#FFFFFF;
     --glow-warm:rgba(0,0,0,0);
     --glow-cool:rgba(0,0,0,0);
   }
@@ -2706,84 +2712,339 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 
 
+/* ==================== spacex.com 官方官网极简黑白架构覆盖 ====================
+ * 设计语言：纯黑 #000000 / 纯白 #FFFFFF / 银灰 #9A9EA4 / 1px 发丝分割线 / 0-2px 锐角 /
+ *          无多余发光与渐变噪音 / 规格表横排数据美学。 */
+
+/* ---- 全局纯色工程面与发丝边框 ---- */
+.hero-dark{
+  --hero-card-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
+  --hero-card-glow:rgba(255,255,255,.04);
+  --hero-card-accent:#D1D5DB;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:none;
+  border-radius:var(--radius);
+}
+.hero-dark[data-hero="navy"]{
+  --hero-card-grad:linear-gradient(160deg,#101B2B 0%,#080E18 60%,#04070D 100%);
+}
+.hero-dark[data-hero="teal"]{
+  --hero-card-grad:linear-gradient(160deg,#0C211D 0%,#061311 60%,#030A09 100%);
+}
+.hero-dark[data-hero="umber"]{
+  --hero-card-grad:linear-gradient(160deg,#241A10 0%,#140F09 60%,#0A0704 100%);
+}
+.hero-dark[data-hero="wine"]{
+  --hero-card-grad:linear-gradient(160deg,#281219 0%,#160A0E 60%,#0B0507 100%);
+}
+.hero-dark[data-hero="plum"]{
+  --hero-card-grad:linear-gradient(160deg,#1B162C 0%,#100D1B 60%,#08060E 100%);
+}
+.earnings-card::before, .sym-div-hero::before{
+  background:var(--text); opacity:.72; height:1px;
+}
+.earnings-card::after, .hero-dark::before{ display:none; }
+.sx-blueprint{ color:#FFFFFF; opacity:.06; }
+
+/* ---- 常驻背景：极克制的纯黑白星野与银灰轨道弧 ---- */
+.sx-bg-grid{
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:64px 64px;
+}
+:root[data-theme="light"] .sx-bg-grid{
+  background-image:
+    linear-gradient(to right, rgba(0,0,0,.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,.035) 1px, transparent 1px);
+}
+.sx-bg-orbit{ opacity:.22; }
+.sx-sat{ filter:none; }
+
+/* ---- 火箭回收开场：纯黑官网风 ---- */
+#sx-launch-splash{
+  background:radial-gradient(ellipse at 50% 35%, #111111 0%, #000000 72%);
+}
+.sx-sp-badge{
+  color:#FFFFFF; background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.26); border-radius:2px;
+}
+.sx-sp-badge i{ background:#FFFFFF; box-shadow:0 0 6px #FFFFFF; }
+.sx-sp-skip{ border-radius:2px; border-color:rgba(255,255,255,.28); }
+.sx-sp-telemetry{
+  border-radius:2px; border-color:rgba(255,255,255,.22); background:rgba(0,0,0,.88);
+}
+.sx-sp-phase{ color:#FFFFFF; }
+.sx-sp-grid > div{ border-left-color:rgba(255,255,255,.32); }
+
+/* ---- 顶栏 / 底栏 / 控件：锐角纯黑白反白 ---- */
+.topbar{ box-shadow:none; }
+.top-tag{
+  border-radius:2px; border-color:var(--line); background:transparent;
+  color:var(--text-2); letter-spacing:.12em;
+}
+.top-tag i{ background:var(--text); }
+.icon-btn, .sx-hud-btn{ border-radius:2px; background:transparent; }
+.tabbar-inner{
+  border-radius:2px; box-shadow:none;
+  background:var(--glass-bg-strong); border:1px solid var(--line);
+}
+.tab{ border-radius:2px; }
+.tab-laser{ box-shadow:none; left:18%; right:18%; }
+.wl-index{
+  border-radius:2px; border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(160deg,#111111 0%,#050505 100%);
+}
+.wi-kicker{ color:var(--hero-dim); }
+.wl-search, .pool-enter, .hold-card, .ghost-btn, .btn-block, .chip, .wl-chip, .segmented, .segmented button{
+  border-radius:2px;
+}
+.ghost-btn{ border:1px solid var(--line); background:transparent; }
+.ghost-btn.primary{
+  background:var(--text); color:var(--bg); border-color:var(--text);
+}
+.sx-ai-strip::before{ background:var(--text); width:1.5px; opacity:.65; }
+.sx-ai-strip .sx-ai-orb svg{ animation:none; }
+.sx-ai-orb{ border-radius:2px; background:transparent; }
+.sx-ai-tag{ color:var(--text-2); }
+.sx-ai-bar-track{ height:2px; border-radius:0; }
+.sx-ai-bar-track i{ background:var(--text); border-radius:0; }
+.sx-ai-kpi{ border-radius:2px; }
+.hud-sweep{
+  background:conic-gradient(from 0deg, transparent 0deg, transparent 290deg, rgba(255,255,255,.22) 360deg);
+}
+.tap-pulse{
+  border-radius:2px; box-shadow:none; border-color:var(--text);
+}
+
+/* ---- 通用 kicker 与 spacex.com 规格表统计排版 ---- */
+.sx-kicker-row{ margin:14px 2px 4px; }
+.sx-kicker{
+  display:inline-block;
+  font-family:var(--mono); font-size:9px; font-weight:600;
+  letter-spacing:.16em; text-transform:uppercase;
+  color:var(--text-3); margin-right:8px; vertical-align:middle;
+}
+.section-title .sx-kicker{ display:block; margin:0 0 2px; font-size:8.5px; }
+
+/* ---- 资产走势卡（spacex.com 性能遥测风） ---- */
+.nw-card{
+  border-radius:2px; border:1px solid var(--line);
+  background:var(--card); padding:18px 16px 14px;
+}
+.nw-card .card-head h2{ font-size:15px; font-weight:700; letter-spacing:.02em; }
+.nw-toprow{
+  display:flex; align-items:center; gap:8px;
+  border-bottom:1px solid var(--line-2); margin:8px 0 10px; padding-bottom:0;
+}
+.nw-metrics{ display:flex; align-items:stretch; gap:18px; }
+.nw-metric{
+  position:relative; padding:6px 0 9px;
+  background:transparent; border:0; border-radius:0;
+  font-size:13px; font-weight:500; color:var(--text-3);
+  border-bottom:2px solid transparent;
+  transition:color .16s ease, border-color .16s ease;
+}
+.nw-metric.active{
+  color:var(--text); font-weight:650; border-bottom-color:var(--text);
+  background:transparent;
+}
+.nw-amount{
+  font-family:var(--font);
+  font-size:clamp(28px,7vw,38px); font-weight:700; letter-spacing:-.035em;
+  line-height:1.1; margin:10px 0 4px;
+  color:var(--text); font-variant-numeric:tabular-nums;
+}
+.nw-amount.down{ color:var(--down); }
+.nw-sub{
+  font-family:var(--mono); font-size:10px; letter-spacing:.02em; color:var(--text-3);
+}
+.nw-delta{
+  display:inline-flex; align-items:center; gap:4px;
+  padding:2px 7px; border-radius:2px;
+  font-family:var(--mono); font-size:11px; font-weight:600;
+  border:1px solid var(--line); background:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.nw-delta.up{ color:var(--up); border-color:rgba(224,49,47,.32); }
+.nw-delta.down{ color:var(--down); border-color:rgba(16,185,129,.32); }
+.nw-ranges .chip{
+  border-radius:2px; padding:4px 10px; font-size:11.5px;
+  background:transparent; border:1px solid var(--line); color:var(--text-2);
+}
+.nw-ranges .chip.active{
+  background:var(--text); color:var(--bg); border-color:var(--text); font-weight:650;
+}
+.nw-idxitem{
+  border-radius:2px; border:1px solid var(--line-2); background:transparent;
+  font-size:11px; padding:4px 8px;
+}
+.nw-idxitem.on{ border-color:var(--text-2); color:var(--text); }
+.nw-vs{
+  display:flex; flex-direction:column; gap:0;
+  margin-top:10px; border-top:1px solid var(--line-2);
+}
+.nw-vsitem{
+  display:flex; align-items:center; gap:8px; width:100%;
+  padding:6px 0; border-bottom:1px solid var(--line-2);
+  background:transparent; border-radius:0; font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+}
+.nw-vsitem .nw-vsnm{ color:var(--text-2); flex:1 1 auto; min-width:0; }
+.nw-vsitem b{ font-family:var(--mono); color:var(--text); font-weight:600; }
+.nw-vsitem em{ font-family:var(--mono); font-style:normal; font-size:10.5px; min-width:74px; text-align:right; }
+.nw-chart{ margin:10px 0 4px; }
+.nw-legend{
+  font-family:var(--mono); font-size:10px; color:var(--text-2);
+  padding-top:4px;
+}
+.nw-legend i{ width:10px; height:2px; border-radius:0; }
+.nw-method{ border-top:1px solid var(--line-2); }
+
+/* ---- 账户分析：spacex.com 规格总览条 ---- */
+.metric-grid{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  background:var(--card); margin-bottom:14px;
+}
+.metric-grid .metric{
+  border:0; border-radius:0; box-shadow:none; background:transparent;
+  padding:14px 10px; text-align:left;
+}
+.metric-grid .metric + .metric{ border-left:1px solid var(--line-2); }
+.metric-grid .metric .k{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--text-3);
+}
+.metric-grid .metric .v{
+  font-size:20px; font-weight:700; letter-spacing:-.02em;
+  margin-top:4px; font-variant-numeric:tabular-nums;
+}
+.metric-grid .metric .s{ font-size:10.5px; color:var(--text-3); margin-top:2px; }
+.bar{ height:2px; border-radius:0; background:var(--line-2); }
+.bar > i{ border-radius:0; background:var(--text); }
+.conc-bar{ height:2px; border-radius:0; }
+.conc-bar > i{ border-radius:0; background:var(--text); }
+.yj-pct-bar{ height:2px; border-radius:0; }
+.yj-pct-bar > i{ border-radius:0; background:var(--chart-ret); }
+.sub-stock{ border-radius:2px; border:1px solid var(--line-2); background:transparent; }
+
+/* ---- 分红汇总：spacex.com 左对齐账本规格卡 ---- */
+.ds-hero{
+  text-align:left; padding:20px 18px 16px;
+  border:1px solid var(--line); border-radius:2px;
+}
+.ds-total{
+  font-family:var(--font); font-size:clamp(30px,8vw,40px);
+  font-weight:700; letter-spacing:-.035em; color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.ds-rule{ height:1px; background:var(--line); margin:12px 0; }
+.ds-kv{ padding:6px 0; border-bottom:1px solid var(--line-2); font-size:12.5px; }
+.ds-kv span:last-child{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.ds-sym{ border-radius:2px; border:1px solid var(--line-2); }
+.ds-code{ font-family:var(--mono); }
+.ds-amt{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+
+/* ---- 个股详情：股息率分位极简卡 ---- */
+.yj-card{ border-radius:2px; border:1px solid var(--line); }
+.yj-pct{ border-radius:2px; border:1px solid var(--line-2); background:var(--card-2); }
+.yj-pct-num{ font-family:var(--font); font-weight:700; letter-spacing:-.03em; }
+.yj-pct-btn{ border-radius:2px; }
+.yj-pct-btn.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
+
+/* ---- 提醒条：去黄底，克制黑白细框 ---- */
+.warn-card{
+  border-radius:2px; background:var(--card);
+  border:1px solid var(--line); color:var(--text-2);
+}
+.offline-bar{
+  border-radius:2px; background:var(--card-2);
+  border:1px solid var(--line); color:var(--text-2);
+}
+
+
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
  * 由「浅色 :root」与「@media (prefers-color-scheme: dark) 里的 :root」各复制一份，
  * 换成带 data-theme 的属性选择器：特异性 (0,1,1) > (0,1,0)，故手动档盖得住系统偏好。
  ============================================================================ */
 :root[data-theme="light"]{
-  --bg:#E8EEF5;
+  --bg:#F5F5F5;
   --bg-elev:#FFFFFF;
-  --card:#F8FAFD;
-  --card-2:#EEF3F9;
-  --text:#0A0F18;
-  --text-2:#4A5A70;
-  --text-3:#7A8BA3;
-  --line:rgba(10,15,24,.12);
-  --line-2:rgba(10,15,24,.06);
-  --on-blue:#fff; --blue:#0284C7;
-  --blue-soft:rgba(2,132,199,.12);
+  --card:#FFFFFF;
+  --card-2:#F0F0F0;
+  --text:#000000;
+  --text-2:#52565C;
+  --text-3:#868A90;
+  --line:rgba(0,0,0,.14);
+  --line-2:rgba(0,0,0,.07);
+  --on-blue:#FFFFFF; --blue:#000000;
+  --blue-soft:rgba(0,0,0,.07);
+  --chart-mv:#000000;
+  --chart-nw:#475569;
+  --chart-ret:#E8461F;
   --up:#E0312F;          /* 涨 · 红（中国习惯） */
   --down:#12A150;        /* 跌 · 绿 */
   --payout:#10B981;      /* 派息日 · 绿 */
   --dividend:#E8461F;    /* 分红金额 · 橙红 */
   --dividend-mid:#E8A87C;/* 柱状图 / 进度条 · 浅橙 */
   --dividend-soft:rgba(232,70,31,.12);
-  --hero-bg:#0B1220;     /* 首页深色卡 */
-  --hero-bg-2:#142033;
-  --hero-text:#F0F4F8;
-  --hero-dim:rgba(226,238,252,.62);
-  --warn-bg:#FFF8EC;
-  --warn-line:rgba(232,70,31,.22);
+  --hero-bg:#0A0A0A;     /* 首页深色卡 */
+  --hero-bg-2:#141414;
+  --hero-text:#FFFFFF;
+  --hero-dim:rgba(255,255,255,.62);
+  --warn-bg:#F8F8F8;
+  --warn-line:rgba(0,0,0,.18);
   /* 待除权模块 */
   --pend-amt:#C8801E;
-  --pend-bg:#FDF7EF;
-  --pend-bg-2:#FAF0E2;
-  --pend-bar:#D9A05B;
-  --pend-tag-bg:#F3E0BE;
-  --pend-tag-fg:#B0761A;
-  --pend-text:#A08060;
-  --pend-text-2:#C0A88C;
-  /* ---- 表面层（SpaceX 洁净航天工程面） ---- */
-  --glass-bg:rgba(248,250,253,.92);
-  --glass-bg-2:rgba(238,243,249,.92);
-  --glass-bg-strong:rgba(232,238,245,.88);
-  --glass-border:rgba(10,15,24,.12);
-  --glass-edge:rgba(10,15,24,.07);
-  --glass-highlight:rgba(255,255,255,.95);
-  --glass-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 4px 16px rgba(10,15,24,.06);
-  --glass-shadow-lg:0 4px 14px rgba(10,15,24,.10), 0 22px 48px rgba(10,15,24,.16);
-  --blur:saturate(150%) blur(18px);
-  --blur-soft:saturate(140%) blur(12px);
-  --scrim:rgba(5,7,11,.56);
+  --pend-bg:#FAFAFA;
+  --pend-bg-2:#F3F3F3;
+  --pend-bar:#C8801E;
+  --pend-tag-bg:rgba(200,128,30,.12);
+  --pend-tag-fg:#9A5F12;
+  --pend-text:#6B5B45;
+  --pend-text-2:#9A8C7A;
+  /* ---- 表面层（spacex.com 官方极简白底编辑面） ---- */
+  --glass-bg:#FFFFFF;
+  --glass-bg-2:#F2F2F2;
+  --glass-bg-strong:rgba(245,245,245,.92);
+  --glass-border:rgba(0,0,0,.14);
+  --glass-edge:rgba(0,0,0,.08);
+  --glass-highlight:rgba(255,255,255,.9);
+  --glass-shadow:none;
+  --glass-shadow-lg:0 12px 36px rgba(0,0,0,.14);
+  --blur:saturate(120%) blur(16px);
+  --blur-soft:saturate(120%) blur(10px);
+  --scrim:rgba(0,0,0,.62);
   /* ---- 中性填充 / 反转字色 / 语义软底 ---- */
-  --fill:rgba(10,15,24,.07);
-  --fill-2:rgba(10,15,24,.14);
-  --tab-accent:#0284C7;
-  --tab-pill:rgba(2,132,199,.12);
+  --fill:rgba(0,0,0,.06);
+  --fill-2:rgba(0,0,0,.12);
+  --tab-accent:#000000;
+  --tab-pill:rgba(0,0,0,.07);
   --invert-fg:#FFFFFF;
   --up-soft:rgba(224,49,47,.10);
   --down-soft:rgba(16,185,129,.12);
-  --scrollbar:rgba(10,15,24,.18);
-  --hero-grad:linear-gradient(155deg,#FFFFFF 0%,#EDF4FB 60%,#DDEBF7 100%);
-  --hero-glow:rgba(2,132,199,.12);
-  --slogan-grad:linear-gradient(150deg,#FFF8F6,#FFF1EC);
-  --slogan-warm-fg:#9A3A22;
-  --warn-fg:#8A4A2A;
-  --exp-lit-grad:linear-gradient(150deg,#FFFBF2,#FFF7E8);
-  --exp-lit-line:rgba(240,163,10,.32);
-  --warm-lit-grad:linear-gradient(150deg,#FFF3EE,#FFE7DE);
+  --scrollbar:rgba(0,0,0,.22);
+  --hero-grad:linear-gradient(160deg,#FFFFFF 0%,#F5F5F5 100%);
+  --hero-glow:rgba(0,0,0,0);
+  --slogan-grad:linear-gradient(150deg,#FAFAFA,#F2F2F2);
+  --slogan-warm-fg:#7C2D12;
+  --warn-fg:#52565C;
+  --exp-lit-grad:linear-gradient(150deg,#FFFFFF,#F5F5F5);
+  --exp-lit-line:rgba(0,0,0,.28);
+  --warm-lit-grad:linear-gradient(150deg,#FFF8F6,#FFF0EC);
   --warm-lit-line:rgba(232,70,31,.28);
-  --payout-banner-grad:linear-gradient(150deg,#F4FBF6,#EDF9F1);
+  --payout-banner-grad:linear-gradient(150deg,#F5FAF7,#EEF7F2);
   --payout-banner-line:rgba(16,185,129,.26);
   --payout-banner-fg:#047857;
-  --brush-line:#94C5E8;
+  --brush-line:#000000;
   --glow-warm:rgba(0,0,0,0);
   --glow-cool:rgba(0,0,0,0);
-  --radius:6px;
-  --radius-sm:4px;
+  --radius:2px;
+  --radius-sm:2px;
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-in:cubic-bezier(.4,0,1,1);
-  --shadow:var(--glass-shadow);
+  --shadow:none;
   --shadow-lg:var(--glass-shadow-lg);
   --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-t:env(safe-area-inset-top, 0px);
@@ -2792,60 +3053,63 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 :root[data-theme="dark"]{
-    --bg:#05070B;
-    --bg-elev:#0D1420;
-    --card:#0B1018;
-    --card-2:#111926;
-    --text:#F0F4F8;
-    --text-2:#8B9BB4;
-    --text-3:#5A6B84;
-    --line:rgba(148,197,255,.14);
-    --line-2:rgba(148,197,255,.07);
-    --on-blue:#05070B; --blue:#38BDF8;
-    --blue-soft:rgba(56,189,248,.14);
+    --bg:#000000;
+    --bg-elev:#0D0D0D;
+    --card:#080808;
+    --card-2:#111111;
+    --text:#FFFFFF;
+    --text-2:#9A9EA4;
+    --text-3:#63676D;
+    --line:rgba(255,255,255,.15);
+    --line-2:rgba(255,255,255,.08);
+    --on-blue:#000000; --blue:#FFFFFF;
+    --blue-soft:rgba(255,255,255,.10);
+    --chart-mv:#FFFFFF;
+    --chart-nw:#94A3B8;
+    --chart-ret:#FF5A3C;
     --dividend-soft:rgba(255,90,60,.16);
-    --hero-bg:#0B1018;
-    --hero-bg-2:#141E2E;
-    --warn-bg:#291D10;
-    --warn-line:rgba(245,158,11,.28);
+    --hero-bg:#080808;
+    --hero-bg-2:#121212;
+    --warn-bg:#0D0D0D;
+    --warn-line:rgba(255,255,255,.18);
     --pend-amt:#F5B96A;
-    --pend-bg:#1A150E;
-    --pend-bg-2:#221B12;
+    --pend-bg:#0D0B08;
+    --pend-bg-2:#14110C;
     --pend-bar:#D9A05B;
-    --pend-tag-bg:#332616;
+    --pend-tag-bg:rgba(245,185,106,.14);
     --pend-tag-fg:#F5B96A;
     --pend-text:#C9AE8C;
     --pend-text-2:#8A745C;
-    --glass-bg:rgba(11,16,24,.90);
-    --glass-bg-2:rgba(17,25,38,.82);
-    --glass-bg-strong:rgba(5,7,11,.88);
-    --glass-border:rgba(148,197,255,.16);
-    --glass-edge:rgba(0,0,0,.55);
-    --glass-highlight:rgba(148,197,255,.12);
-    --glass-shadow:0 1px 0 rgba(148,197,255,.06) inset, 0 8px 28px rgba(0,0,0,.48);
-    --glass-shadow-lg:0 8px 24px rgba(0,0,0,.62), 0 28px 64px rgba(0,0,0,.70);
-    --scrim:rgba(0,0,0,.74);
-    --fill:rgba(148,197,255,.09);
-    --fill-2:rgba(148,197,255,.16);
-    --tab-accent:#38BDF8;
-    --tab-pill:rgba(56,189,248,.14);
-    --invert-fg:#05070B;
+    --glass-bg:rgba(8,8,8,.94);
+    --glass-bg-2:rgba(17,17,17,.90);
+    --glass-bg-strong:rgba(0,0,0,.92);
+    --glass-border:rgba(255,255,255,.15);
+    --glass-edge:rgba(255,255,255,.06);
+    --glass-highlight:rgba(255,255,255,.14);
+    --glass-shadow:none;
+    --glass-shadow-lg:0 16px 48px rgba(0,0,0,.85);
+    --scrim:rgba(0,0,0,.82);
+    --fill:rgba(255,255,255,.07);
+    --fill-2:rgba(255,255,255,.14);
+    --tab-accent:#FFFFFF;
+    --tab-pill:rgba(255,255,255,.12);
+    --invert-fg:#000000;
     --up-soft:rgba(240,82,82,.20);
     --down-soft:rgba(16,185,129,.20);
-    --scrollbar:rgba(148,197,255,.22);
-    --hero-grad:linear-gradient(155deg,#121C2C 0%,#0B1018 58%,#070A10 100%);
-    --hero-glow:rgba(56,189,248,.14);
-    --slogan-grad:linear-gradient(150deg,#201715,#1A1210);
-    --slogan-warm-fg:#F2A288;
-    --warn-fg:#F2B89A;
-    --exp-lit-grad:linear-gradient(150deg,#2A2216,#221C12);
-    --exp-lit-line:rgba(245,158,11,.42);
-    --warm-lit-grad:linear-gradient(150deg,#2E1B16,#241511);
+    --scrollbar:rgba(255,255,255,.24);
+    --hero-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
+    --hero-glow:rgba(255,255,255,.03);
+    --slogan-grad:linear-gradient(150deg,#111111,#0A0A0A);
+    --slogan-warm-fg:#E5E7EB;
+    --warn-fg:#9A9EA4;
+    --exp-lit-grad:linear-gradient(150deg,#141414,#0D0D0D);
+    --exp-lit-line:rgba(255,255,255,.32);
+    --warm-lit-grad:linear-gradient(150deg,#1F1412,#160E0C);
     --warm-lit-line:rgba(255,90,60,.40);
-    --payout-banner-grad:linear-gradient(150deg,#0E1F1A,#0B1814);
-    --payout-banner-line:rgba(16,185,129,.34);
+    --payout-banner-grad:linear-gradient(150deg,#0A1612,#07100D);
+    --payout-banner-line:rgba(16,185,129,.32);
     --payout-banner-fg:#34D399;
-    --brush-line:#38BDF8;
+    --brush-line:#FFFFFF;
     --glow-warm:rgba(0,0,0,0);
     --glow-cool:rgba(0,0,0,0);
   }
@@ -3577,14 +3841,14 @@ XJ.market = (function () {
     var d = indexDef(key);
     return !!(d && d.kline);
   }
-  /** 指数自己的颜色（图例与曲线共用，保证两者同色） */
+  /** 指数自己的颜色（spacex.com 克制高对比遥测色，图例与曲线共用） */
   var INDEX_COLORS = {
-    sh: '#E0312F', hs300: '#E8A87C', hsi: '#B07CE8', ixic: '#3FA9C9',
-    spx: '#4CAF7D', n225: '#E0A03A', twii: '#D9648F', ks11: '#6B7FD7',
+    sh: '#A3A8B0', hs300: '#D4A574', hsi: '#94A3B8', ixic: '#7DD3FC',
+    spx: '#6EE7B7', n225: '#E0A03A', twii: '#D9648F', ks11: '#818CF8',
   };
   function indexColor(key) { return INDEX_COLORS[key] || '#8E8E93'; }
-  /** 组合自身的颜色：市值橙红、净资产蓝、收益率紫 */
-  var METRIC_COLORS = { mv: '#E8461F', nw: '#3FA9C9', ret: '#7B5CE0' };
+  /** 组合自身的颜色（随深浅主题自适应）：市值主白/主黑、净资产银灰、收益率信号橙红 */
+  var METRIC_COLORS = { mv: 'var(--chart-mv)', nw: 'var(--chart-nw)', ret: 'var(--chart-ret)' };
 
   /** A股 6 位代码 → 交易所前缀 */
   function prefixForAStock(code) {
@@ -9231,7 +9495,39 @@ XJ.chart = (function () {
   var U = XJ.util;
 
   var W = 360, H = 220;
-  var PL = 6, PR = 46, PT = 16, PB = 26;      // 左/右/上/下内边距（右侧留给纵轴标签）
+  var PL = 6, PR = 52, PT = 16, PB = 26;      // 左/右/上/下内边距（右侧留给纵轴等宽标签）
+
+  /** 格式化纵轴刻度：若默认格式化出现重复标签（窄区间常见），自动提高小数精度 */
+  function formatTicks(ticks, fmtY, unit) {
+    var labels = ticks.map(function (t) { return fmtY(t); });
+    var seen = {}, dup = false;
+    for (var i = 0; i < labels.length; i++) {
+      if (seen[labels[i]]) { dup = true; break; }
+      seen[labels[i]] = 1;
+    }
+    if (!dup || ticks.length < 2) return labels;
+    var step = Math.abs(ticks[1] - ticks[0]);
+    if (unit === '%' || unit === 'yield') {
+      var dec = step < 0.1 ? 2 : 1;
+      return ticks.map(function (t) { return t.toFixed(dec) + '%'; });
+    }
+    if (Math.max.apply(null, ticks.map(Math.abs)) >= 1e8) {
+      return ticks.map(function (t) { return (t / 1e8).toFixed(step < 1e7 ? 3 : 2) + '亿'; });
+    }
+    if (Math.max.apply(null, ticks.map(Math.abs)) >= 1e4) {
+      return ticks.map(function (t) { return (t / 1e4).toFixed(step < 1e3 ? 3 : 2) + '万'; });
+    }
+    return ticks.map(function (t) { return U.money(t, step < 1 ? 2 : 0); });
+  }
+
+  /** 气泡金额格式：中小金额保留精确到分，大额紧凑展示 */
+  function fmtBubMoney(v) {
+    var n = Number(v);
+    var sign = n < 0 ? '-¥' : '¥';
+    var a = Math.abs(n);
+    if (a < 100000) return sign + U.money(a, 2);
+    return sign + U.moneyCompact(a);
+  }
 
   /** 把区间切成 3~5 个"整齐"的刻度（1/2/5 × 10^n 步长） */
   function niceScale(min, max, count) {
@@ -9320,17 +9616,18 @@ XJ.chart = (function () {
       ' data-series="' + esc(JSON.stringify(series.map(function (p) { return { d: p.date, v: p.mv }; }))) + '">';
 
     svg += '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.24"/>' +
-      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>';
+      '<stop offset="0%" style="stop-color:' + color + '" stop-opacity="0.18"/>' +
+      '<stop offset="100%" style="stop-color:' + color + '" stop-opacity="0"/></linearGradient></defs>';
 
     /* 网格线 + 纵轴金额刻度 */
-    sc.ticks.forEach(function (t) {
+    var yLabels = formatTicks(sc.ticks, fmtY, 'money');
+    sc.ticks.forEach(function (t, ti) {
       var y = py(t);
       if (y < y0 - 1.5 || y > y1 + 1.5) return;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:var(--line)" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="10" style="fill:var(--text-3)">' +
-        esc(fmtY(t)) + '</text>';
+        '" style="stroke:var(--line-2)" stroke-width="0.7"/>';
+      svg += '<text x="' + (x1 + 6) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" style="fill:var(--text-3)">' +
+        esc(yLabels[ti]) + '</text>';
     });
 
     svg += '<path d="' + area + '" fill="url(#' + gid + ')"/>';
@@ -9348,18 +9645,18 @@ XJ.chart = (function () {
     var fmtX = opts.xFormat === 'ymd' ? ymdShort : shortDate;
     idxs.forEach(function (i) {
       var anchor = (i === 0) ? 'start' : (i === n - 1) ? 'end' : 'middle';
-      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 16) + '" font-size="10" ' +
+      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 16) + '" font-size="9" font-family="var(--mono)" ' +
         'style="fill:var(--text-3)" text-anchor="' + anchor + '">' + esc(fmtX(series[i].date)) + '</text>';
     });
 
-    /* 标记组（拖动时显示 · SpaceX 精密遥测十字读数框） */
+    /* 标记组（拖动时显示 · spacex.com 黑白极简遥测读数框） */
     svg += '<g class="xjc-marker" style="display:none">' +
       '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
-      '<circle class="xjc-dot" r="4" fill="var(--bg-elev)" stroke="' + color + '" stroke-width="2.2"/>' +
+      '<circle class="xjc-dot" r="3.6" style="fill:var(--bg);stroke:' + color + '" stroke-width="2"/>' +
       '<g class="xjc-bub">' +
-      '<rect rx="4" width="96" height="33" fill="rgba(13,17,23,0.95)" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>' +
-      '<text class="xjc-bub-v" x="48" y="14.5" font-size="11" font-weight="700" fill="#F4F6F9" text-anchor="middle"></text>' +
-      '<text class="xjc-bub-d" x="48" y="26.5" font-size="8.8" fill="rgba(244,246,249,0.64)" text-anchor="middle"></text>' +
+      '<rect rx="1" width="98" height="33" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
+      '<text class="xjc-bub-v" x="49" y="14.5" font-size="10.5" font-weight="700" font-family="var(--mono)" fill="#FFFFFF" text-anchor="middle"></text>' +
+      '<text class="xjc-bub-d" x="49" y="26.5" font-size="8.5" font-family="var(--mono)" fill="rgba(255,255,255,0.62)" text-anchor="middle"></text>' +
       '</g></g>';
 
     svg += '</svg>';
@@ -9376,7 +9673,7 @@ XJ.chart = (function () {
    *   · 支持蜡烛图（指数的 OHLC 已换算成相对起点的收益率）
    */
   var CW = 360, CH = 196;
-  var CPL = 8, CPR = 46, CPT = 14, CPB = 24;
+  var CPL = 8, CPR = 52, CPT = 14, CPB = 24;
 
   function renderCompare(seriesList, opts) {
     opts = opts || {};
@@ -9442,18 +9739,20 @@ XJ.chart = (function () {
       })) + '">';
 
     svg += '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + (seriesList[0].color || '#E8461F') + '" stop-opacity="0.16"/>' +
-      '<stop offset="100%" stop-color="' + (seriesList[0].color || '#E8461F') + '" stop-opacity="0"/></linearGradient></defs>';
+      '<stop offset="0%" style="stop-color:' + (seriesList[0].color || '#FFFFFF') + '" stop-opacity="0.16"/>' +
+      '<stop offset="100%" style="stop-color:' + (seriesList[0].color || '#FFFFFF') + '" stop-opacity="0"/></linearGradient></defs>';
 
     /* 0% 基准线单独强调（对比图里 0 轴最有意义） */
-    sc.ticks.forEach(function (t) {
+    var cmpYLabels = formatTicks(sc.ticks, fmtY, opts.unit || '%');
+    sc.ticks.forEach(function (t, ti) {
       var y = py(t);
       if (y < y0 - 1.5 || y > y1 + 1.5) return;
       var isZero = Math.abs(t) < 1e-9;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:' + (isZero ? 'var(--text-3)' : 'var(--line)') + '" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" style="fill:' +
-        (isZero ? 'var(--text-2)' : 'var(--text-3)') + '">' + esc(fmtY(t)) + '</text>';
+        '" style="stroke:' + (isZero ? 'var(--text-3)' : 'var(--line-2)') + '" stroke-width="' + (isZero ? '0.9' : '0.7') + '"' +
+        (isZero ? ' stroke-dasharray="3 3"' : '') + '/>';
+      svg += '<text x="' + (x1 + 6) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" style="fill:' +
+        (isZero ? 'var(--text-2)' : 'var(--text-3)') + '">' + esc(cmpYLabels[ti]) + '</text>';
     });
 
     /* 自定义基准虚线（如覆盖率卡的 100% 🎉）：独立于刻度线，只在值落在量程内时画 */
@@ -9507,15 +9806,21 @@ XJ.chart = (function () {
     }
 
     /* 曲线 */
-    seriesList.forEach(function (s) {
+    seriesList.forEach(function (s, si) {
       var d = s.points.map(function (p, i) {
         return (i ? 'L' : 'M') + px(di[p.date]).toFixed(1) + ' ' + py(p.pct).toFixed(1);
       }).join('');
       if (!d) return;
-      svg += '<path d="' + d + '" fill="none" stroke="' + (s.color || '#E8461F') +
-        '" stroke-width="' + (s.width || 1.8) + '"' +
+      var scol = s.color || '#FFFFFF';
+      svg += '<path d="' + d + '" fill="none" style="stroke:' + scol + '"' +
+        ' stroke-width="' + (s.width || 1.6) + '"' +
         (s.dash ? ' stroke-dasharray="' + esc(s.dash) + '" stroke-linecap="butt"' : ' stroke-linecap="round"') +
         ' stroke-linejoin="round"/>';
+      if (si === 0 && seriesList.length === 1 && s.points.length) {
+        var ep = s.points[s.points.length - 1];
+        svg += '<circle cx="' + px(di[ep.date]).toFixed(1) + '" cy="' + py(ep.pct).toFixed(1) +
+          '" r="2.4" style="fill:' + scol + '"/>';
+      }
     });
 
     /* 散点标记（如「除权除息日」）—— 画在曲线之上、拖动标记之下。
@@ -9559,7 +9864,7 @@ XJ.chart = (function () {
     }
     idxs.forEach(function (i) {
       var anchor = (i === 0) ? 'start' : (i === n - 1) ? 'end' : 'middle';
-      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 15) + '" font-size="9.5" style="fill:var(--text-3)" ' +
+      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 15) + '" font-size="9" font-family="var(--mono)" style="fill:var(--text-3)" ' +
         'text-anchor="' + anchor + '">' + esc(ymdShort(dates[i])) + '</text>';
     });
 
@@ -9582,17 +9887,20 @@ XJ.chart = (function () {
     });
     var bubH = seriesList.length * rowH + 16;
     svg += '<g class="xjc-cmpmarker" style="display:none">' +
-      '<rect class="xjc-band" y="' + y0 + '" width="14" height="' + (y1 - y0) + '" fill="#72D9FF" fill-opacity="0.10" rx="1"/>' +
+      '<rect class="xjc-band" y="' + y0 + '" width="12" height="' + (y1 - y0) + '" style="fill:var(--text)" fill-opacity="0.06"/>' +
       '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
+      seriesList.map(function (s, r) {
+        return '<circle class="xjc-cmpdot" data-row="' + r + '" r="3.4" style="fill:var(--bg);stroke:' + (s.color || '#FFFFFF') + ';display:none" stroke-width="1.8"/>';
+      }).join('') +
       '<g class="xjc-cmpbub">' +
-      '<rect rx="4" width="' + bubW + '" height="' + bubH + '" fill="rgba(13,17,23,0.95)" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>' +
-      '<text class="xjc-cmpd" x="11" y="12" font-size="8.8" fill="rgba(244,246,249,0.62)"></text>' +
+      '<rect rx="1" width="' + bubW + '" height="' + bubH + '" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
+      '<text class="xjc-cmpd" x="10" y="12" font-size="8.5" font-family="var(--mono)" fill="rgba(255,255,255,0.62)"></text>' +
       seriesList.map(function (s, r) {
         return '<g class="xjc-cmprow" data-row="' + r + '">' +
-          '<rect x="8" y="' + (18 + r * rowH + 1.5) + '" width="4.5" height="4.5" rx="1" fill="' + (s.color || '#fff') + '"/>' +
-          '<text class="xjc-cmpn" x="18" y="' + (21 + r * rowH + 4) + '" font-size="9.5" fill="rgba(244,246,249,0.82)"></text>' +
+          '<rect x="8" y="' + (18 + r * rowH + 1.5) + '" width="4.5" height="4.5" style="fill:' + (s.color || '#FFFFFF') + '"/>' +
+          '<text class="xjc-cmpn" x="17" y="' + (21 + r * rowH + 4) + '" font-size="9" fill="rgba(255,255,255,0.82)"></text>' +
           '<text class="xjc-cmpv" x="' + (bubW - 8) + '" y="' + (21 + r * rowH + 4) +
-          '" font-size="9.5" font-weight="700" fill="#F4F6F9" text-anchor="end"></text>' +
+          '" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="#FFFFFF" text-anchor="end"></text>' +
           '</g>';
       }).join('') +
       '</g></g>';
@@ -9810,7 +10118,10 @@ XJ.chart = (function () {
     var by = Math.max(0, y0 + 2);
     g.querySelector('.xjc-cmpbub').setAttribute('transform', 'translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')');
     g.querySelector('.xjc-cmpd').textContent = data.dates[i];
+    var lo = +svg.getAttribute('data-lo'), hi = +svg.getAttribute('data-hi');
+    var span = (hi - lo) || 1;
     var rowNodes = g.querySelectorAll('.xjc-cmprow');
+    var dotNodes = g.querySelectorAll('.xjc-cmpdot');
     var unit = data.unit || '%';
     Array.prototype.forEach.call(rowNodes, function (node, r) {
       var row = rows[r];
@@ -9818,12 +10129,22 @@ XJ.chart = (function () {
       var v = row.vals[i];
       var nameEl = node.querySelector('.xjc-cmpn');
       var valEl = node.querySelector('.xjc-cmpv');
+      var dotEl = dotNodes[r];
       nameEl.textContent = row.name;
-      if (v === null || v === undefined) valEl.textContent = '—';
-      else if (unit === 'yield') valEl.textContent = Number(v).toFixed(2) + '%';
-      else if (unit === '%') valEl.textContent = (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
-      /* 金额用紧凑写法（¥12.35万），避免大额数字把气泡撑爆或反过来被截断 */
-      else valEl.textContent = (v < 0 ? '-¥' : '¥') + U.moneyCompact(Math.abs(v));
+      if (v === null || v === undefined) {
+        valEl.textContent = '—';
+        if (dotEl) dotEl.style.display = 'none';
+      } else {
+        if (unit === 'yield') valEl.textContent = Number(v).toFixed(2) + '%';
+        else if (unit === '%') valEl.textContent = (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+        else valEl.textContent = fmtBubMoney(v);
+        if (dotEl && isFinite(lo) && isFinite(hi)) {
+          var py = y1 - (Number(v) - lo) / span * (y1 - y0);
+          dotEl.setAttribute('cx', px.toFixed(1));
+          dotEl.setAttribute('cy', py.toFixed(1));
+          dotEl.style.display = '';
+        }
+      }
       /* 超出气泡宽度的名字截断，避免压到数值 */
       if (nameEl.textContent.length > 6) nameEl.textContent = nameEl.textContent.slice(0, 6) + '…';
     });
@@ -9836,9 +10157,15 @@ XJ.chart = (function () {
   function locate(svg, clientX) {
     var rect = svg.getBoundingClientRect();
     var ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
-    ratio = ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
+    var vb = (svg.getAttribute('viewBox') || '').trim().split(/\s+/);
+    var vw = +vb[2] || CW;
+    var x0 = +svg.getAttribute('data-x0');
+    var x1 = +svg.getAttribute('data-x1');
+    var vx = ratio * vw;
+    var t = (x1 > x0) ? (vx - x0) / (x1 - x0) : ratio;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
     var n = +svg.getAttribute('data-n') || 2;
-    return Math.round(ratio * (n - 1));
+    return Math.round(t * (n - 1));
   }
 
   function showAt(svg, i) {
@@ -9863,12 +10190,12 @@ XJ.chart = (function () {
     dot.setAttribute('cx', px.toFixed(1));
     dot.setAttribute('cy', py.toFixed(1));
 
-    var bw = 94, bh = 33;
+    var bw = 98, bh = 33;
     var bx = Math.max(0, Math.min(W - bw, px - bw / 2));
     var by = Math.max(0, py - bh - 10);
     g.querySelector('.xjc-bub').setAttribute('transform',
       'translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')');
-    g.querySelector('.xjc-bub-v').textContent = '¥' + U.moneyCompact(p.v);
+    g.querySelector('.xjc-bub-v').textContent = fmtBubMoney(p.v);
     g.querySelector('.xjc-bub-d').textContent = p.d;
   }
 
@@ -15409,9 +15736,9 @@ XJ.spacex = (function () {
       '<path d="M204 9h8l26 16h-8L204 9z"/>' +
       '<path d="M204 25h8l6.8-5.4-4.2-3.4L204 25z"/>' +
       '</g>' +
-      /* X 右上星舰轨道弧光 */
-      '<path d="M217 24.5C226 15.5 239 8.2 258 3.5" fill="none" stroke="var(--tab-accent)" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<circle cx="258" cy="3.5" r="2.2" fill="var(--tab-accent)"/>' +
+      /* X 右上星舰轨道弧光（spacex.com 纯白/银灰官方单色） */
+      '<path d="M217 24.5C226 15.5 239 8.2 258 3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>' +
+      '<circle cx="258" cy="3.5" r="1.9" fill="currentColor" opacity=".92"/>' +
       '</svg>';
   }
 
@@ -15746,9 +16073,9 @@ XJ.spacex = (function () {
 
     return '<section class="card sx-ai-strip' + (open ? ' is-open' : '') + '" aria-label="星链与AI组合遥测">' +
       '<button type="button" class="sx-ai-head" data-act="toggleAiDeck" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-      '<span class="sx-ai-orb" aria-hidden="true">' + XJ.ui.icon('ai', 14, 1.8) + '</span>' +
+      '<span class="sx-ai-orb" aria-hidden="true">' + XJ.ui.icon('ai', 13, 1.5) + '</span>' +
       '<span class="sx-ai-meta">' +
-      '<span class="sx-ai-tag">STARLINK · AI TELEMETRY</span>' +
+      '<span class="sx-ai-tag">TELEMETRY // LOCAL ENGINE</span>' +
       '<span class="sx-ai-line">' + U.esc(summary) + '</span>' +
       '</span>' +
       '<span class="sx-ai-caret">' + XJ.ui.icon('chevron', 14) + '</span>' +
@@ -16912,9 +17239,9 @@ XJ.views.networth = (function () {
 
     var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
-    /* 标题行（首页那张带 01 序号；账户分析里不带） */
+    /* 标题行（spacex.com 极简遥测 kicker） */
     html += '<div class="card-head" style="margin-bottom:6px">' +
-      (ns ? '' : '<span class="nw-no">01</span>') +
+      (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
       '<h2>资产走势</h2><div class="spacer"></div>' +
       '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
       (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
@@ -17051,7 +17378,16 @@ XJ.views.networth = (function () {
           }
           return;
         }
-        var pts = XJ.calc.rebasePercent(r.bars, 'c', common);
+        var pts;
+        if (gran === 'month') {
+          var mBars = XJ.calc.downsample(r.bars.map(function (bar) {
+            return Object.assign({}, bar, { date: bar.d });
+          }), 'month');
+          if (mBars.length && mBars[0].d !== r.bars[0].d) mBars.unshift(Object.assign({}, r.bars[0], { date: r.bars[0].d }));
+          pts = XJ.calc.rebasePercent(mBars, 'c', common);
+        } else {
+          pts = XJ.calc.rebasePercent(r.bars, 'c', common);
+        }
         if (pts.length < 2) return;
         chartSeries.push({ key: r.key, name: r.def.name, color: MK.indexColor(r.key), points: pts });
       });
@@ -17071,9 +17407,9 @@ XJ.views.networth = (function () {
     }
 
     /* ---- 指数图例（多选） ----
-       只列出**有历史数据源**的指数；日经225 / 台湾加权 / 韩国KOSPI 没有可用的免费历史源，
-       整项不出现在图例里（不做假数据、也不占位置）。「当日」区间下没有分时的（美股指数）仍置灰说明。 */
-    if (isPct) {
+       成本收益率模式不叠加指数，因此同步隐藏指数图例。
+       「曲线/K线」切换只在非当日且非成本收益率模式下显示。 */
+    if (isPct && retMode !== 'cost') {
       var usableIdx = MK.INDICES.filter(function (d) { return MK.indexHasHistory(d.key); });
       html += '<div class="nw-idx">' + usableIdx.map(function (d) {
         var on = (st.state.settings.indexCompare || []).indexOf(d.key) >= 0;
@@ -17086,15 +17422,17 @@ XJ.views.networth = (function () {
           U.esc(d.name) + (usable ? '' : '<em class="nw-idxno">当日无分时</em>') +
           '</button>';
       }).join('') + '</div>';
-      /* 曲线 / K 线切换 */
-      html += '<div class="nw-modes">' +
-        '<div class="segmented nw-seg">' + MODES.map(function (m) {
-          return '<button class="' + (m[0] === mode ? 'active' : '') + '" data-act="setNwMode" data-ns="' + ns +
-            '" data-v="' + m[0] + '">' + m[1] + '</button>';
-        }).join('') + '</div>' +
-        '<div class="spacer" style="flex:1"></div>' +
-        '<span class="tiny">' + (mode === 'candle' ? '蜡烛为选中指数' : '') + '</span>' +
-        '</div>';
+      /* 曲线 / K 线切换（当日无 K 线） */
+      if (!isToday) {
+        html += '<div class="nw-modes">' +
+          '<div class="segmented nw-seg">' + MODES.map(function (m) {
+            return '<button class="' + (m[0] === mode ? 'active' : '') + '" data-act="setNwMode" data-ns="' + ns +
+              '" data-v="' + m[0] + '">' + m[1] + '</button>';
+          }).join('') + '</div>' +
+          '<div class="spacer" style="flex:1"></div>' +
+          '<span class="tiny">' + (mode === 'candle' ? '蜡烛为选中指数' : '') + '</span>' +
+          '</div>';
+      }
     }
 
     /* ---- 数据不足时给空态（放在图例之后，这样指数选择条仍然可见可操作） ---- */
@@ -17156,14 +17494,16 @@ XJ.views.networth = (function () {
       if (common) {
         b.twr.forEach(function (p) { if (baseIdx === null && p.date >= common) baseIdx = p.idx; });
       }
-      var cur = lastIdx ? lastIdx.idx * 100 - 100 : null;
-      var basePct = baseIdx ? baseIdx * 100 - 100 : 0;
+      var portSer = chartSeries.filter(function (s) { return s.key === 'ret'; })[0];
+      var cur = (portSer && portSer.points.length)
+        ? portSer.points[portSer.points.length - 1].pct
+        : ((lastIdx && baseIdx > 0) ? Math.round((lastIdx.idx / baseIdx - 1) * 10000) / 100 : null);
       html += '<div class="nw-amount' + (cur !== null && cur < 0 ? ' down' : '') + '" data-anim="S">' +
-        (cur === null ? '—' : U.signPct(cur - basePct)) + '</div>';
+        (cur === null ? '—' : U.signPct(cur)) + '</div>';
       html += '<div class="tiny nw-sub">组合时间加权收益率（按日估算，含股息）· 起点 ' +
         U.esc(common || '—') + '</div>';
       if (cur !== null) {
-        /* 与各指数同期涨幅逐条对比 */
+        /* 与各指数同期涨幅逐条对比（均以 common 为几何基准） */
         var rows = chartSeries.filter(function (s) { return s.key !== 'ret'; }).map(function (s) {
           var last = s.points[s.points.length - 1];
           return { name: s.name, pct: last ? last.pct : null, color: s.color };
@@ -17171,7 +17511,8 @@ XJ.views.networth = (function () {
         if (rows.length) {
           html += '<div class="nw-vs">' + rows.map(function (r) {
             var diff = r.pct === null ? null : cur - r.pct;
-            return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' + U.esc(r.name) +
+            return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' +
+              '<span class="nw-vsnm">' + U.esc(r.name) + '</span>' +
               '<b>' + (r.pct === null ? '—' : U.signPct(r.pct)) + '</b>' +
               (diff === null ? '' : '<em class="' + (diff >= 0 ? 'c-up' : 'c-down') + '">' +
                 (diff >= 0 ? '领先 ' : '落后 ') + U.pct(Math.abs(diff)) + '</em>') + '</span>';
@@ -17201,9 +17542,10 @@ XJ.views.networth = (function () {
         return { name: s.name, pct: last ? last.pct : null, color: s.color };
       });
       if (curP !== null && idxRows.length) {
-        html += '<div class="nw-vs">' + idxRows.map(function (r) {
+          html += '<div class="nw-vs">' + idxRows.map(function (r) {
           var diff = r.pct === null ? null : curP - r.pct;
-          return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' + U.esc(r.name) +
+          return '<span class="nw-vsitem" data-anim="A"><i style="background:' + r.color + '"></i>' +
+            '<span class="nw-vsnm">' + U.esc(r.name) + '</span>' +
             '<b>' + (r.pct === null ? '—' : U.signPct(r.pct)) + '</b>' +
             (diff === null ? '' : '<em class="' + (diff >= 0 ? 'c-up' : 'c-down') + '">' +
               (diff >= 0 ? '领先 ' : '落后 ') + U.pct(Math.abs(diff)) + '</em>') + '</span>';
@@ -17256,7 +17598,7 @@ XJ.views.networth = (function () {
           var up = delta.diff >= 0;
           html += '<div style="margin-top:7px"><span class="nw-delta ' + (up ? 'up' : 'down') + '" data-anim="A">' +
             (up ? '▲' : '▼') + ' 较区间起点 ' + U.signMoney(delta.diff, 0) +
-            (delta.pct === null ? '' : ' · ' + U.pct(delta.pct, 1)) + '</span></div>';
+            (delta.pct === null ? '' : ' · ' + U.signPct(delta.pct, 1)) + '</span></div>';
         }
       }
     }
@@ -17267,6 +17609,7 @@ XJ.views.networth = (function () {
     });
     html += '<div class="nw-chart">' + XJ.chart.renderCompare(chartPts, {
       mode: isToday ? 'line' : mode, candles: candles, xTicks: 4,
+      area: chartPts.length === 1 || mode === 'line',
       unit: isPct ? '%' : 'money',
       fmtY: isPct ? U.pctAxis : U.moneyAxis,
     }) + '</div>';
@@ -17470,8 +17813,8 @@ XJ.views.networth = (function () {
       };
     })();
 
-    /* ---- 指数分时（仅收益率模式叠加，与日粒度口径一致） ---- */
-    if (metric === 'ret') {
+    /* ---- 指数分时（仅收益率且非成本收益率模式叠加，与日粒度口径一致） ---- */
+    if (metric === 'ret' && mode !== 'cost') {
       var im = st.indexMinute || {};
       (st.state.settings.indexCompare || []).forEach(function (key) {
         var def = MK.indexDef(key);
@@ -18070,7 +18413,7 @@ XJ.views.plan = (function () {
     var minMap = st.intradayFor ? st.intradayFor(syms) : {};
     if (!minMap || !Object.keys(minMap).length) return [];
     var fx = (st.state.settings && st.state.settings.fx) || {};
-    var rateFn = function (sym) { return fx[XJ.market.currency(sym)] || 1; };
+    var rateFn = function (cur) { return X.fxRate(cur, fx) || 1; };
     var prevMap = {};
     hs.forEach(function (h) {
       var pc = U.num(h.prevClose);
@@ -18078,8 +18421,9 @@ XJ.views.plan = (function () {
       if (pc !== null && pc > 0) prevMap[h.symbol] = pc;
     });
     var al = X.alignMinute(hs, minMap, rateFn, { full: true, prev: prevMap });
+    var base = U.n0(al && al.base);
     return (al && al.points || []).map(function (p) {
-      return { date: p.t, pct: p.mv };
+      return { date: p.t, pct: Math.round((base + U.n0(p.pnl)) * 100) / 100 };
     });
   }
 
@@ -18139,7 +18483,7 @@ XJ.views.plan = (function () {
       var pts = buildIntradayMv(st);
       if (pts.length > 1) {
         chartHtml = XJ.chart.renderCompare(
-          [{ name: 'FI 本金（当日）', color: '#3FA9C9', points: pts }],
+          [{ name: 'FI 本金（当日）', color: 'var(--chart-mv)', points: pts }],
           { unit: 'money', fmtY: function (v) { return U.moneyAxis(v); }, xTicks: 4, area: true, chartKey: 'firePr' });
       } else {
         chartNote = '<div class="tiny" style="padding:8px 0">当日分时数据暂缺（收盘后或新装设备），切到其他时间尺度查看历史。</div>';
@@ -18148,7 +18492,7 @@ XJ.views.plan = (function () {
       var sliced = slicePoints(pr.series, range, st.ui.firePrBeg, st.ui.firePrEnd, false);
       if (sliced.length > 1) {
         chartHtml = XJ.chart.renderCompare(
-          [{ name: 'FI 本金', color: '#3FA9C9', points: sliced.map(function (p) { return { date: p.date, pct: p.mv }; }) }],
+          [{ name: 'FI 本金', color: 'var(--chart-mv)', points: sliced.map(function (p) { return { date: p.date, pct: p.mv }; }) }],
           { unit: 'money', fmtY: function (v) { return U.moneyAxis(v); }, xTicks: 4, area: true, chartKey: 'firePr' });
       } else {
         chartNote = '<div class="tiny" style="padding:8px 0">该区间内数据不足，换一个更宽的时间尺度试试。</div>';
@@ -18214,7 +18558,7 @@ XJ.views.plan = (function () {
     var chartSvg = '';
     if (points.length > 1) {
       chartSvg = XJ.chart.renderCompare(
-        [{ name: '被动收入覆盖率', color: '#007AFF', points: points }],
+        [{ name: '被动收入覆盖率', color: 'var(--chart-nw)', points: points }],
         { unit: '%', fmtY: function (v) { return v.toFixed(0) + '%'; }, xTicks: 4,
           area: true, hline: { value: 100, color: 'var(--payout)', label: '100%' }, chartKey: 'fireCov' });
     }
@@ -18794,8 +19138,8 @@ XJ.holderSort = (function () {
  */
 XJ.holderChart = (function () {
   var U = XJ.util;
-  var COLORS = ['#4A8FE0', '#F3B93F', '#9B6DD6', '#2FC2B4', '#EE5C9A', '#F58A2E'];
-  var BLUE = '#3B82F6', ORANGE = '#F58A2E';
+  var COLORS = ['#3B82F6', '#94A3B8', '#64748B', '#FF5A3C', '#E2E8F0', '#475569'];
+  var BLUE = '#3B82F6', ORANGE = '#FF5A3C';
 
   function esc(s) { return U.esc(String(s === null || s === undefined ? '' : s)); }
   function fx(v, n) { return Number(v).toFixed(n === undefined ? 2 : n); }
@@ -18874,10 +19218,10 @@ XJ.holderChart = (function () {
     for (var k = 0; k <= 4; k++) {
       var y = y1 - (y1 - y0) * k / 4;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:var(--line)" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x0 - 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" text-anchor="end" ' +
+        '" style="stroke:var(--line-2)" stroke-width="0.7"/>';
+      svg += '<text x="' + (x0 - 5) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" text-anchor="end" ' +
         'style="fill:var(--text-3)">' + esc(fx(shMax * k / 4, shMax >= 100 ? 0 : 1)) + '万</text>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" ' +
+      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" ' +
         'style="fill:var(--text-3)">' + esc(fx(rtMax * k / 4, 0)) + '%</text>';
     }
 
@@ -18886,7 +19230,7 @@ XJ.holderChart = (function () {
       if (p.sh === null || !(p.sh > 0)) return;
       var top = pySh(p.sh / 1e4), h = Math.max(1, y1 - top);
       svg += '<rect x="' + (cx(i) - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) +
-        '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + BLUE + '"/>';
+        '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1" fill="' + BLUE + '" fill-opacity="0.72"/>';
     });
 
     /* 折线：持股比例（%），跳过空期不连假点 */
@@ -18922,7 +19266,7 @@ XJ.holderChart = (function () {
     svg += '<g class="hb-marker" style="display:none">' +
       '<line class="hb-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-3)" stroke-width="1" stroke-dasharray="3 3"/>' +
       '<g class="hb-bub">' +
-      '<rect rx="7" width="132" height="49" fill="rgba(28,28,30,0.92)"/>' +
+      '<rect rx="1" width="132" height="49" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
       '<text class="hb-d" x="9" y="14" font-size="9" fill="rgba(255,255,255,0.7)"></text>' +
       '<text class="hb-sh" x="9" y="29" font-size="10.5" font-weight="700" fill="#fff"></text>' +
       '<text class="hb-rt" x="9" y="43" font-size="10.5" font-weight="700" fill="#fff"></text>' +
@@ -20583,7 +20927,8 @@ XJ.views.analysis = (function () {
       '</div>';
 
     /* ③ 概览三列 */
-    html += '<div class="metric-grid">' +
+    html += '<div class="sx-kicker-row"><span class="sx-kicker">PORTFOLIO OVERVIEW</span></div>' +
+      '<div class="metric-grid">' +
       '<div class="metric"><div class="k">持仓只数</div><div class="v" data-anim="B">' + s.count + '</div><div class="s">只</div></div>' +
       '<div class="metric"><div class="k">单只平均市值</div><div class="v" data-anim="B">¥' + U.moneyCompact(s.avgMarketValue) + '</div><div class="s">元</div></div>' +
       '<div class="metric"><div class="k">综合股息率</div><div class="v c-div" data-anim="B">' +
@@ -20598,7 +20943,7 @@ XJ.views.analysis = (function () {
     /* ⑤⑥ 一组：盈亏榜 + 股息率分层（平板横屏并排） */
     html += '<div class="an-split">';
     html += '<div class="an-col">';
-    html += '<div class="section-title">持仓盈亏榜</div>';
+    html += '<div class="section-title"><span class="sx-kicker">PNL RANKING</span>持仓盈亏榜</div>';
     if (!an.byPnl.length) {
       html += '<div class="card"><div class="tiny" style="text-align:center;padding:14px 0">缺少行情时无法计算盈亏。</div></div>';
     } else {
@@ -20623,7 +20968,7 @@ XJ.views.analysis = (function () {
     html += '<div class="an-col">';            // 第 2 列：股息率分层
 
     /* ⑥ 股息率分层（每个区间具体列出成分股） */
-    html += '<div class="section-title">股息率分层</div>';
+    html += '<div class="section-title"><span class="sx-kicker">YIELD TIERS</span>股息率分层</div>';
     var maxBucket = Math.max.apply(null, an.yieldBuckets.map(function (b) { return b.count; }).concat([1]));
     html += '<div class="card">' + an.yieldBuckets.map(function (b) {
       var w = Math.max(0, b.count / maxBucket * 100);
@@ -20649,7 +20994,7 @@ XJ.views.analysis = (function () {
     /* ⑦⑧ 一组：市场分布 + 集中度 */
     html += '<div class="an-split">';
     html += '<div class="an-col">';
-    html += '<div class="section-title">市场分布（每个市场具体列出成分股）</div>';
+    html += '<div class="section-title"><span class="sx-kicker">MARKET ALLOCATION</span>市场分布</div>';
     html += '<div class="card">' + (an.byAssetType.length ? an.byAssetType.map(function (g) {
       var pct = g.weight || 0;
       var stocks = (g.stocks || []).length
@@ -20672,7 +21017,7 @@ XJ.views.analysis = (function () {
     html += '<div class="an-col">';            // 第 2 列：集中度
     /* ⑧ 集中度（具体列出每只股票的占比与累计占比） */
     var cc = an.concentration;
-    html += '<div class="section-title">集中度</div>';
+    html += '<div class="section-title"><span class="sx-kicker">CONCENTRATION INDEX</span>集中度</div>';
     html += '<div class="card">' +
       '<div class="card-head" style="margin-bottom:8px"><h2 style="font-size:14px">' + U.esc(cc.level) + '</h2>' +
       '<div class="spacer"></div><span class="hint">HHI ' + (cc.hhi === null ? '—' : cc.hhi.toFixed(3)) + '</span></div>' +
@@ -20756,10 +21101,10 @@ XJ.views.symbol = (function () {
    * 腾讯单次 count 上限 2000 根（只够 8.2 年），所以取数分两个窗口拼接
    * （见 fetcher.fetchYieldHistory），而不是退回周线 —— 退周线会让相邻点差好几天。
    */
-  var YJ_COLOR = '#E8461F';        // 股息率（与分红金额同色）
-  var YJ_BENCH_COLOR = '#E9A93C';  // 余额宝七日年化
-  var YJ_MARK_COLOR = '#F08A24';   // 除权除息日散点
-  var YJ_AVG_COLOR = '#4A7BB0';    // 历史平均股息率（分财年，虚线）—— 中性冷色，不与涨红跌绿抢语义
+  var YJ_COLOR = 'var(--chart-ret)';       // 股息率（信号橙红）
+  var YJ_BENCH_COLOR = '#9A9EA4';          // 余额宝七日年化（中性银灰）
+  var YJ_MARK_COLOR = '#FF5A3C';           // 除权除息日散点
+  var YJ_AVG_COLOR = 'var(--chart-nw)';    // 历史平均股息率（分财年，虚线）
   var YJ_TEN_YEARS = 3653;         // ≈10 年
 
   function yjBenchOn(st) {
@@ -25602,9 +25947,9 @@ XJ.views.symbol = (function () {
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       metas.forEach(function (m) {
         var media = m.getAttribute('media') || '';
-        if (t === 'dark') m.setAttribute('content', '#05070B');
-        else if (t === 'light') m.setAttribute('content', '#E8EEF5');
-        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#05070B' : '#E8EEF5');
+        if (t === 'dark') m.setAttribute('content', '#000000');
+        else if (t === 'light') m.setAttribute('content', '#F5F5F5');
+        else m.setAttribute('content', media.indexOf('dark') >= 0 ? '#000000' : '#F5F5F5');
       });
     } catch (e) { /* 忽略 */ }
   }
@@ -26190,11 +26535,9 @@ XJ.views.symbol = (function () {
     if (document.querySelector('link[rel="manifest"]')) return;
     try {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
-        '<rect width="512" height="512" rx="108" fill="#05070B"/>' +
-        '<circle cx="256" cy="256" r="204" fill="none" stroke="#38BDF8" stroke-opacity=".22" stroke-width="4"/>' +
-        '<path d="M138 144h62l174 224h-62L138 144zM136 368h52l62-76-28-30-86 106z" fill="#F0F4F8"/>' +
-        '<path d="M208 362C262 266 332 182 422 116" fill="none" stroke="#38BDF8" stroke-width="20" stroke-linecap="round"/>' +
-        '<circle cx="422" cy="116" r="14" fill="#E6F7FF"/></svg>';
+        '<rect width="512" height="512" rx="84" fill="#000000"/>' +
+        '<path d="M138 144h62l174 224h-62L138 144zM136 368h52l62-76-28-30-86 106z" fill="#FFFFFF"/>' +
+        '<path d="M208 362C262 266 332 182 422 116" fill="none" stroke="#E5E7EB" stroke-width="18" stroke-linecap="round"/></svg>';
       var iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       var manifest = {
         name: 'SpaceX · 轨道股息遥测',
@@ -26205,8 +26548,8 @@ XJ.views.symbol = (function () {
         display: 'standalone',
         /* 与部署版 dist/pwa/manifest.webmanifest 对齐：平板要能横屏 */
         orientation: 'any',
-        background_color: '#05070B',
-        theme_color: '#05070B',
+        background_color: '#000000',
+        theme_color: '#000000',
         icons: [
           { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' },
           { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'maskable' },
