@@ -218,12 +218,13 @@ XJ.views.calendar = (function () {
       '</button>';
   }
 
-  function monthGrid(mv, selDate, pnlByDate, pnlMode) {
+  function monthGrid(mv, selDate, pnlByDate, pnlMode, pnlDate) {
     var first = new Date(mv.year, mv.month - 1, 1);
     var startPad = first.getDay();
     var daysInMonth = new Date(mv.year, mv.month, 0).getDate();
     var prevDays = new Date(mv.year, mv.month - 1, 0).getDate();
     var today = U.today();
+    var activeDate = pnlDate || selDate;
 
     var cells = '';
     for (var i = startPad - 1; i >= 0; i--) {
@@ -238,10 +239,10 @@ XJ.views.calendar = (function () {
       var pnlTxt = fmtCellPnl(rec, pnlMode);
       var pDir = rec ? pnlDirClass(pnlMode === 'pct' ? rec.pct : rec.pnl) : '';
 
-      var cls = 'cal-cell';
+      var cls = 'cal-cell is-clickable';
       if (ds === today) cls += ' today';
       else if (evs.length) cls += ' has';
-      if (selDate === ds && ds !== today) cls += ' sel';
+      if (activeDate === ds) cls += (ds === today ? ' is-picked' : ' sel is-picked');
       if (pDir === 'up') cls += ' pnl-up';
       else if (pDir === 'down') cls += ' pnl-down';
 
@@ -251,18 +252,19 @@ XJ.views.calendar = (function () {
       if (rec) tip.push(pnlTitleText(rec));
       if (evs.length) tip.push(evs.length + ' 条分红事件');
 
-      /* 关键契约：只有有分红事件的格子才渲染 button[data-act="selDate"]，
-         保持 shoot-overview.mjs 对筛选后 .cal-grid [data-act="selDate"] 数量的断言。 */
-      var tag = evs.length ? 'button' : 'div';
-      cells += '<' + tag + ' class="' + cls + '"' +
-        (tip.length ? ' title="' + U.esc(tip.join(' · ')) + '"' : '') +
-        (evs.length ? ' data-act="selDate" data-date="' + ds +
-          '" aria-label="' + U.esc(ds + '，' + evs.length + ' 条分红事件' + (rec ? '，' + pnlTitleText(rec) : '')) +
-          '" aria-pressed="' + (selDate === ds) + '"' : '') + '>' +
+      /* 关键契约：有分红事件的格子用 data-act="selDate"（保持 shoot-overview.mjs 对筛选后数量的断言），
+         无分红事件的格子用 data-act="selPnlDate"，这样每一天都可以点击展开/收起当日个股盈亏。 */
+      var act = evs.length ? 'selDate' : 'selPnlDate';
+      var aria = ds + (evs.length ? '，' + evs.length + ' 条分红事件' : '') + (rec ? '，' + pnlTitleText(rec) : '');
+      cells += '<button type="button" class="' + cls + '"' +
+        ' title="' + U.esc(tip.join(' · ')) + '"' +
+        ' data-act="' + act + '" data-date="' + ds + '"' +
+        ' aria-label="' + U.esc(aria) + '"' +
+        ' aria-pressed="' + (activeDate === ds) + '">' +
         '<span class="cal-day">' + d + '</span>' +
         '<span class="cal-pnl' + (pnlTxt ? ' ' + pDir : '') + '">' + U.esc(pnlTxt) + '</span>' +
         '<span class="cal-dots">' + dots + '</span>' +
-        '</' + tag + '>';
+        '</button>';
     }
     var total = startPad + daysInMonth;
     var tail = (7 - (total % 7)) % 7;
@@ -270,6 +272,55 @@ XJ.views.calendar = (function () {
       cells += '<div class="cal-cell other"><span class="cal-day">' + t + '</span><span class="cal-pnl"></span><span class="cal-dots"></span></div>';
     }
     return cells;
+  }
+
+  /* ---------------- 单日个股盈亏抽屉（点击展开，再点日期或收起按钮收回） ---------------- */
+  function dayStockPnlPanel(st, acc, date, pnlByDate) {
+    if (!date) return '';
+    var detail = XJ.calc.dayStockPnl(st.state, acc, date);
+    var rec = pnlByDate && pnlByDate[date] ? pnlByDate[date] : null;
+    var sumPnl = detail.items.length ? detail.totalPnl : (rec ? rec.pnl : null);
+    var sumPct = detail.items.length ? detail.totalPct : (rec ? rec.pct : null);
+    var dir = pnlDirClass(sumPnl);
+    var closeAct = st.ui.selDate === date ? 'selDate' : 'selPnlDate';
+
+    var body = '';
+    if (!detail.items.length) {
+      body = '<div class="cdp-empty">该日无持仓或非交易日行情数据 · 再次点击日期可收起</div>';
+    } else {
+      body = '<div class="cdp-list">' + detail.items.map(function (it) {
+        var rDir = pnlDirClass(it.pnlCny);
+        return '<button type="button" class="cdp-row" data-act="openSymbol" data-symbol="' + U.esc(it.symbol) + '">' +
+          UI.avatar(it.name, it.symbol, 32, C.logoFor(it.symbol)) +
+          '<span class="cdp-main">' +
+          '<span class="cdp-name">' + U.esc(it.name) +
+          (it.divCny > 0 ? '<em class="cdp-div">+' + U.moneySign(it.divCny, 0) + '分红</em>' : '') +
+          '</span>' +
+          '<span class="cdp-sub">' + U.esc(it.code) + ' · ' + U.qtyText(it.qty) + '股 · ' +
+          U.money(it.price, 2) + ' ' + U.esc(it.currency) + '</span>' +
+          '</span>' +
+          '<span class="cdp-right ' + rDir + '">' +
+          '<b class="cdp-amt">' + U.signMoney(it.pnlCny, 2) + '</b>' +
+          '<em class="cdp-pct">' + (it.pct !== null && isFinite(it.pct) ? U.signPct(it.pct) : '—') + '</em>' +
+          '</span>' +
+          '</button>';
+      }).join('') + '</div>';
+    }
+
+    return '<section class="cal-day-pnl-panel" aria-label="' + U.esc(date) + ' 个股盈亏明细">' +
+      '<div class="cdp-head">' +
+      '<div class="cdp-hl">' +
+      '<span class="cdp-kicker"><i class="sx-live-dot" aria-hidden="true"></i>DAILY STOCK P&amp;L // ' + U.esc(date) +
+      (detail.isLive ? ' · 实时' : '') + '</span>' +
+      (sumPnl !== null && sumPnl !== undefined && isFinite(sumPnl)
+        ? '<span class="cdp-total ' + dir + '">' + U.signMoney(sumPnl, 2) +
+          (sumPct !== null && sumPct !== undefined && isFinite(sumPct) ? ' · ' + U.signPct(sumPct) : '') + '</span>'
+        : '') +
+      '</div>' +
+      '<button type="button" class="cdp-close" data-act="' + closeAct + '" data-date="" aria-label="收起当日盈亏">收起 ✕</button>' +
+      '</div>' +
+      body +
+      '</section>';
   }
 
   function renderCalendar(st, acc) {
@@ -307,7 +358,9 @@ XJ.views.calendar = (function () {
       }).join('') + '</div>';
 
     /* 月历（平板横屏时与右侧事件区并排，见 style.css 的 .cal-split） */
+    var activeDate = st.ui.calPnlDate || st.ui.selDate || null;
     html += '<div class="cal-split">';
+    html += '<div class="cal-left-col">';
     html += '<div class="card cal-grid-card">' +
       '<div class="cal-head">' +
       '<button class="icon-btn" data-act="calPrev" aria-label="上一个月">' + UI.icon('back', 16) + '</button>' +
@@ -316,7 +369,7 @@ XJ.views.calendar = (function () {
       '</div>' +
       '<div style="text-align:center;margin:-6px 0 10px"><button class="tiny cal-today-btn" data-act="calToday">RETURN TO TODAY // 回今天</button></div>' +
       '<div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>' +
-      '<div class="cal-grid">' + monthGrid(visibleMonth, st.ui.selDate, pnl.byDate, mode) + '</div>' +
+      '<div class="cal-grid">' + monthGrid(visibleMonth, st.ui.selDate, pnl.byDate, mode, st.ui.calPnlDate) + '</div>' +
       '<div class="cal-legend">' +
       '<span><i style="background:var(--blue)"></i>股权登记</span>' +
       '<span><i style="background:var(--up)"></i>除权除息</span>' +
@@ -326,10 +379,12 @@ XJ.views.calendar = (function () {
       '<span><i style="background:var(--down);border-radius:1px"></i>亏损</span>' +
       '</div>' +
       '<details class="cal-note"><summary>日期、盈亏与金额说明</summary>' +
-      '<p>单日盈亏基于持仓日线收盘价（含已收分红）计算，今日格子与首页「当日参考盈亏」实时同步；' +
+      '<p>点击任意日期可在下方展开当日各股票盈亏明细，再次点击收回。单日盈亏基于持仓日线收盘价（含已收分红）计算，今日格子与首页「当日参考盈亏」实时同步；' +
       '月度与年度收益率采用时间加权口径估算。分红日历中 A 股派息日沿用除权除息日，基金、港股、美股使用数据源发放日。' +
       '美股金额为税前，按实时汇率折人民币；汇率缺失时显示原币。</p></details>' +
       '</div>';
+    html += dayStockPnlPanel(st, acc, activeDate, pnl.byDate);
+    html += '</div>';
 
     /* 当日 / 当月事件（右侧一列） */
     html += '<div class="cal-col">';
