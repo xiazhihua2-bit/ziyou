@@ -424,14 +424,14 @@ XJ.market = (function () {
     var d = indexDef(key);
     return !!(d && d.kline);
   }
-  /** 指数自己的颜色（图例与曲线共用，保证两者同色） */
+  /** 指数自己的颜色（spacex.com 克制高对比遥测色，图例与曲线共用） */
   var INDEX_COLORS = {
-    sh: '#E0312F', hs300: '#E8A87C', hsi: '#B07CE8', ixic: '#3FA9C9',
-    spx: '#4CAF7D', n225: '#E0A03A', twii: '#D9648F', ks11: '#6B7FD7',
+    sh: '#A3A8B0', hs300: '#D4A574', hsi: '#94A3B8', ixic: '#7DD3FC',
+    spx: '#6EE7B7', n225: '#E0A03A', twii: '#D9648F', ks11: '#818CF8',
   };
   function indexColor(key) { return INDEX_COLORS[key] || '#8E8E93'; }
-  /** 组合自身的颜色：市值橙红、净资产蓝、收益率紫 */
-  var METRIC_COLORS = { mv: '#E8461F', nw: '#3FA9C9', ret: '#7B5CE0' };
+  /** 组合自身的颜色（随深浅主题自适应）：市值主白/主黑、净资产银灰、收益率信号橙红 */
+  var METRIC_COLORS = { mv: 'var(--chart-mv)', nw: 'var(--chart-nw)', ret: 'var(--chart-ret)' };
 
   /** A股 6 位代码 → 交易所前缀 */
   function prefixForAStock(code) {
