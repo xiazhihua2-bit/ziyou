@@ -3067,3 +3067,365 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 @media (prefers-reduced-motion: reduce){
   .sx-live-dot{ animation:none; opacity:1; }
 }
+
+
+/* ==================== 日历盈亏遥测 & 分红方案舱（SpaceX PAYLOAD MANIFEST） ==================== */
+
+/* ---- 月度 / 年度盈亏遥测条 ---- */
+.cal-pnl-bar{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:2px;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.cal-pnl-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:8px 12px;
+  border-bottom:1px solid var(--line-2);
+  background:var(--card-2);
+}
+.cal-pnl-kicker{
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--mono); font-size:9px; font-weight:700;
+  letter-spacing:.12em; color:var(--text-2); text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+.cal-pnl-toggle{
+  display:inline-flex; flex:0 0 auto;
+  border:1px solid var(--line); border-radius:2px; overflow:hidden;
+  background:var(--bg);
+}
+.cal-pnl-toggle button{
+  padding:3px 8px; font-family:var(--mono); font-size:10px; font-weight:600;
+  color:var(--text-3); background:transparent; border:0; line-height:1.4;
+  transition:background .15s ease, color .15s ease;
+}
+.cal-pnl-toggle button.active{
+  background:var(--text); color:var(--bg);
+}
+.cal-pnl-grid{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.cal-pnl-col{
+  padding:11px 12px; min-width:0;
+}
+.cal-pnl-col + .cal-pnl-col{
+  border-left:1px solid var(--line-2);
+}
+.cal-pnl-lbl{
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.09em;
+  color:var(--text-3); text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.cal-pnl-val{
+  font-family:var(--mono); font-size:clamp(16px,4.6vw,21px);
+  font-weight:700; letter-spacing:-.02em; line-height:1.25;
+  margin-top:3px; font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  color:var(--text);
+}
+.cal-pnl-val.up{ color:var(--up); }
+.cal-pnl-val.down{ color:var(--down); }
+.cal-pnl-sub{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  margin-top:3px; font-family:var(--mono); font-size:9.5px; color:var(--text-3);
+  font-variant-numeric:tabular-nums;
+}
+.cal-pnl-sub em{ font-style:normal; color:var(--text-3); white-space:nowrap; }
+.cal-pnl-warn{
+  padding:5px 12px; border-top:1px solid var(--line-2);
+  font-family:var(--mono); font-size:9.5px; color:var(--text-3);
+}
+
+/* ---- 日历网格三段式布局（日期 / 单日盈亏 / 派息圆点） ---- */
+.cal-grid-card{ padding:14px 10px 12px; }
+.cal-today-btn{
+  font-family:var(--mono); font-size:9.5px; font-weight:600;
+  letter-spacing:.08em; color:var(--text-2);
+  border:1px solid var(--line); border-radius:2px; padding:2px 8px;
+}
+.cal-today-btn:active{ background:var(--card-2); }
+.cal-grid{ gap:3px; }
+.cal-cell{
+  aspect-ratio:auto; min-height:54px; padding:4px 2px 3px;
+  border-radius:2px; border:1px solid var(--line-2);
+  justify-content:space-between; gap:1px;
+  background:rgba(255,255,255,.01);
+}
+:root[data-theme="light"] .cal-cell{ background:rgba(0,0,0,.01); }
+.cal-cell.other{ border-color:transparent; background:transparent; }
+.cal-day{
+  font-family:var(--mono); font-size:11.5px; line-height:1.1; font-weight:500;
+}
+.cal-pnl{
+  font-family:var(--mono); font-size:8.5px; font-weight:600; line-height:1.1;
+  letter-spacing:-.04em; min-height:10px;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+  max-width:100%; overflow:hidden; text-overflow:clip;
+  color:var(--text-3);
+}
+.cal-pnl.up{ color:var(--up); }
+.cal-pnl.down{ color:var(--down); }
+.cal-pnl.flat{ color:var(--text-3); }
+.cal-cell.pnl-up{ background:rgba(224,49,47,.06); border-color:rgba(224,49,47,.16); }
+.cal-cell.pnl-down{ background:rgba(16,185,129,.06); border-color:rgba(16,185,129,.16); }
+.cal-cell.today{
+  background:var(--text); color:var(--bg); border-color:var(--text); font-weight:700;
+}
+.cal-cell.today .cal-pnl{ color:var(--bg); opacity:.92; }
+.cal-cell.today .cal-pnl.up{ color:#FCA5A5; opacity:1; }
+.cal-cell.today .cal-pnl.down{ color:#6EE7B7; opacity:1; }
+:root[data-theme="light"] .cal-cell.today .cal-pnl.up{ color:#FCA5A5; }
+:root[data-theme="light"] .cal-cell.today .cal-pnl.down{ color:#6EE7B7; }
+.cal-cell.has{ border-color:var(--text-3); cursor:pointer; }
+.cal-cell.sel{ outline:1.5px solid var(--text); outline-offset:-1px; }
+.cal-dots{ margin-top:0; height:5px; }
+.cal-leg-sep{ color:var(--line); margin:0 -4px; }
+
+@media(max-width:390px){
+  .cal-cell{ min-height:50px; padding:3px 1px 2px; }
+  .cal-day{ font-size:10.5px; }
+  .cal-pnl{ font-size:7.8px; letter-spacing:-.05em; }
+  .cal-pnl-sub{ flex-direction:column; align-items:flex-start; gap:1px; }
+}
+@media(min-width:760px){
+  .cal-cell{ min-height:66px; }
+  .cal-pnl{ font-size:10px; letter-spacing:-.02em; }
+}
+
+.cal-sel-pnl{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:8px 12px; margin-bottom:10px;
+  border:1px solid var(--line); border-radius:2px;
+  background:var(--card-2);
+  font-family:var(--mono); font-size:11.5px;
+}
+.cal-sel-pnl strong{ font-variant-numeric:tabular-nums; }
+.cal-sel-pnl.up strong{ color:var(--up); }
+.cal-sel-pnl.down strong{ color:var(--down); }
+
+/* ---- 年度总览盈亏卡片 & 12 月盈亏矩阵 ---- */
+.cal-ann-pnl{
+  padding:0; overflow:hidden; border-radius:2px; margin-bottom:12px;
+}
+.cal-ann-hero{ padding:12px 14px 10px; border-bottom:1px solid var(--line-2); }
+.cal-ann-hero .cal-pnl-val{ font-size:clamp(22px,6vw,28px); }
+.cal-ann-grid{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0;
+}
+@media(max-width:380px){
+  .cal-ann-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.cal-ann-cell{
+  display:flex; flex-direction:column; gap:2px;
+  padding:9px 8px;
+  border-right:1px solid var(--line-2);
+  border-bottom:1px solid var(--line-2);
+  font-family:var(--mono); font-variant-numeric:tabular-nums;
+}
+.cal-ann-cell .m{ font-size:9px; color:var(--text-3); }
+.cal-ann-cell .v{ font-size:11.5px; font-weight:700; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cal-ann-cell .s{ font-size:8.5px; color:var(--text-3); }
+.cal-ann-cell.up{ background:rgba(224,49,47,.05); }
+.cal-ann-cell.up .v{ color:var(--up); }
+.cal-ann-cell.down{ background:rgba(16,185,129,.05); }
+.cal-ann-cell.down .v{ color:var(--down); }
+
+.sx-ann-div-card, .sx-ann-avg-card{
+  border-radius:2px; border:1px solid var(--line); background:var(--card);
+}
+.sx-ann-div-val{
+  font-family:var(--font); font-size:clamp(28px,7.5vw,36px);
+  font-weight:700; letter-spacing:-.03em; color:var(--text); margin-top:4px;
+  font-variant-numeric:tabular-nums;
+}
+.sx-ann-avg-val{
+  font-family:var(--mono); font-size:20px; font-weight:700;
+  color:var(--text); margin-top:4px; font-variant-numeric:tabular-nums;
+}
+
+/* ---- 彻底重做：SpaceX PAYLOAD MANIFEST 分红方案舱 ---- */
+.pend-card.sx-manifest{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:2px;
+  box-shadow:none;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.pend-card.sx-manifest::before{ display:none; }
+.sx-mf-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:6px 12px;
+  background:var(--card-2);
+  border-bottom:1px solid var(--line-2);
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.12em;
+}
+.sx-mf-tag{
+  display:inline-flex; align-items:center; gap:6px;
+  color:var(--text-2); font-weight:700;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+.sx-mf-count{
+  flex:0 0 auto; padding:1px 6px;
+  border:1px solid var(--line); border-radius:2px;
+  color:var(--text); font-weight:700; font-size:8.5px;
+}
+.pend-card.sx-manifest .pend-head{
+  padding:12px 14px;
+}
+.pend-card.sx-manifest .pend-ico{
+  width:34px; height:34px; border-radius:2px;
+  background:transparent; border:1px solid var(--line);
+  color:var(--text);
+}
+.pend-card.sx-manifest .pend-title{
+  font-size:14px; font-weight:650; color:var(--text); letter-spacing:0;
+}
+.pend-card.sx-manifest .pend-title b{ color:var(--text); font-family:var(--mono); }
+.pend-card.sx-manifest .pend-sub{
+  font-family:var(--mono); font-size:11.5px; color:var(--text-2);
+}
+.pend-card.sx-manifest .pend-sub b{
+  color:var(--dividend); font-size:14.5px; font-weight:700; letter-spacing:-.02em;
+}
+.pend-card.sx-manifest .pend-subnote{
+  font-size:10px; color:var(--text-3); margin-left:6px;
+}
+.pend-card.sx-manifest .pend-body{
+  padding:0 12px 12px;
+  border-top:1px solid var(--line-2);
+}
+.sx-mf-cols{
+  display:flex; justify-content:space-between;
+  padding:7px 2px 5px;
+  font-family:var(--mono); font-size:8px; letter-spacing:.12em; color:var(--text-3);
+}
+.pend-card.sx-manifest .pend-item{
+  background:var(--card-2);
+  border:1px solid var(--line-2);
+  border-left:2px solid var(--text);
+  border-radius:2px;
+  padding:10px 12px;
+  margin-bottom:6px;
+}
+.pend-card.sx-manifest .pend-item.is-tbd{
+  border-left-style:dashed;
+  border-left-color:var(--text-3);
+}
+.pend-card.sx-manifest .pend-item:active{
+  background:var(--fill);
+}
+.sx-mf-idx{
+  font-style:normal; font-family:var(--mono); font-size:10px;
+  color:var(--text-3); margin-right:6px; flex:0 0 auto;
+}
+.pend-card.sx-manifest .pi-name{
+  font-size:14px; font-weight:650; color:var(--text); letter-spacing:0;
+}
+.pend-card.sx-manifest .pi-tag{
+  font-family:var(--mono); font-size:9.5px; font-weight:600;
+  background:transparent; border:1px solid var(--line);
+  color:var(--text-2); border-radius:2px; padding:1px 5px; margin-left:6px;
+}
+.pend-card.sx-manifest .pi-amt{
+  font-family:var(--mono); font-size:16px; font-weight:700;
+  color:var(--dividend); letter-spacing:-.02em;
+}
+.pend-card.sx-manifest .pi-desc{
+  font-family:var(--mono); font-size:10.5px; color:var(--text-2);
+}
+.pend-card.sx-manifest .pi-when{
+  font-family:var(--mono); font-size:10px; color:var(--text-2);
+}
+.pend-card.sx-manifest .pi-tbd{
+  font-family:var(--mono); font-size:9.5px; font-weight:600;
+  color:var(--text-2); background:transparent;
+  border:1px dashed var(--line); border-radius:2px; padding:1px 5px;
+}
+.pend-card.sx-manifest .pend-foot{
+  background:transparent; border-top:1px solid var(--line-2); border-radius:0;
+  padding:8px 2px 0; margin-top:4px;
+  font-family:var(--mono); font-size:9.5px; color:var(--text-3); line-height:1.5;
+}
+
+.cal-banner{ border-radius:2px; font-family:var(--mono); font-size:11.5px; }
+.cal-banner.is-payout{
+  background:var(--card); border-color:var(--line); color:var(--text-2);
+}
+.cal-banner.is-payout b{ color:var(--dividend); }
+
+/* ==================== 高频深空轨道背景（星链 / 火箭 / 卫星） ==================== */
+.sx-bg-limb{
+  position:absolute; left:-15%; right:-15%; top:-180px; height:360px;
+  border-radius:50%;
+  box-shadow:0 48px 120px rgba(56,189,248,.07);
+  border-bottom:1px solid rgba(186,230,253,.10);
+  pointer-events:none;
+}
+:root[data-theme="light"] .sx-bg-limb{
+  box-shadow:0 40px 90px rgba(0,0,0,.04);
+  border-bottom:1px solid rgba(0,0,0,.06);
+}
+.sx-bg-orbit{
+  position:absolute; inset:0; width:100%; height:100%; opacity:.38;
+}
+:root[data-theme="light"] .sx-bg-orbit{ opacity:.24; }
+.sx-bg-rocket{ filter:drop-shadow(0 0 6px rgba(125,211,252,.55)); }
+.sx-sl-dot{ filter:drop-shadow(0 0 3px currentColor); }
+.sx-beacon{ animation:sxLiveBlink 1.3s ease-in-out infinite; }
+.card{ background:rgba(10,10,12,.86); }
+:root[data-theme="light"] .card{ background:rgba(255,255,255,.90); }
+
+/* ==================== 全屏开场直播动画增强（三分栏 + 星链 + AI GNC） ==================== */
+.sx-sp-grid-bg{
+  position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:48px 48px;
+}
+.sx-sp-hud{ max-width:540px; }
+.sx-sp-top-l{
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;
+}
+.sx-sp-chip{
+  font-family:var(--mono); font-size:8px; font-weight:700; letter-spacing:.10em;
+  color:rgba(255,255,255,.78); border:1px solid rgba(255,255,255,.24);
+  padding:2px 6px; border-radius:2px; white-space:nowrap;
+}
+.sx-sp-chip.is-ai{ color:#7DD3FC; border-color:rgba(56,189,248,.42); }
+.sx-sp-scene{ max-width:400px; }
+.sx-sp-webcast-3{
+  grid-template-columns:1.25fr 1fr .9fr;
+}
+.sx-sp-wc-right{
+  display:grid; grid-template-columns:1fr 1fr; gap:5px 8px;
+  border-left:1px solid rgba(255,255,255,.14); padding-left:10px;
+}
+.sx-sp-stat{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+.sx-sp-stat span{
+  font-family:var(--mono); font-size:6.8px; letter-spacing:.10em;
+  color:rgba(255,255,255,.48);
+}
+.sx-sp-stat b{
+  font-family:var(--mono); font-size:10px; font-weight:700; color:#FFFFFF;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.sx-sp-stat b.is-lock{ color:#7DD3FC; }
+@media(max-width:480px){
+  .sx-sp-webcast-3{ grid-template-columns:1fr; gap:8px; }
+  .sx-sp-wc-right{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    border-left:0; border-top:1px solid rgba(255,255,255,.14);
+    padding-left:0; padding-top:7px;
+  }
+}
+
+/* ==================== 全局 SpaceX 工业细节统一 ==================== */
+.sheet, .modal{ border-radius:2px; border:1px solid var(--line); }
+.toast{ border-radius:2px; border:1px solid var(--line); font-family:var(--mono); font-size:12px; }
+.pill{ border-radius:2px; }
+.fire-hero{ border-radius:2px; border:1px solid var(--line); }
+.fs-range{ height:2px; border-radius:0; }
