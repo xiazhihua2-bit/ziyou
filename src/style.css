@@ -9,16 +9,16 @@
   --bg:#F5F5F5;
   --bg-elev:#FFFFFF;
   --card:#FFFFFF;
-  --card-2:#EEF5FC;
-  --text:#0A192F;
-  --text-2:#3B5578;
-  --text-3:#6E87A8;
-  --line:rgba(0,102,204,.18);
-  --line-2:rgba(0,102,204,.09);
-  --on-blue:#FFFFFF; --blue:#0066CC;
-  --blue-soft:rgba(0,102,204,.10);
-  --chart-mv:#0066CC;
-  --chart-nw:#3B82F6;
+  --card-2:#F0F0F0;
+  --text:#000000;
+  --text-2:#52565C;
+  --text-3:#868A90;
+  --line:rgba(0,0,0,.14);
+  --line-2:rgba(0,0,0,.07);
+  --on-blue:#FFFFFF; --blue:#000000;
+  --blue-soft:rgba(0,0,0,.07);
+  --chart-mv:#000000;
+  --chart-nw:#475569;
   --chart-ret:#E8461F;
   --up:#E0312F;          /* 涨 · 红（中国习惯） */
   --down:#12A150;        /* 跌 · 绿 */
@@ -26,57 +26,57 @@
   --dividend:#E8461F;    /* 分红金额 · 橙红 */
   --dividend-mid:#E8A87C;/* 柱状图 / 进度条 · 浅橙 */
   --dividend-soft:rgba(232,70,31,.12);
-  --hero-bg:#071324;     /* 首页黑蓝航天卡 */
-  --hero-bg-2:#0D213D;
-  --hero-text:#F0F6FF;
-  --hero-dim:rgba(186,218,255,.72);
-  --warn-bg:#F0F7FF;
-  --warn-line:rgba(0,102,204,.22);
+  --hero-bg:#0A0A0A;     /* 首页深色卡 */
+  --hero-bg-2:#141414;
+  --hero-text:#FFFFFF;
+  --hero-dim:rgba(255,255,255,.62);
+  --warn-bg:#F8F8F8;
+  --warn-line:rgba(0,0,0,.18);
   /* 待除权模块 */
-  --pend-amt:#0066CC;
-  --pend-bg:#F4F9FF;
-  --pend-bg-2:#E8F2FC;
-  --pend-bar:#0066CC;
-  --pend-tag-bg:rgba(0,102,204,.12);
-  --pend-tag-fg:#004C99;
-  --pend-text:#3B5578;
-  --pend-text-2:#6E87A8;
-  /* ---- 表面层（白蓝主题：纯白主面 + 冰蓝次面） ---- */
+  --pend-amt:#C8801E;
+  --pend-bg:#FAFAFA;
+  --pend-bg-2:#F3F3F3;
+  --pend-bar:#C8801E;
+  --pend-tag-bg:rgba(200,128,30,.12);
+  --pend-tag-fg:#9A5F12;
+  --pend-text:#6B5B45;
+  --pend-text-2:#9A8C7A;
+  /* ---- 表面层（spacex.com 官方极简白底编辑面） ---- */
   --glass-bg:#FFFFFF;
-  --glass-bg-2:#E6F0FA;
-  --glass-bg-strong:rgba(245,249,255,.94);
-  --glass-border:rgba(0,102,204,.18);
-  --glass-edge:rgba(0,102,204,.10);
-  --glass-highlight:rgba(255,255,255,.95);
+  --glass-bg-2:#F2F2F2;
+  --glass-bg-strong:rgba(245,245,245,.92);
+  --glass-border:rgba(0,0,0,.14);
+  --glass-edge:rgba(0,0,0,.08);
+  --glass-highlight:rgba(255,255,255,.9);
   --glass-shadow:none;
-  --glass-shadow-lg:0 12px 36px rgba(10,25,47,.14);
-  --blur:saturate(130%) blur(16px);
-  --blur-soft:saturate(125%) blur(10px);
-  --scrim:rgba(6,16,32,.56);
+  --glass-shadow-lg:0 12px 36px rgba(0,0,0,.14);
+  --blur:saturate(120%) blur(16px);
+  --blur-soft:saturate(120%) blur(10px);
+  --scrim:rgba(0,0,0,.62);
   /* ---- 中性填充 / 反转字色 / 语义软底 ---- */
-  --fill:rgba(0,102,204,.07);
-  --fill-2:rgba(0,102,204,.14);
-  --tab-accent:#0066CC;
-  --tab-pill:rgba(0,102,204,.12);
+  --fill:rgba(0,0,0,.06);
+  --fill-2:rgba(0,0,0,.12);
+  --tab-accent:#000000;
+  --tab-pill:rgba(0,0,0,.07);
   --invert-fg:#FFFFFF;
   --up-soft:rgba(224,49,47,.10);
   --down-soft:rgba(16,185,129,.12);
-  --scrollbar:rgba(0,102,204,.26);
-  --hero-grad:linear-gradient(160deg,#FFFFFF 0%,#EAF3FD 100%);
-  --hero-glow:rgba(0,102,204,.08);
-  --slogan-grad:linear-gradient(150deg,#F5F9FF,#E8F2FC);
-  --slogan-warm-fg:#0A3D78;
-  --warn-fg:#2A4B7C;
-  --exp-lit-grad:linear-gradient(150deg,#FFFFFF,#EDF5FF);
-  --exp-lit-line:rgba(0,102,204,.26);
+  --scrollbar:rgba(0,0,0,.22);
+  --hero-grad:linear-gradient(160deg,#FFFFFF 0%,#F5F5F5 100%);
+  --hero-glow:rgba(0,0,0,0);
+  --slogan-grad:linear-gradient(150deg,#FAFAFA,#F2F2F2);
+  --slogan-warm-fg:#7C2D12;
+  --warn-fg:#52565C;
+  --exp-lit-grad:linear-gradient(150deg,#FFFFFF,#F5F5F5);
+  --exp-lit-line:rgba(0,0,0,.28);
   --warm-lit-grad:linear-gradient(150deg,#FFF8F6,#FFF0EC);
   --warm-lit-line:rgba(232,70,31,.28);
   --payout-banner-grad:linear-gradient(150deg,#F5FAF7,#EEF7F2);
   --payout-banner-line:rgba(16,185,129,.26);
   --payout-banner-fg:#047857;
-  --brush-line:#0066CC;
+  --brush-line:#000000;
   --glow-warm:rgba(0,0,0,0);
-  --glow-cool:rgba(0,102,204,.12);
+  --glow-cool:rgba(0,0,0,0);
   --radius:2px;
   --radius-sm:2px;
   --ease-out:cubic-bezier(.22,1,.36,1);
@@ -94,50 +94,50 @@
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#000000;
-    --bg-elev:#0A1220;
-    --card:#060B14;
-    --card-2:#0C1524;
-    --text:#F0F6FF;
-    --text-2:#93AECB;
-    --text-3:#5C7696;
-    --line:rgba(56,189,248,.22);
-    --line-2:rgba(56,189,248,.10);
-    --on-blue:#020814; --blue:#38BDF8;
-    --blue-soft:rgba(56,189,248,.14);
-    --chart-mv:#38BDF8;
-    --chart-nw:#60A5FA;
+    --bg-elev:#0D0D0D;
+    --card:#080808;
+    --card-2:#111111;
+    --text:#FFFFFF;
+    --text-2:#9A9EA4;
+    --text-3:#63676D;
+    --line:rgba(255,255,255,.15);
+    --line-2:rgba(255,255,255,.08);
+    --on-blue:#000000; --blue:#FFFFFF;
+    --blue-soft:rgba(255,255,255,.10);
+    --chart-mv:#FFFFFF;
+    --chart-nw:#94A3B8;
     --chart-ret:#FF5A3C;
     --dividend-soft:rgba(255,90,60,.16);
-    --hero-bg:#050B16;
-    --hero-bg-2:#0B172A;
-    --warn-bg:#081222;
-    --warn-line:rgba(56,189,248,.24);
-    --pend-amt:#38BDF8;
-    --pend-bg:#07101E;
-    --pend-bg-2:#0C182B;
-    --pend-bar:#38BDF8;
-    --pend-tag-bg:rgba(56,189,248,.14);
-    --pend-tag-fg:#7DD3FC;
-    --pend-text:#93AECB;
-    --pend-text-2:#5C7696;
-    --glass-bg:rgba(6,11,20,.90);
-    --glass-bg-2:rgba(12,21,36,.88);
-    --glass-bg-strong:rgba(2,6,14,.94);
-    --glass-border:rgba(56,189,248,.20);
-    --glass-edge:rgba(56,189,248,.09);
-    --glass-highlight:rgba(125,211,252,.18);
+    --hero-bg:#080808;
+    --hero-bg-2:#121212;
+    --warn-bg:#0D0D0D;
+    --warn-line:rgba(255,255,255,.18);
+    --pend-amt:#F5B96A;
+    --pend-bg:#0D0B08;
+    --pend-bg-2:#14110C;
+    --pend-bar:#D9A05B;
+    --pend-tag-bg:rgba(245,185,106,.14);
+    --pend-tag-fg:#F5B96A;
+    --pend-text:#C9AE8C;
+    --pend-text-2:#8A745C;
+    --glass-bg:rgba(8,8,8,.94);
+    --glass-bg-2:rgba(17,17,17,.90);
+    --glass-bg-strong:rgba(0,0,0,.92);
+    --glass-border:rgba(255,255,255,.15);
+    --glass-edge:rgba(255,255,255,.06);
+    --glass-highlight:rgba(255,255,255,.14);
     --glass-shadow:none;
     --glass-shadow-lg:0 16px 48px rgba(0,0,0,.85);
-    --scrim:rgba(2,6,14,.84);
-    --fill:rgba(56,189,248,.09);
-    --fill-2:rgba(56,189,248,.16);
+    --scrim:rgba(0,0,0,.82);
+    --fill:rgba(255,255,255,.07);
+    --fill-2:rgba(255,255,255,.14);
     --tab-accent:#FFFFFF;
-    --tab-pill:rgba(56,189,248,.22);
-    --invert-fg:#020814;
+    --tab-pill:rgba(255,255,255,.12);
+    --invert-fg:#000000;
     --up-soft:rgba(240,82,82,.20);
     --down-soft:rgba(16,185,129,.20);
-    --scrollbar:rgba(56,189,248,.28);
-    --hero-grad:linear-gradient(160deg,#0A1526 0%,#040912 60%,#000000 100%);
+    --scrollbar:rgba(255,255,255,.24);
+    --hero-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
     --hero-glow:rgba(255,255,255,.03);
     --slogan-grad:linear-gradient(150deg,#111111,#0A0A0A);
     --slogan-warm-fg:#E5E7EB;
@@ -3431,90 +3431,42 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .fs-range{ height:2px; border-radius:0; }
 
 
-/* ==================== 白蓝日间 / 黑蓝夜间 全面主题覆盖 & 飞行指挥台重构 ==================== */
-
-/* ---- 统一航天蓝交互态（日间 #0066CC 白蓝 / 夜间 #38BDF8 黑蓝） ---- */
-.ghost-btn.primary{
-  background:var(--blue); color:var(--on-blue); border-color:var(--blue);
-}
-.nw-ranges .chip.active,
-.cal-pnl-toggle button.active,
-.yj-pct-btn.on{
-  background:var(--blue); color:var(--on-blue); border-color:var(--blue);
-}
-.nw-metric.active{ border-bottom-color:var(--blue); color:var(--blue); }
-.bar > i, .conc-bar > i, .sx-ai-bar-track i, .sx-prop-track i{
-  background:linear-gradient(90deg, var(--blue), #60A5FA);
-}
-.tabbar-inner{
-  background:linear-gradient(180deg, rgba(6,13,26,.92) 0%, rgba(2,6,14,.96) 100%);
-  border:1px solid rgba(56,189,248,.22);
-}
-:root[data-theme="light"] .tabbar-inner{
-  background:linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(235,244,255,.97) 100%);
-  border:1px solid rgba(0,102,204,.20);
-}
-.tab-laser{
-  background:var(--blue);
-  box-shadow:0 0 8px var(--blue);
-}
-.card{
-  background:rgba(6,11,20,.88);
-  border-color:var(--line);
-}
-:root[data-theme="light"] .card{
-  background:rgba(255,255,255,.92);
-  border-color:var(--line);
-}
-#sx-space-bg{ color:#38BDF8; }
-:root[data-theme="light"] #sx-space-bg{ color:#0066CC; }
-.sx-bg-grid{
-  background-image:
-    linear-gradient(to right, rgba(56,189,248,.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56,189,248,.04) 1px, transparent 1px);
-}
-:root[data-theme="light"] .sx-bg-grid{
-  background-image:
-    linear-gradient(to right, rgba(0,102,204,.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0,102,204,.05) 1px, transparent 1px);
-}
-.sx-live-dot{ background:#38BDF8; box-shadow:0 0 6px #38BDF8; }
-:root[data-theme="light"] .sx-live-dot{ background:#0066CC; box-shadow:0 0 6px rgba(0,102,204,.55); }
+/* ==================== 飞行指挥台重构（原版纯黑白银灰） ==================== */
 
 /* ---- 彻底重做：持仓页预测年度分红飞行指挥台（.sx-flight-deck） ---- */
 .hero-dark.sx-flight-deck{
   padding:0; overflow:hidden;
-  border:1px solid rgba(56,189,248,.30);
+  border:1px solid rgba(255,255,255,.16);
   border-radius:2px;
-  box-shadow:0 12px 34px rgba(2,12,32,.36), inset 0 1px 0 rgba(125,211,252,.18);
+  box-shadow:none;
 }
 .hero-dark.sx-flight-deck[data-hero="graphite"]{
-  --hero-card-grad:linear-gradient(155deg,#091628 0%,#050C18 58%,#02060D 100%);
+  --hero-card-grad:linear-gradient(160deg,#111111 0%,#060606 60%,#000000 100%);
 }
 .hero-dark.sx-flight-deck[data-hero="navy"]{
-  --hero-card-grad:linear-gradient(155deg,#0D2340 0%,#071427 58%,#030914 100%);
+  --hero-card-grad:linear-gradient(160deg,#101B2B 0%,#080E18 60%,#04070D 100%);
 }
 .hd-topbar{
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:9px 14px;
-  background:rgba(56,189,248,.07);
-  border-bottom:1px solid rgba(56,189,248,.18);
+  background:rgba(255,255,255,.04);
+  border-bottom:1px solid rgba(255,255,255,.14);
 }
 .hd-topbar .hd-tag{
   display:inline-flex; align-items:center; gap:6px;
   font-family:var(--mono); font-size:9px; font-weight:700; letter-spacing:.11em;
-  color:#BAE6FD; border:0; padding:0; background:transparent;
+  color:rgba(255,255,255,.82); border:0; padding:0; background:transparent;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;
 }
 .hd-topbar .hd-tag .sx-live-dot{
-  background:#38BDF8; box-shadow:0 0 6px #38BDF8;
+  background:#E0312F; box-shadow:none;
 }
 .hd-status-pill{
   flex:0 0 auto;
   font-family:var(--mono); font-size:8.5px; font-weight:600; letter-spacing:.06em;
-  color:#E0F2FE; padding:2px 7px;
-  border:1px solid rgba(56,189,248,.34); border-radius:2px;
-  background:rgba(56,189,248,.12);
+  color:#FFFFFF; padding:2px 7px;
+  border:1px solid rgba(255,255,255,.24); border-radius:2px;
+  background:rgba(255,255,255,.08);
   white-space:nowrap;
 }
 .sx-flight-deck .hd-webcast-row{
@@ -3524,7 +3476,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .sx-flight-deck .hd-main-col{ display:flex; flex-direction:column; gap:2px; min-width:0; }
 .sx-flight-deck .lbl{
   font-family:var(--mono); font-size:9px; font-weight:600; letter-spacing:.10em;
-  color:rgba(186,230,253,.74); margin:0;
+  color:rgba(255,255,255,.65); margin:0;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .sx-flight-deck .hd-amount{
@@ -3535,13 +3487,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   margin-top:2px;
 }
 .hd-runrate{
-  font-family:var(--mono); font-size:10.5px; color:rgba(186,230,253,.76);
+  font-family:var(--mono); font-size:10.5px; color:rgba(255,255,255,.65);
   margin-top:2px;
 }
-.hd-runrate b{ color:#F0F6FF; font-weight:700; }
+.hd-runrate b{ color:#FFFFFF; font-weight:700; }
 .sx-flight-deck .hd-today{
   margin:0; padding:7px 14px; font-size:11px;
-  border-top:1px solid rgba(56,189,248,.14);
+  border-top:1px solid rgba(255,255,255,.12);
   display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
 .sx-flight-deck .hd-today-note{ display:none; }
@@ -3549,18 +3501,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   margin:0; padding:0; gap:0;
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
   min-height:76px;
-  border-top:1px solid rgba(56,189,248,.18);
-  background:rgba(2,8,20,.38);
+  border-top:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.02);
 }
 .sx-flight-deck .hd-dividend{
   padding:11px 14px; border:0; border-radius:0; background:transparent; min-width:0;
 }
 .sx-flight-deck .hd-dividend + .hd-dividend{
-  border-left:1px solid rgba(56,189,248,.18);
+  border-left:1px solid rgba(255,255,255,.14);
 }
 .sx-flight-deck .hd-dividend-label{
   font-family:var(--mono); font-size:8.5px; letter-spacing:.08em;
-  color:rgba(186,230,253,.66);
+  color:rgba(255,255,255,.62);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   max-width:calc(100% - 16px); display:inline-block; vertical-align:middle;
 }
@@ -3569,19 +3521,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .sx-flight-deck .hd-daily-amount,
 .sx-flight-deck .hd-receipts-amount{
-  font-family:var(--mono); font-size:16px; font-weight:700; color:#F0F6FF;
+  font-family:var(--mono); font-size:16px; font-weight:700; color:#FFFFFF;
 }
 .sx-flight-deck .hd-metrics{
   margin:0; padding:12px 14px;
-  border-top:1px solid rgba(56,189,248,.18);
-  background:rgba(2,8,20,.26);
+  border-top:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.02);
 }
 .sx-flight-deck .hd-actions{
   margin:0; padding:8px 14px 10px;
-  border-top:1px solid rgba(56,189,248,.14);
+  border-top:1px solid rgba(255,255,255,.12);
 }
 .sx-flight-deck .hd-actions button{
-  color:#BAE6FD; font-family:var(--mono); font-size:10.5px;
+  color:rgba(255,255,255,.82); font-family:var(--mono); font-size:10.5px;
 }
 
 /* ---- 日历点击任意日期展开/收起：当日个股盈亏抽屉 ---- */
@@ -3592,17 +3544,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .cal-cell.is-clickable:active{ transform:scale(.95); }
 .cal-cell.today{
-  background:var(--blue); color:var(--on-blue); border-color:var(--blue);
+  background:var(--text); color:var(--bg); border-color:var(--text);
 }
 .cal-cell.is-picked{
-  outline:2px solid var(--blue); outline-offset:-1px;
+  outline:2px solid var(--text); outline-offset:-1px;
   box-shadow:0 0 0 1px var(--bg) inset;
 }
 .cal-cell.today.is-picked{
   outline:2px solid #FFFFFF; outline-offset:-2px;
 }
 :root[data-theme="light"] .cal-cell.today.is-picked{
-  outline:2px solid #0A192F; outline-offset:-2px;
+  outline:2px solid #000000; outline-offset:-2px;
 }
 .cal-day-pnl-panel{
   margin-top:10px;
