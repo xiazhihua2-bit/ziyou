@@ -136,23 +136,18 @@ const PROBE = `(async () => {
   XJ.store.revision++;
   XJ.store.ui.nwRange = 'all';
   XJ.store.ui.nwMetric = 'ret';
-  var summaries = {};
-  ['cost', 'twr'].forEach(function(mode) {
-    XJ.store.ui.nwRetMode = mode;
-    XJ.store.ui.nwCollapsed = false;
-    var host = document.createElement('div');
-    host.innerHTML = XJ.views.networth.render('');
-    var expanded = host.querySelector('.nw-amount').textContent;
-    var details = host.querySelector('.nw-method');
-    if (!details || details.open || !details.querySelector('li')) throw new Error('图表口径未默认收起');
-    XJ.store.ui.nwCollapsed = true;
-    host.innerHTML = XJ.views.networth.render('');
-    var mini = host.querySelector('.nw-mini-v').textContent;
-    if (mini !== expanded) throw new Error(mode + ' 收起后收益率口径改变: ' + mini + '/' + expanded);
-    summaries[mode] = mini;
-  });
-  if (summaries.cost === summaries.twr) throw new Error('夹具未区分两种收益率');
-  out.networthSummary = summaries;
+  XJ.store.ui.nwCollapsed = false;
+  var host0 = document.createElement('div');
+  host0.innerHTML = XJ.views.networth.render('');
+  var expanded0 = host0.querySelector('.nw-amount').textContent;
+  var details0 = host0.querySelector('.nw-method');
+  if (!details0 || details0.open || !details0.querySelector('li')) throw new Error('图表口径未默认收起');
+  if (host0.querySelector('.nw-retmodes') || host0.querySelector('.nw-modes')) throw new Error('仍存在收益率口径切换或K线切换');
+  XJ.store.ui.nwCollapsed = true;
+  host0.innerHTML = XJ.views.networth.render('');
+  var mini0 = host0.querySelector('.nw-mini-v').textContent;
+  if (mini0 !== expanded0) throw new Error('twr 收起后收益率口径改变: ' + mini0 + '/' + expanded0);
+  out.networthSummary = { twr: mini0 };
   // 隔夜跳空 + 无分时持仓：市值必须完整，收益不能从开盘价归零。
   XJ.store.state.symbols.sh601398 = {symbol:'sh601398',name:'工商银行',costMethod:'weighted'};
   XJ.store.state.transactions.push({txId:'pending-stock',accountId:'acc_1',symbol:'sh601398',action:'BUY',date:'2024-01-10',quantity:100,price:10,fee:0,createdAt:'2024-01-10T00:00:00Z'});
@@ -165,7 +160,6 @@ const PROBE = `(async () => {
   XJ.store.intradayFor = function() { return {sh600036:{points:[{t:'09:30',p:41},{t:'09:31',p:42}]}}; };
   XJ.chart.renderCompare = function(points, opts) { plotted = points; return originalCompare(points, opts); };
   XJ.store.ui.nwRange = 'today';
-  XJ.store.ui.nwRetMode = 'twr';
   ['mv', 'nw', 'ret'].forEach(function(metric) {
     XJ.store.ui.nwMetric = metric;
     XJ.store.ui.nwCollapsed = false;
@@ -180,16 +174,12 @@ const PROBE = `(async () => {
     host.innerHTML = XJ.views.networth.render('');
     if (host.querySelector('.nw-mini-v').textContent !== expanded) throw new Error(metric + ' 当日收起后变成日线数值');
   });
-  XJ.store.ui.nwMetric = 'ret';
-  XJ.store.ui.nwRetMode = 'cost';
-  XJ.store.ui.nwCollapsed = false;
-  XJ.views.networth.render('');
-  if (plotted[0].points[1].pct !== 5.13) throw new Error('无日线持仓的本金未计入当日成本收益率');
   XJ.store.intradayFor = function() { return {
     sh600036:{points:[{t:'09:30',p:41},{t:'09:31',p:42}]},
     sh601398:{points:[{t:'09:31',p:10},{t:'09:32',p:11}]}
   }; };
   XJ.store.ui.nwMetric = 'mv';
+  XJ.store.ui.nwCollapsed = false;
   XJ.views.networth.render('');
   if (plotted[0].points.map(function(p){return p.pct;}).join(',') !== '124000,127000,127100') throw new Error('错峰开盘造成市值跳变');
   XJ.store.ui.nwCollapsed = true;
