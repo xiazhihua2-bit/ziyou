@@ -17325,17 +17325,14 @@ XJ.views.networth = (function () {
     ['6m', '近6月'], ['ytd', '今年'], ['all', '全部'], ['custom', '自定义'],
   ];
   var METRICS = [['mv', '持仓市值'], ['nw', '区间收益'], ['ret', '收益率']];
-  var MODES = [['line', '曲线收益率'], ['candle', 'K线收益率']];
-  var RET_MODES = [['twr', '时间加权估算'], ['cost', '成本收益率']];
 
   /* 同一张卡挂两处（首页 + 账户分析），每处一套**独立**的控件状态：
-     ns = ''    → nwMetric / nwRange / nwGran / nwBeg / nwEnd / nwMode / nwCollapsed
+     ns = ''    → nwMetric / nwRange / nwGran / nwBeg / nwEnd / nwCollapsed
      ns = 'an'  → anNwMetric / anNwRange / …（前缀 + 首字母大写）
      app.js 的动作处理器通过 keyOf() 写入对应实例，互不影响。 */
   var NS_BASE = {
     metric: 'nwMetric', range: 'nwRange', gran: 'nwGran',
-    beg: 'nwBeg', end: 'nwEnd', mode: 'nwMode', collapsed: 'nwCollapsed',
-    retMode: 'nwRetMode',
+    beg: 'nwBeg', end: 'nwEnd', collapsed: 'nwCollapsed',
   };
   function keyOf(ns, field) {
     var base = NS_BASE[field];
@@ -17394,15 +17391,10 @@ XJ.views.networth = (function () {
       if (sampled.length && sampled[0] !== points[0]) sampled.unshift(points[0]);
       return sampled;
     }
-    var costRet = res.series.map(function (p) {
-      var net = U.n0(p.net);
-      return { date: p.date, idx: net > 0 ? U.n0(p.nw) / net : null };
-    });
     var value = {
       range: range, beg: cr.beg, end: cr.end, res: res,
       series: sample(res.series),
       twr: sample(XJ.calc.twrIndex(res.series)),
-      costRet: sample(costRet),
     };
     /* 区间收益：与曲线用同一份（降采样后的）序列，保证「大数字 == 曲线末点」 */
     value.rangeRet = XJ.calc.rangeReturn(res.series);
@@ -17439,7 +17431,6 @@ XJ.views.networth = (function () {
     }
     var metricV = getUI(ns, 'metric');
     var metric = (metricV === 'nw' || metricV === 'ret') ? metricV : 'mv';
-    var mode = getUI(ns, 'mode') === 'candle' ? 'candle' : 'line';
     var gran = getUI(ns, 'gran') === 'month' ? 'month' : 'day';
     var collapsed = XJ.store.folded(keyOf(ns, 'collapsed'));   // 默认折叠（util.FOLD.collapsed）
     var beg = getUI(ns, 'beg') || '';
@@ -17457,9 +17448,7 @@ XJ.views.networth = (function () {
     var granLabel = gran === 'month' ? '月粒度' : '日粒度';
     var isPct = metric === 'ret';
     var isToday = b.range === 'today';
-    /* 收益率口径：twr（时间加权）| cost（成本收益率）。只影响收益率模式 */
-    var retMode = getUI(ns, 'retMode') === 'cost' ? 'cost' : 'twr';
-    var retLabel = retMode === 'cost' ? '成本收益率' : isToday ? '当日涨跌幅' : '时间加权估算';
+    var retLabel = isToday ? '当日涨跌幅' : '收益率';
 
     var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
@@ -17474,7 +17463,7 @@ XJ.views.networth = (function () {
       '</button></div>';
 
     if (collapsed && isToday) {
-      var minuteSeries = buildIntraday(st, metric, retMode).filter(function (item) { return item.key === metric; })[0];
+      var minuteSeries = buildIntraday(st, metric).filter(function (item) { return item.key === metric; })[0];
       var minuteLast = minuteSeries && minuteSeries.points[minuteSeries.points.length - 1];
       html += '<div class="nw-mini"><span class="nw-mini-v" data-anim="B">' +
         (minuteLast ? (isPct ? U.signPct(minuteLast.pct) : U.moneySign(minuteLast.pct)) : '—') +
@@ -17490,10 +17479,7 @@ XJ.views.networth = (function () {
         /* 折叠态同样显示「区间收益」，不与展开后的大数字打架 */
         var miniNum = (metric === 'nw' && b.rangeRet) ? b.rangeRet.gain : lastC[metric];
         var miniPct = null;
-        if (isPct && retMode === 'cost' && b.costRet.length) {
-          var miniCost = b.costRet[b.costRet.length - 1].idx;
-          miniPct = miniCost === null ? null : miniCost * 100;
-        } else if (isPct && b.twr.length) {
+        if (isPct && b.twr.length) {
           miniPct = b.twr[b.twr.length - 1].idx * 100 - 100;
         }
         mini = '<span class="nw-mini-v" data-anim="B">' +
@@ -17519,14 +17505,6 @@ XJ.views.networth = (function () {
       }).join('') + '</div>') +
       '</div>';
 
-    /* 收益率口径切换（只在收益率模式下出现）：时间加权 / 成本收益率 */
-    if (isPct) {
-      html += '<div class="nw-ranges nw-ranges-top nw-retmodes">' + RET_MODES.map(function (m) {
-        return '<button class="chip' + (m[0] === retMode ? ' active' : '') +
-          '" data-act="setNwRetMode" data-ns="' + ns + '" data-v="' + m[0] + '">' + (isToday && m[0] === 'twr' ? '当日涨跌幅' : m[1]) + '</button>';
-      }).join('') + '</div>';
-    }
-
     /* 区间条（对齐参考图：当日/本月/近三月/近6月/今年/全部/自定义） */
     html += '<div class="nw-ranges nw-ranges-top">' + RANGES.map(function (r) {
       return '<button class="chip' + (r[0] === b.range ? ' active' : '') +
@@ -17544,8 +17522,6 @@ XJ.views.networth = (function () {
 
     /* ---- 组装要画的数据 ---- */
     var chartSeries = [];
-    var candles = null;
-    var candleName = '';
     var common = null;
     var intradayMissing = [];
 
@@ -17554,18 +17530,8 @@ XJ.views.networth = (function () {
          早先只有收益率分支处理「当日」，另两种指标落到日粒度序列上——而「当日」区间下日序列
          只剩 1 个点，于是必然命中空态，看起来像「曲线不显示」。
          当日没有「共同起点」一说（横轴是时刻不是日期），故不计算 common。 */
-      chartSeries = buildIntraday(st, metric, retMode);
+      chartSeries = buildIntraday(st, metric);
       intradayMissing = buildIntraday.missing || [];
-    } else if (isPct && retMode === 'cost') {
-      /* 成本收益率：直接画【水平值】= 累计收益 ÷ 累计净投入。
-         刻意**不叠加指数** —— 指数没有「本金」概念，两者零点不同（组合从 0% 起步、
-         指数归一化到共同起点），叠在一起比会被误读。口径行里写明了。 */
-      chartSeries = [{
-        key: 'ret', name: '成本收益率', color: MK.METRIC_COLORS.ret,
-        points: b.costRet.filter(function (p) { return p.idx !== null; }).map(function (p) {
-          return { date: p.date, pct: Math.round(p.idx * 10000) / 100 };
-        }),
-      }];
     } else if (isPct) {
       /* 组合收益率：与指数取共同起点，才谈得上可比 */
       var idxPts0 = b.twr.map(function (p) { return { date: p.date, idx: p.idx }; });
@@ -17593,15 +17559,6 @@ XJ.views.networth = (function () {
         });
       }
       rawIdx.forEach(function (r) {
-        if (mode === 'candle') {
-          /* K线模式：只画组合折线 + **第一个**选中指数的蜡烛（组合没有 OHLC）。
-             否则一堆指数曲线会把蜡烛整片盖住，什么也看不出来。 */
-          if (!candles) {
-            candles = XJ.calc.indexCandles(r.bars, common);
-            candleName = r.def.name;
-          }
-          return;
-        }
         var pts;
         if (gran === 'month') {
           var mBars = XJ.calc.downsample(r.bars.map(function (bar) {
@@ -17630,10 +17587,8 @@ XJ.views.networth = (function () {
       }
     }
 
-    /* ---- 指数图例（多选） ----
-       成本收益率模式不叠加指数，因此同步隐藏指数图例。
-       「曲线/K线」切换只在非当日且非成本收益率模式下显示。 */
-    if (isPct && retMode !== 'cost') {
+    /* ---- 指数图例（多选） ---- */
+    if (isPct) {
       var usableIdx = MK.INDICES.filter(function (d) { return MK.indexHasHistory(d.key); });
       html += '<div class="nw-idx">' + usableIdx.map(function (d) {
         var on = (st.state.settings.indexCompare || []).indexOf(d.key) >= 0;
@@ -17646,17 +17601,6 @@ XJ.views.networth = (function () {
           U.esc(d.name) + (usable ? '' : '<em class="nw-idxno">当日无分时</em>') +
           '</button>';
       }).join('') + '</div>';
-      /* 曲线 / K 线切换（当日无 K 线） */
-      if (!isToday) {
-        html += '<div class="nw-modes">' +
-          '<div class="segmented nw-seg">' + MODES.map(function (m) {
-            return '<button class="' + (m[0] === mode ? 'active' : '') + '" data-act="setNwMode" data-ns="' + ns +
-              '" data-v="' + m[0] + '">' + m[1] + '</button>';
-          }).join('') + '</div>' +
-          '<div class="spacer" style="flex:1"></div>' +
-          '<span class="tiny">' + (mode === 'candle' ? '蜡烛为选中指数' : '') + '</span>' +
-          '</div>';
-      }
     }
 
     /* ---- 数据不足时给空态（放在图例之后，这样指数选择条仍然可见可操作） ---- */
@@ -17704,15 +17648,7 @@ XJ.views.networth = (function () {
 
     /* ---- 大数字 ---- */
     var delta = null;
-    if (isPct && !isToday && retMode === 'cost') {
-      /* 成本收益率：大数字就是当前水平值（不是相对起点的变化） */
-      var crLast = b.costRet.length ? b.costRet[b.costRet.length - 1] : null;
-      var crv = crLast && crLast.idx !== null ? crLast.idx * 100 : null;
-      html += '<div class="nw-amount' + (crv !== null && crv < 0 ? ' down' : '') + '" data-anim="S">' +
-        (crv === null ? '—' : U.signPct(crv)) + '</div>';
-      html += '<div class="tiny nw-sub">成本收益率 = 累计收益 ÷ 累计净投入（含股息）' +
-        (crLast ? ' · 截至 ' + U.esc(crLast.date) : '') + '</div>';
-    } else if (isPct && !isToday) {
+    if (isPct && !isToday) {
       var lastIdx = b.twr.length ? b.twr[b.twr.length - 1] : null;
       var baseIdx = null;
       if (common) {
@@ -17750,9 +17686,7 @@ XJ.views.networth = (function () {
       var curP = lastT ? lastT.pct : null;
       html += '<div class="nw-amount' + (curP !== null && curP < 0 ? ' down' : '') + '" data-anim="S">' +
         (curP === null ? '—' : U.signPct(curP)) + '</div>';
-      html += '<div class="tiny nw-sub">' +
-        (retMode === 'cost' ? '成本收益率 = 当日参考盈亏 ÷ 累计净投入' : '组合当日涨跌幅（较昨收）') +
-        ' · 当日' + dayHint + '盘中' +
+      html += '<div class="tiny nw-sub">组合当日涨跌幅（较昨收） · 当日' + dayHint + '盘中' +
         (lastT ? ' · 截至 ' + U.esc(lastT.date) : '') + '</div>';
       /* 当日参考盈亏（金额）：相对昨收。用户明确要的就是这一行 */
       var tpR = buildIntraday.todayPnl;
@@ -17832,45 +17766,31 @@ XJ.views.networth = (function () {
       return { key: s.key, name: s.name, color: s.color, points: s.points };
     });
     html += '<div class="nw-chart">' + XJ.chart.renderCompare(chartPts, {
-      mode: isToday ? 'line' : mode, candles: candles, xTicks: 4,
-      area: chartPts.length === 1 || mode === 'line',
+      mode: 'line', xTicks: 4, area: true,
       unit: isPct ? '%' : 'money',
       fmtY: isPct ? U.pctAxis : U.moneyAxis,
     }) + '</div>';
 
-    /* 图例：与曲线同色；K线模式额外标明蜡烛属于哪个指数 */
+    /* 图例：与曲线同色 */
     html += '<div class="nw-legend nw-legend-left">' + chartSeries.map(function (s) {
       return '<span><i style="background:' + s.color + '"></i>' + U.esc(s.name) + '</span>';
-    }).join('') +
-      (candles && candles.length
-        ? '<span><i class="candle"></i>' + U.esc(candleName) + ' 收益率 K 线</span>' : '') +
-      '</div>';
+    }).join('') + '</div>';
 
     /* 口径与缺口说明 */
     var notes = [];
     if (isToday) {
       notes.push('当日为分时曲线：按各标的的分钟报价对齐后累加，某只标的缺某个时刻的报价时沿用其前值');
       if (isPct) {
-        notes.push(retMode === 'cost'
-          ? '成本收益率 = 当日参考盈亏 ÷ 累计净投入（每一元本金今天赚了多少）'
-          : '涨跌幅以【昨收】为基准（与同花顺/券商一致），指数同样按昨收归一化；' +
-            '尚未开盘的标的在分子里贡献 0、在分母里照常占权重，所以不会把涨幅放大');
+        notes.push('涨跌幅以【昨收】为基准（与同花顺/券商一致），指数同样按昨收归一化；' +
+          '尚未开盘的标的在分子里贡献 0、在分母里照常占权重，所以不会把涨幅放大');
       } else if (metric === 'nw') {
         notes.push('当日参考收益 = 当前持股数 ×（分时价格 − 昨收），按币种折算后汇总，包含隔夜跳空');
       } else {
         notes.push('持仓市值按分时价格折算人民币；跨市场标的按设置里的汇率换算');
       }
     } else if (isPct) {
-      if (retMode === 'cost') {
-        notes.push('成本收益率 = 累计收益 ÷ 累计净投入（含股息），即「每一元本金赚了多少」；' +
-          '刻意不叠加指数 —— 指数没有本金概念，两者零点不同，叠在一起比会被误读');
-      } else {
-        notes.push('时间加权收益率按日估算：买入投入视为期初流入，卖出净得视为期末流出；日收益因子 =（期末资产 + 当日取出）÷（期初资产 + 当日投入），再逐日连乘。费用与股息计入收益；缺少成交时点的组合估值，无法精确还原日内收益');
-        notes.push('指数涨幅按同一区间起点归一化；不同市场交易日不同，取共同起点');
-      }
-      if (mode === 'candle' && candles && candles.length) {
-        notes.push('蜡烛为「' + candleName + '」的收益率 K 线（组合没有 K 线，仍以折线显示）');
-      }
+      notes.push('时间加权收益率按日估算：买入投入视为期初流入，卖出净得视为期末流出；日收益因子 =（期末资产 + 当日取出）÷（期初资产 + 当日投入），再逐日连乘。费用与股息计入收益；缺少成交时点的组合估值，无法精确还原日内收益');
+      notes.push('指数涨幅按同一区间起点归一化；不同市场交易日不同，取共同起点');
     } else if (metric === 'nw') {
       notes.push('区间收益 = 区间末累计总收益 − 区间首累计总收益（曲线从 0 起）；' +
         '累计总收益 = 持仓总市值 + 累计已收分红 − 累计净投入（已收分红按留存现金计入，买卖按资金进出处理）');
@@ -17967,16 +17887,10 @@ XJ.views.networth = (function () {
    *   区间收益 → 相对昨收的当日参考盈亏，包含开盘跳空
    * @param metric 'ret' | 'mv' | 'nw'
    */
-  function buildIntraday(st, metric, retMode) {
+  function buildIntraday(st, metric) {
     var out = [];
     var acc = st.acc();
     var hs = XJ.calc.holdings(st.state, acc);
-    var mode = retMode === 'cost' ? 'cost' : 'twr';
-
-    /* 成本收益率分母必须涵盖当前全部持仓，不能按是否有日线筛掉本金。 */
-    function netInvestedCny() {
-      return hs.reduce(function (total, h) { return total + U.n0(h.netInvestedCny); }, 0);
-    }
 
     /* ---- 组合分时：按时间戳对齐后累加 ----
        分时来自 state.minuteCache（落盘、收盘后仍在），只取「最近一个交易日」那批，
@@ -17998,16 +17912,10 @@ XJ.views.networth = (function () {
       var name = metric === 'nw' ? '当日参考收益' : metric === 'ret' ? '组合' : '持仓市值';
 
       if (metric === 'ret') {
-        /* 收益率 = 当刻盈亏 ÷ 分母。两个口径共用同一个分子（相对昨收的当日参考盈亏）：
-             twr  → ÷ 全组合昨收市值（= 当日涨跌幅，与同花顺一致）
-             cost → ÷ 累计净投入（每一元本金今天赚了多少）
-           分母必须 > 0，否则算出无意义的大数 */
         var denom = U.n0(al.base);
-        if (mode === 'cost') denom = netInvestedCny();
         if (denom > 0) {
-          var isCost = mode === 'cost';
           out.push({
-            key: 'ret', name: isCost ? '成本收益率' : name, color: color,
+            key: 'ret', name: name, color: color,
             points: mvPts.map(function (p) {
               return { date: p.t, pct: Math.round((U.n0(p.pnl) / denom) * 10000) / 100 };
             }),
@@ -18037,8 +17945,8 @@ XJ.views.networth = (function () {
       };
     })();
 
-    /* ---- 指数分时（仅收益率且非成本收益率模式叠加，与日粒度口径一致） ---- */
-    if (metric === 'ret' && mode !== 'cost') {
+    /* ---- 指数分时（仅收益率模式叠加） ---- */
+    if (metric === 'ret') {
       var im = st.indexMinute || {};
       (st.state.settings.indexCompare || []).forEach(function (key) {
         var def = MK.indexDef(key);
@@ -25366,15 +25274,6 @@ XJ.views.symbol = (function () {
     S.setUI(nwPatch(ns, { metric: (v === 'nw' || v === 'ret') ? v : 'mv' }));
     /* 切到收益率时，如果指数历史还没拉过就先拉一次 */
     if (v === 'ret') ensureIndexData(false);
-  });
-
-  UI.on('setNwMode', function (node) {
-    S.setUI(nwPatch(nwNs(node), { mode: node.getAttribute('data-v') === 'candle' ? 'candle' : 'line' }));
-  });
-
-  /* 收益率口径：时间加权（TWR）/ 成本收益率。只影响收益率模式的取数与文案 */
-  UI.on('setNwRetMode', function (node) {
-    S.setUI(nwPatch(nwNs(node), { retMode: node.getAttribute('data-v') === 'cost' ? 'cost' : 'twr' }));
   });
 
   /** 勾选 / 取消对比指数 */
