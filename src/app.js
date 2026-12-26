@@ -1625,7 +1625,7 @@
   UI.on('closeSheet', function () { UI.closeSheet(); });
 
   UI.on('switchAccount', function (node) {
-    S.setUI({ accountId: node.getAttribute('data-id'), selDate: null });
+    S.setUI({ accountId: node.getAttribute('data-id'), selDate: null, calPnlDate: null });
     refreshAll({ silent: true });
   });
 
@@ -2163,7 +2163,18 @@
 
   UI.on('selDate', function (node) {
     var d = node.getAttribute('data-date');
-    S.setUI({ selDate: d || null });
+    if (!d) { S.setUI({ selDate: null, calPnlDate: null }); return; }
+    if (d === S.ui.selDate && d === S.ui.calPnlDate) {
+      S.setUI({ selDate: null, calPnlDate: null });
+    } else {
+      S.setUI({ selDate: d, calPnlDate: d });
+    }
+  });
+
+  UI.on('selPnlDate', function (node) {
+    var d = node.getAttribute('data-date');
+    if (!d || d === S.ui.calPnlDate) S.setUI({ calPnlDate: null });
+    else S.setUI({ calPnlDate: d, selDate: null });
   });
 
   UI.on('setCalType', function (node) {
@@ -2175,18 +2186,18 @@
   UI.on('calPrev', function () {
     var y = S.ui.calYear, m = S.ui.calMonth - 1;
     if (m < 1) { m = 12; y--; }
-    S.setUI({ calYear: y, calMonth: m, selDate: null });
+    S.setUI({ calYear: y, calMonth: m, selDate: null, calPnlDate: null });
   });
 
   UI.on('calNext', function () {
     var y = S.ui.calYear, m = S.ui.calMonth + 1;
     if (m > 12) { m = 1; y++; }
-    S.setUI({ calYear: y, calMonth: m, selDate: null });
+    S.setUI({ calYear: y, calMonth: m, selDate: null, calPnlDate: null });
   });
 
   UI.on('calToday', function () {
     var n = new Date();
-    S.setUI({ calYear: n.getFullYear(), calMonth: n.getMonth() + 1, selDate: null, annualMonth: null });
+    S.setUI({ calYear: n.getFullYear(), calMonth: n.getMonth() + 1, selDate: null, calPnlDate: null, annualMonth: null });
     UI.toast('已回到今天');
   });
 
