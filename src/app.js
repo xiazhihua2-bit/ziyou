@@ -3428,15 +3428,6 @@
     if (v === 'ret') ensureIndexData(false);
   });
 
-  UI.on('setNwMode', function (node) {
-    S.setUI(nwPatch(nwNs(node), { mode: node.getAttribute('data-v') === 'candle' ? 'candle' : 'line' }));
-  });
-
-  /* 收益率口径：时间加权（TWR）/ 成本收益率。只影响收益率模式的取数与文案 */
-  UI.on('setNwRetMode', function (node) {
-    S.setUI(nwPatch(nwNs(node), { retMode: node.getAttribute('data-v') === 'cost' ? 'cost' : 'twr' }));
-  });
-
   /** 勾选 / 取消对比指数 */
   UI.on('toggleIndex', function (node) {
     var key = node.getAttribute('data-v');
