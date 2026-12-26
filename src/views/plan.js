@@ -152,7 +152,7 @@ XJ.views.plan = (function () {
     var minMap = st.intradayFor ? st.intradayFor(syms) : {};
     if (!minMap || !Object.keys(minMap).length) return [];
     var fx = (st.state.settings && st.state.settings.fx) || {};
-    var rateFn = function (sym) { return fx[XJ.market.currency(sym)] || 1; };
+    var rateFn = function (cur) { return X.fxRate(cur, fx) || 1; };
     var prevMap = {};
     hs.forEach(function (h) {
       var pc = U.num(h.prevClose);
@@ -160,8 +160,9 @@ XJ.views.plan = (function () {
       if (pc !== null && pc > 0) prevMap[h.symbol] = pc;
     });
     var al = X.alignMinute(hs, minMap, rateFn, { full: true, prev: prevMap });
+    var base = U.n0(al && al.base);
     return (al && al.points || []).map(function (p) {
-      return { date: p.t, pct: p.mv };
+      return { date: p.t, pct: Math.round((base + U.n0(p.pnl)) * 100) / 100 };
     });
   }
 
@@ -221,7 +222,7 @@ XJ.views.plan = (function () {
       var pts = buildIntradayMv(st);
       if (pts.length > 1) {
         chartHtml = XJ.chart.renderCompare(
-          [{ name: 'FI 本金（当日）', color: '#3FA9C9', points: pts }],
+          [{ name: 'FI 本金（当日）', color: 'var(--chart-mv)', points: pts }],
           { unit: 'money', fmtY: function (v) { return U.moneyAxis(v); }, xTicks: 4, area: true, chartKey: 'firePr' });
       } else {
         chartNote = '<div class="tiny" style="padding:8px 0">当日分时数据暂缺（收盘后或新装设备），切到其他时间尺度查看历史。</div>';
@@ -230,7 +231,7 @@ XJ.views.plan = (function () {
       var sliced = slicePoints(pr.series, range, st.ui.firePrBeg, st.ui.firePrEnd, false);
       if (sliced.length > 1) {
         chartHtml = XJ.chart.renderCompare(
-          [{ name: 'FI 本金', color: '#3FA9C9', points: sliced.map(function (p) { return { date: p.date, pct: p.mv }; }) }],
+          [{ name: 'FI 本金', color: 'var(--chart-mv)', points: sliced.map(function (p) { return { date: p.date, pct: p.mv }; }) }],
           { unit: 'money', fmtY: function (v) { return U.moneyAxis(v); }, xTicks: 4, area: true, chartKey: 'firePr' });
       } else {
         chartNote = '<div class="tiny" style="padding:8px 0">该区间内数据不足，换一个更宽的时间尺度试试。</div>';
@@ -296,7 +297,7 @@ XJ.views.plan = (function () {
     var chartSvg = '';
     if (points.length > 1) {
       chartSvg = XJ.chart.renderCompare(
-        [{ name: '被动收入覆盖率', color: '#007AFF', points: points }],
+        [{ name: '被动收入覆盖率', color: 'var(--chart-nw)', points: points }],
         { unit: '%', fmtY: function (v) { return v.toFixed(0) + '%'; }, xTicks: 4,
           area: true, hline: { value: 100, color: 'var(--payout)', label: '100%' }, chartKey: 'fireCov' });
     }
