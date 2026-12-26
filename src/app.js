@@ -90,8 +90,8 @@
     }
 
     var meta = {
-      overview: ['SPACEX', '轨道股息遥测终端', 'STARLINK'],
-      watchlist: ['自选', '星链行情 · 实时盯盘', 'WATCHLIST'],
+      overview: ['SPACEX', '轨道股息遥测终端', 'LIVE | PORTFOLIO ONBOARD'],
+      watchlist: ['自选', '星链行情 · 实时盯盘', 'WATCHLIST FEED'],
       calendar: ['分红日历', '发射窗口 · 登记 · 除权 · 派息', 'LAUNCH WINDOW'],
       find: ['FIRE', '逃逸速度 · 被动收入试算', 'ESCAPE VELOCITY'],
       mine: ['我的', '星舰基地 · 账户 · 设置', 'STARBASE CMD'],
@@ -113,8 +113,8 @@
     return '<div class="topbar-row">' +
       '<div class="top-heading">' +
       '<div class="top-title-line">' + titleEl +
-      '<span class="top-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
-      '<i aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNCING' : meta[2]) + '</span></div>' +
+      '<span class="sx-feed-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
+      '<i class="sx-live-dot" aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC | UPLINK' : meta[2]) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
