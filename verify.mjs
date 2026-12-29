@@ -4611,6 +4611,42 @@ section('46 · 自选多分组 + A股 RPT_VALUEANALYSIS_DET 兜底接口');
   eq('XJ.fetcher.fetchEmCnCloses 已导出', typeof XJ.fetcher.fetchEmCnCloses, 'function');
 }
 
+section('47 · A 股分红双源合并（特别分配 / 预披露 / 否决 / 送转股折算）');
+{
+  const F = XJ.fetcher;
+  eq('CN_PLAN_VER = 2', F.CN_PLAN_VER, 2);
+  eq('parseBonusItPer10 提取送转股', F.parseBonusItPer10('10送8股转12股派39.74元'), 20);
+  eq('parsePretaxPer10 提取每10股派现', F.parsePretaxPer10('10派10.38元(含税)'), 10.38);
+  eq('parsePretaxPer10 支持每股派现文案', F.parsePretaxPer10('每股派0.52元'), 5.2);
+
+  const detBy = [
+    F.parsePlanRow({
+      SECURITY_CODE: '000538', REPORT_DATE: '2025-12-31 00:00:00',
+      PLAN_NOTICE_DATE: '2026-04-01', EX_DIVIDEND_DATE: '2026-04-30',
+      PRETAX_BONUS_RMB: 15.83, IMPL_PLAN_PROFILE: '10派15.83元', ASSIGN_PROGRESS: '实施分配',
+    }, 'sz000538'),
+  ];
+  const f10By = [
+    { REPORT_DATE: '2025特别分配', REPORT_TIME: '', NOTICE_DATE: '2025-09-17', EX_DIVIDEND_DATE: '2025-09-24', IMPL_PLAN_PROFILE: '10派10.19元', ASSIGN_PROGRESS: '实施方案' },
+    { REPORT_DATE: '2026重整计划', REPORT_TIME: '', NOTICE_DATE: '2026-10-01', IMPL_PLAN_PROFILE: '10转15', ASSIGN_PROGRESS: '实施方案' },
+  ];
+  const merged = F.mergeCnPlans(detBy, f10By, 'sz000538');
+  eq('47.1 特别分配合并并过滤重整计划', merged.length, 2);
+  close('47.2 云南白药 FY2025 = 2.602 元/股', XJ.calc.yieldFiscalSteps(merged)[0].perShare, 2.602, 1e-9);
+  const byd = [F.parsePlanRow({
+    REPORT_DATE: '2024-12-31', PLAN_NOTICE_DATE: '2025-03-25', EX_DIVIDEND_DATE: '2025-07-29',
+    PRETAX_BONUS_RMB: 39.74, BONUS_IT_RATIO: 20, IMPL_PLAN_PROFILE: '10送8转12派39.74元', ASSIGN_PROGRESS: '实施分配',
+  }, 'sz002594')];
+  close('47.3 送转股除权后按股本折算', XJ.calc.yieldNow(byd, 100, '2025-07-29'), (3.974 / 3), 1e-9);
+  const pre = [
+    F.parsePlanRow({ REPORT_DATE: '2024-06-30', PLAN_NOTICE_DATE: '2024-04-24', PRETAX_BONUS_RMB: null, IMPL_PLAN_PROFILE: '不超过净利润50%', ASSIGN_PROGRESS: '预披露' }, 'sz301525'),
+    F.parsePlanRow({ REPORT_DATE: '2024-12-31', PLAN_NOTICE_DATE: '2025-04-24', PRETAX_BONUS_RMB: 3.5, IMPL_PLAN_PROFILE: '10派3.5元', ASSIGN_PROGRESS: '实施分配' }, 'sz301525'),
+  ];
+  eq('47.4 未量化中期预披露不毒化整财年', XJ.calc.yieldFiscalSteps(pre).length, 1);
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+  eq('47.5 app.js 已接入 cnPlansNeedUpgrade 缓存自动升级', appSrc.includes('cnPlansNeedUpgrade(sym)'), true);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
