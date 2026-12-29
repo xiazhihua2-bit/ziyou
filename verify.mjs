@@ -3397,6 +3397,19 @@ section('【31】股息率曲线：财年分子 · 预案公告日生效 · 含�
   eq('yieldNow：生效日前 → null', XJ.calc.yieldNow(plansSwitch, 40, '2024-12-31'), null);
   eq('yieldNow：0 元 → null', XJ.calc.yieldNow(plansSwitch, 0, '2026-09-10'), null);
 
+  /* ---- yieldClosesOf（yieldHistory 优先，缺失回退 priceHistory）---- */
+  const ycYh = [['2025-01-02', 10], ['2025-01-03', 11]];
+  const ycPh = [['2024-01-02', 8], ['2024-01-03', 9]];
+  eq('yieldClosesOf：优先返回 yieldHistory.day',
+    XJ.calc.yieldClosesOf({ yieldHistory: { sh600036: { v: 2, day: ycYh } }, priceHistory: { sh600036: { points: ycPh } } }, 'sh600036'),
+    ycYh);
+  eq('yieldClosesOf：yieldHistory 缺失时退回 priceHistory.points',
+    XJ.calc.yieldClosesOf({ yieldHistory: {}, priceHistory: { sh600036: { points: ycPh } } }, 'sh600036'),
+    ycPh);
+  eq('yieldClosesOf：两者都缺 → null',
+    XJ.calc.yieldClosesOf({ yieldHistory: {}, priceHistory: {} }, 'sh600036'),
+    null);
+
   /* ---- 模型层：yieldHistory / benchHistory / showYieldBench 四同步点 ---- */
   const yst = XJ.model.defaultState();
   eq('defaultState 含 yieldHistory 容器', typeof yst.yieldHistory === 'object' && yst.yieldHistory !== null, true);
