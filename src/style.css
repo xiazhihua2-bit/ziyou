@@ -3368,12 +3368,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   box-shadow:0 40px 90px rgba(0,0,0,.04);
   border-bottom:1px solid rgba(0,0,0,.06);
 }
-.sx-bg-orbit{
-  position:absolute; inset:0; width:100%; height:100%; opacity:.38;
+#sx-space-fg{
+  position:fixed; inset:0; z-index:250; pointer-events:none; overflow:hidden;
+  color:#E2F2FF;
 }
-:root[data-theme="light"] .sx-bg-orbit{ opacity:.24; }
-.sx-bg-rocket{ filter:drop-shadow(0 0 6px rgba(125,211,252,.55)); }
-.sx-sl-dot{ filter:drop-shadow(0 0 3px currentColor); }
+:root[data-theme="light"] #sx-space-fg{
+  color:#0369A1;
+}
+#sx-space-fg .sx-bg-orbit{
+  position:absolute; inset:0; width:100%; height:100%; opacity:.68;
+  pointer-events:none;
+}
+:root[data-theme="light"] #sx-space-fg .sx-bg-orbit{ opacity:.52; }
+.sx-bg-rocket{ filter:drop-shadow(0 0 7px rgba(56,189,248,.72)); }
+.sx-sl-dot{ filter:drop-shadow(0 0 4px rgba(125,211,252,.65)); }
+.sx-bg-sat{ filter:drop-shadow(0 0 4px rgba(125,211,252,.55)); }
+:root[data-theme="light"] .sx-bg-rocket{ filter:drop-shadow(0 0 4px rgba(2,132,199,.36)); }
+:root[data-theme="light"] .sx-sl-dot,
+:root[data-theme="light"] .sx-bg-sat{ filter:drop-shadow(0 0 3px rgba(2,132,199,.30)); }
 .sx-beacon{ animation:sxLiveBlink 1.3s ease-in-out infinite; }
 .card{ background:rgba(10,10,12,.86); }
 :root[data-theme="light"] .card{ background:rgba(255,255,255,.90); }
