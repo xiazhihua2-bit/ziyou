@@ -427,7 +427,14 @@
       var needDomain = syms.filter(function (s) {
         return !(S.state.symbols[s] && S.state.symbols[s].domain);
       });
-      return XJ.fetcher.fetchCompanyDomains(needDomain).then(function (domains) {
+      var needHkTax = syms.filter(function (s) {
+        return XJ.market.assetType(s) === 'hk' && !(S.state.symbols[s] && typeof S.state.symbols[s].hkTaxRate === 'number');
+      });
+      return Promise.all([
+        XJ.fetcher.fetchCompanyDomains(needDomain),
+        needHkTax.length ? Promise.all(needHkTax.map(ensureHkTax)) : Promise.resolve([]),
+      ]).then(function (pair) {
+        var domains = pair[0] || {};
         if (isStale()) { abortStale(); return; }
         Object.keys(domains).forEach(function (s) {
           if (S.state.symbols[s]) S.state.symbols[s].domain = domains[s];
@@ -1058,7 +1065,13 @@
 
   function pullPlansFor(sym, silent) {
     if (!XJ.market.dividendSource(sym)) return Promise.resolve([]);
-    return XJ.fetcher.fetchDividends([sym]).then(function (res) {
+    var needTax = XJ.market.assetType(sym) === 'hk' &&
+      !(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
+    return Promise.all([
+      XJ.fetcher.fetchDividends([sym]),
+      needTax ? ensureHkTax(sym) : Promise.resolve(null),
+    ]).then(function (pair) {
+      var res = pair[0];
       var plans = (res && res.plans && res.plans[sym]) || [];
       plans.forEach(function (p) { storePlan(p); });
       C.applyAutoReceived(S.state);
@@ -1104,6 +1117,7 @@
       rec.hkSecType = info.hkSecType;
       rec.hkTaxRate = info.hkTaxRate;
       S.state.symbols[sym] = rec;
+      C.applyAutoReceived(S.state);
       return rec.hkTaxRate;
     }).catch(function () { return null; });
   }
@@ -2166,10 +2180,12 @@
     var record = id && S.state.received.find(function (r) { return r.recId === id && r.symbol === sym; });
     var accNow = record ? record.accountId : (S.acc() === C.ALL ? S.state.settings.defaultAccountId : S.acc());
     var h = C.holdings(S.state, S.acc()).filter(function (x) { return x.symbol === sym; })[0];
+    var hkTax = (XJ.market && XJ.market.hkTaxRateOf) ? XJ.market.hkTaxRateOf(sym, S.state.symbols && S.state.symbols[sym]) : 0;
+    var hkPct = hkTax > 0 ? Math.round(hkTax * 100) : 0;
     var html =
       UI.field('到账日期', UI.inputHtml('date', record ? record.exDividendDate : U.today(), { type: 'date' })) +
       '<div class="field-row">' +
-      UI.field('每股分红（' + XJ.market.currency(sym) + '）',
+      UI.field('每股分红（' + XJ.market.currency(sym) + (hkPct ? '，扣' + hkPct + '%税后' : '') + '）',
         '<input type="text" inputmode="decimal" data-k="perShare" data-input="rcPreview" value="' + U.esc(record ? record.perShareAmount : '') + '">') +
       UI.field('登记数量（股）',
         '<input type="text" inputmode="decimal" data-k="qty" data-input="rcPreview" value="' + U.esc(record ? record.qtyAtRecord : (h ? h.qty : '')) + '">') +
@@ -2178,7 +2194,9 @@
       UI.field('券商实收金额（' + XJ.market.currency(sym) + '，可选）', UI.inputHtml('amount', record ? record.amount : '', { inputmode: 'decimal' })) +
       '<div class="tiny" id="xj-rc-preview" style="margin-bottom:12px">金额 = 每股分红 × 登记数量</div>' +
       '<button class="btn-block" data-act="saveReceive" data-symbol="' + U.esc(sym) + '" data-id="' + U.esc(record ? record.recId : '') + '">保存到账记录</button>' +
-      '<div class="tiny" style="margin-top:10px">手工补录的记录标记为「手动」，不会被自动同步覆盖。</div>';
+      '<div class="tiny" style="margin-top:10px">' +
+      (hkPct ? '港股通分红已按扣 ' + hkPct + '% 股息税口径自动估算与录入，请以券商实际入账核对。' : '') +
+      '手工补录的记录标记为「手动」，不会被自动同步覆盖。</div>';
     UI.openSheet({ title: (record ? '核对分红 · ' : '补录分红 · ') + S.symbolName(sym), html: html });
   });
 
