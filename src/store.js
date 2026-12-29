@@ -266,7 +266,20 @@ XJ.store = (function () {
     wlItems: function (groupId) {
       XJ.model.ensureWatchlist(this.state);
       var items = this.state.watchlist.items || [];
-      if (!groupId || groupId === 'all') return items.slice();
+      if (!groupId || groupId === 'all') {
+        var sorted = items.slice().sort(function (a, b) {
+          return String(a.addedAt || '').localeCompare(String(b.addedAt || ''));
+        });
+        var seen = {};
+        var out = [];
+        for (var i = 0; i < sorted.length; i++) {
+          var it = sorted[i];
+          if (!it || !it.symbol || seen[it.symbol]) continue;
+          seen[it.symbol] = true;
+          out.push(it);
+        }
+        return out;
+      }
       if (groupId === 'holding') {
         var hs = XJ.calc.holdings(this.state, this.acc());
         return hs.map(function (h) { return { itemId: 'hold:' + h.symbol, groupId: 'holding', symbol: h.symbol, holding: true }; });
@@ -283,6 +296,19 @@ XJ.store = (function () {
     wlGroupOf: function (symbol) {
       var it = (this.state.watchlist.items || []).filter(function (x) { return x.symbol === symbol; })[0];
       return it ? it.groupId : null;
+    },
+
+    /** 该 symbol 所在的全部自分组 ID（去重，按加入顺序） */
+    wlGroupsOf: function (symbol) {
+      XJ.model.ensureWatchlist(this.state);
+      var seen = {};
+      var out = [];
+      (this.state.watchlist.items || []).forEach(function (it) {
+        if (!it || it.symbol !== symbol || !it.groupId || seen[it.groupId]) return;
+        seen[it.groupId] = true;
+        out.push(it.groupId);
+      });
+      return out;
     },
 
     /** 加自选：同组同代码唯一；顺手建 symbols 记录（联想名），行情刷新会自动补全 */
@@ -306,6 +332,22 @@ XJ.store = (function () {
       this.commit(function (s) {
         XJ.model.ensureWatchlist(s);
         s.watchlist.items = s.watchlist.items.filter(function (it) { return it.itemId !== itemId; });
+      });
+    },
+
+    wlRemoveFromGroup: function (groupId, symbol) {
+      this.commit(function (s) {
+        XJ.model.ensureWatchlist(s);
+        s.watchlist.items = s.watchlist.items.filter(function (it) {
+          return !(it.groupId === groupId && it.symbol === symbol);
+        });
+      });
+    },
+
+    wlRemoveAll: function (symbol) {
+      this.commit(function (s) {
+        XJ.model.ensureWatchlist(s);
+        s.watchlist.items = s.watchlist.items.filter(function (it) { return it.symbol !== symbol; });
       });
     },
 
