@@ -94,10 +94,10 @@ XJ.views.watchlist = (function () {
     var out = '';
     var y = XJ.calc.yieldNow(plans, price, U.today());
     if (y !== null) out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
-    var cache = st.state.yieldHistory && st.state.yieldHistory[sym];
+    var closes = XJ.calc.yieldClosesOf(st.state, sym);
     var w = pctWinOf(st);
-    if (cache && cache.day && cache.day.length >= 2) {
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: w, today: U.today(), price: price });
+    if (closes && closes.length >= 2) {
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: w, today: U.today(), price: price });
       if (r && r.insufficient) {
         /* 次新股/上市不足半年的样本太少：明确写出来，别让用户以为是坏了 */
         out += '<u class="wl-pct lo" title="近 ' + w + ' 年只有 ' + r.days +
@@ -119,9 +119,10 @@ XJ.views.watchlist = (function () {
 
   /** 数据到齐后就地填这一行（app.ensurePctData 完成后调用，不整页重绘） */
   function fillYield(sym) {
-    var el = document.querySelector('.wl-yld[data-yld="' + sym + '"]');
-    if (!el) return;
-    el.innerHTML = yieldInner(XJ.store, sym);
+    var nodes = document.querySelectorAll('.wl-yld[data-yld="' + sym + '"]');
+    if (!nodes.length) return;
+    var html = yieldInner(XJ.store, sym);
+    for (var i = 0; i < nodes.length; i++) nodes[i].innerHTML = html;
   }
 
   /* ---------------- 30 秒实时节拍（只在自选页、只在开市时） ----------------
@@ -255,16 +256,18 @@ XJ.views.watchlist = (function () {
     spots.forEach(function (el) { sparkObserver.observe(el); });
   }
 
-  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 / 港股 存在这个节点）。
+  /* 分位数据懒加载：观察进视口的 .wl-row（内含 .wl-yld，避免空 <i> 0×0 永不触发 IO）。
      数据到齐后 app.ensurePctData 调 fillYield 就地填，不整页重绘。 */
   var yieldObserver = null;
   function bindYield() {
     if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
-    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'));
+    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'))
+      .map(function (el) { return el.closest('.wl-row') || el; });
     if (!spots.length) return;
     var ask = function (el) {
-      var sym = el.getAttribute('data-yld');
-      if (XJ.app && XJ.app.ensurePctData) XJ.app.ensurePctData(sym);
+      var y = el.matches('.wl-yld[data-yld]') ? el : el.querySelector('.wl-yld[data-yld]');
+      var sym = (y && y.getAttribute('data-yld')) || el.getAttribute('data-sym');
+      if (sym && XJ.app && XJ.app.ensurePctData) XJ.app.ensurePctData(sym);
     };
     if (typeof IntersectionObserver === 'undefined') { spots.forEach(ask); return; }
     yieldObserver = new IntersectionObserver(function (entries) {
@@ -273,7 +276,7 @@ XJ.views.watchlist = (function () {
         yieldObserver.unobserve(en.target);
         ask(en.target);
       });
-    }, { rootMargin: '120px' });
+    }, { rootMargin: '240px' });
     spots.forEach(function (el) { yieldObserver.observe(el); });
   }
 
@@ -466,10 +469,9 @@ XJ.views.watchlist = (function () {
     liveSyms = rows.filter(function (it) {
       return !it.holding && XJ.market.supportsWatchlistYield(it.symbol);
     }).map(function (it) { return it.symbol; });
-    /* 按当前排序取前 N 只预取分位数据：这些行可能还落在视口外（尤其升序/降序把
-       原本靠上的行挤下去），光靠 IntersectionObserver 会一直「缺失」而永远排最后。
-       冷却与去重都在 app.ensurePctData 里，这里重复调用是安全的。 */
-    if (XJ.wlSort.stateOf(cur).dir !== 'none') prepPct(rows.slice(0, PCT_PREFETCH));
+    /* 主动预取前 N 只分位数据：ensurePctData 对已就绪条目为 O(1) 跳过，
+       能避免未排序状态下首屏卡片因 IO 延迟或空占位一直缺分位。 */
+    prepPct(rows.slice(0, PCT_PREFETCH));
     html += listHtml(st, cur, rows);
     return html;
   }
