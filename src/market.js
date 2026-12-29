@@ -247,6 +247,11 @@ XJ.market = (function () {
     var t = assetType(symbol);
     return supportsDividend(symbol) && t !== 'of' && t !== 'us';
   }
+  /** 该标的是否在自选股票卡片上展示「股息率 + 分位」（A股/北交所 + 港股） */
+  function supportsWatchlistYield(symbol) {
+    var t = assetType(symbol);
+    return t === 'stock' || t === 'hk';
+  }
   /** 分红数据源的中文说明（用于界面提示） */
   function dividendSourceLabel(symbol) {
     return ({
@@ -644,6 +649,7 @@ XJ.market = (function () {
     orgInfoQuery: orgInfoQuery,
     isQuoteable: isQuoteable, dividendSource: dividendSource, quoteChangePct: quoteChangePct,
     supportsDividend: supportsDividend, supportsYieldCurve: supportsYieldCurve,
+    supportsWatchlistYield: supportsWatchlistYield,
     dividendSourceLabel: dividendSourceLabel,
     secucodeOf: secucodeOf, logoUrl: logoUrl, logoVerdict: logoVerdict,
     rootDomain: rootDomain, cleanDomain: cleanDomain,
