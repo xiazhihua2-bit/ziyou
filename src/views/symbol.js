@@ -111,8 +111,12 @@ XJ.views.symbol = (function () {
         '</div></div>';
     }
 
-    /* ---- 序列（只保留算得出股息率的点） ---- */
-    var all = XJ.calc.dividendYieldSeries(plans, closes);
+    /* ---- 序列（只保留算得出股息率的点；港股按港股通股息税率折算为税后） ---- */
+    var hkTax = XJ.calc.hkTaxRate(st.state, symbol);
+    var hkNet = XJ.calc.hkNetFactor(st.state, symbol);
+    var all = XJ.calc.dividendYieldSeries(plans, closes).map(function (p) {
+      return hkNet === 1 ? p : { date: p.date, y: p.y * hkNet, year: p.year };
+    });
     if (all.length < 2) {
       /* 价格有了，但没有任何一天落在财年生效日之后（例如刚上市的新股） */
       return open + head('—') +
@@ -124,7 +128,9 @@ XJ.views.symbol = (function () {
        刻意不用时间轴选区去切样本：均值是「该财年」的属性，不该随缩放而变。 */
     var avgMode = st.ui.yieldAvgMode === 'cum' ? 'cum' : 'year';
     var avgGroups = XJ.calc.yieldYearAverages(plans, closes);
-    var avgAll = XJ.calc.yieldAverageSeries(plans, closes, avgMode);
+    var avgAll = XJ.calc.yieldAverageSeries(plans, closes, avgMode).map(function (p) {
+      return hkNet === 1 ? p : { date: p.date, y: p.y * hkNet, year: p.year, enough: p.enough };
+    });
 
     /* 默认最近十年：右端取序列最后一天，左端取「最后一天 − 10 年」但不早于序列起点 */
     var endD = all[all.length - 1].date;
@@ -269,6 +275,13 @@ XJ.views.symbol = (function () {
     var liveQuote = (st.state.quoteCache && st.state.quoteCache[symbol]) || null;
     var pctPrice = (h && h.price) || (liveQuote && liveQuote.price) || null;
     var pctRes = XJ.calc.yieldPercentile(plans, closes, { years: pctWin, today: U.today(), price: pctPrice });
+    if (pctRes && !pctRes.insufficient && hkNet !== 1) {
+      pctRes = Object.assign({}, pctRes, {
+        cur: pctRes.cur * hkNet,
+        min: pctRes.min * hkNet,
+        max: pctRes.max * hkNet,
+      });
+    }
 
     function pctSeg() {
       return '<div class="yj-pct-seg">' + XJ.calc.YIELD_PCT_WINDOWS.map(function (w) {
@@ -308,6 +321,7 @@ XJ.views.symbol = (function () {
       (brushHtml ? '<div class="yj-brush">' + brushHtml + '</div>' : '') +
       '<div class="tiny yj-note" style="line-height:1.7">' +
       '注：股息率 = 该财年派现总额 ÷ 当时总市值（等价于每股派现 ÷ 当时股价）；' +
+      (hkTax > 0 ? '港股已按扣 ' + Math.round(hkTax * 100) + '% 港股通股息税折算；' : '') +
       '分子含已公告的预案，以最终实施方案为准。' +
       (benchTip ? '<br>' + U.esc(benchTip) : '') +
       '<br>曲线上的橙色方块是除权除息日；拖动下方时间轴可缩放时间尺度。' +
@@ -415,9 +429,13 @@ XJ.views.symbol = (function () {
     }) : [];
     if (!steps.length) return title + '<p class="tiny">暂无可核实的完整财年数据</p></section>';
     var max = Math.max.apply(null, steps.map(function (s) { return s.perShare; }));
+    var hkTax = XJ.calc.hkTaxRate(XJ.store.state, symbol);
+    var hkNet = XJ.calc.hkNetFactor(XJ.store.state, symbol);
     var current = XJ.calc.yieldNow(plans, price, U.today());
+    if (current !== null) current *= hkNet;
     return title + '<p class="tiny">税前 · ' + U.esc(XJ.market.currency(symbol)) + '/股 · ' +
-      steps[steps.length - 1].year + ' 财年股息率 ' + (current === null ? '—' : U.pct(current)) + '</p>' +
+      steps[steps.length - 1].year + ' 财年股息率 ' + (current === null ? '—' : U.pct(current)) +
+      (hkTax > 0 ? '（扣' + Math.round(hkTax * 100) + '%税）' : '') + '</p>' +
       steps.slice().reverse().map(function (s) {
         return '<details><summary><b>' + s.year + '</b><i><em style="width:' +
           (max ? s.perShare / max * 100 : 0) + '%"></em></i><strong>' + U.money(s.perShare, 4) + '</strong></summary>' +
@@ -526,14 +544,15 @@ XJ.views.symbol = (function () {
 
     if (h) {
       /* ③④⑤ 双息率 */
+      var hkTaxNote = h.hkTaxRate > 0 ? '（已扣 ' + Math.round(h.hkTaxRate * 100) + '% 港股通股息税）' : '';
       html += '<div class="hc-grid" style="margin:0 0 12px;padding:0">' +
         '<div class="card" style="margin:0;padding:12px 14px">' +
-        '<div class="tiny">成本息率' + C.qmark('每股年分红 ÷ 持仓成本 = ' + U.money(h.annualPerShare, 4) + ' ÷ ' + U.money(h.avgCost, 4)) + '</div>' +
+        '<div class="tiny">成本息率' + C.qmark('每股年分红 ÷ 持仓成本 = ' + U.money(h.annualPerShare, 4) + ' ÷ ' + U.money(h.avgCost, 4) + hkTaxNote) + '</div>' +
         '<div style="font-size:22px;font-weight:730;color:var(--dividend);margin-top:3px">' +
         (h.costYield === null ? '已回本' : U.pct(h.costYield)) + '</div>' +
         '<div class="tiny">成本 ' + U.money(h.avgCost, 4) + '</div></div>' +
         '<div class="card" style="margin:0;padding:12px 14px">' +
-        '<div class="tiny">股价息率' + C.qmark('每股年分红 ÷ 最新收盘价') + '</div>' +
+        '<div class="tiny">股价息率' + C.qmark('每股年分红 ÷ 最新收盘价' + hkTaxNote) + '</div>' +
         '<div style="font-size:22px;font-weight:730;color:var(--dividend);margin-top:3px">' +
         (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + '</div>' +
         '<div class="tiny">基于收盘价 ' + (price === null ? '—' : U.money(price)) + '</div></div>' +
@@ -703,15 +722,17 @@ XJ.views.symbol = (function () {
     if (!recs.length) {
       html += '<div style="padding:0 16px 16px" class="tiny">还没有分红记录。公告派息日后生成待核对估算，并不代表券商已入账；实收记录可手动补录。</div>';
     } else {
+      var recHkTax = XJ.calc.hkTaxRate(st.state, symbol);
+      var recHkPct = recHkTax > 0 ? Math.round(recHkTax * 100) : 0;
       html += '<div class="table-wrap"><table class="tbl"><thead><tr>' +
-        '<th>到账日</th><th>每股(税前)</th><th>数量</th><th>金额</th></tr></thead><tbody>';
+        '<th>到账日</th><th>每股(' + (recHkPct ? '税后' : '税前') + ')</th><th>数量</th><th>金额</th></tr></thead><tbody>';
       recs.forEach(function (r) {
         var plan = st.state.plans[r.planId];
         var needsReview = XJ.calc.autoDividendNeedsReview(st.state, r);
         var dates = plan ? [['登记', plan.equityRecordDate], ['除息', plan.exDividendDate], ['公告派息', plan.payoutDate]]
           .filter(function (d) { return d[1]; }).map(function (d) { return U.esc(d[0] + ' ' + d[1]); }).join('<br>') : '';
         html += '<tr><td>' + U.esc(r.exDividendDate) + '<div class="tiny">' +
-          (needsReview ? '待核对' : (r.source === 'AUTO' ? '待核对 · 公告税前估算' : '手动登记')) +
+          (needsReview ? '待核对' : (r.source === 'AUTO' ? (recHkPct ? '待核对 · 扣 ' + recHkPct + '% 税估算' : '待核对 · 公告税前估算') : '手动登记')) +
           (dates ? '<br>' + dates : '') + '</div></td>' +
           '<td>' + (r.perShareAmount > 0 ? U.money(r.perShareAmount, 4) : '<span class="muted">—</span>') + '</td>' +
           '<td>' + (r.qtyAtRecord > 0 ? U.qtyText(r.qtyAtRecord) : '<span class="muted">—</span>') + '</td>' +
