@@ -175,7 +175,9 @@ XJ.views.calendar = (function () {
           '<span class="pi-amt" data-anim="A">' + XJ.usdiv.moneyText(st.state, it.symbol, it.amount) + '</span>' +
           '</span>' +
           '<span class="pi-row">' +
-          '<span class="pi-desc">每10股派 ' + trimNum(it.per10) + ' ' + U.esc(it.currency) + ' · 持股 ' + U.qtyText(it.qty) + '股</span>' +
+          '<span class="pi-desc">每10股派 ' + trimNum(it.per10) + ' ' + U.esc(it.currency) +
+          (it.hkTaxRate > 0 ? '（扣' + Math.round(it.hkTaxRate * 100) + '%税）' : '') +
+          ' · 持股 ' + U.qtyText(it.qty) + '股</span>' +
           '<span class="pi-when">' + (it.exDate
             ? '除权日 ' + U.esc(String(it.exDate).slice(5))
             : '<i class="pi-tbd">除权日待定</i>') +
@@ -199,7 +201,8 @@ XJ.views.calendar = (function () {
       ? ''
       : '<div class="row-v c-div">' + amtTxt + '</div>';
     var sub = e.needsReview ? '分红资格待核对，可按券商记录补录'
-      : '每股 ' + U.money(e.perShare, 4) + ' ' + XJ.market.currency(e.symbol) + ' · ' +
+      : '每股 ' + U.money(e.perShare, 4) + ' ' + XJ.market.currency(e.symbol) +
+        (e.hkTaxRate > 0 ? '（扣' + Math.round(e.hkTaxRate * 100) + '%税）' : '') + ' · ' +
         (e.estimatedQty ? '预计持股 ' : '登记数量 ') + U.qtyText(e.qty) + ' 股';
     if (e.soldWithEntitlement) sub += ' · 已清仓，本次仍有分红资格';
     return '<button class="list-row calendar-event" data-date="' + U.esc(e.date) + '" data-type="' + e.type + '" data-act="openSymbol" data-symbol="' + U.esc(e.symbol) + '">' +
