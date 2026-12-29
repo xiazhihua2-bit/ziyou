@@ -93,7 +93,16 @@ XJ.views.watchlist = (function () {
     var price = q && q.price != null ? q.price : null;
     var out = '';
     var y = XJ.calc.yieldNow(plans, price, U.today());
-    if (y !== null) out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
+    if (y !== null) {
+      if (XJ.market.assetType(sym) === 'hk') {
+        var tax = XJ.market.hkTaxRateOf(sym, st.state.symbols && st.state.symbols[sym]);
+        var afterTax = y * (1 - tax);
+        out += '<em class="wl-yld-t" title="港股通扣 ' + Math.round(tax * 100) +
+          '% 股息税后实际股息率（税前 ' + U.pct(y) + '）">息 ' + U.pct(afterTax) + '</em>';
+      } else {
+        out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
+      }
+    }
     var closes = XJ.calc.yieldClosesOf(st.state, sym);
     var w = pctWinOf(st);
     if (closes && closes.length >= 2) {
@@ -329,7 +338,7 @@ XJ.views.watchlist = (function () {
     var sym = it.symbol;
     var q = quoteOf(sym);
     var name = st.symbolName(sym);
-    var code = XJ.model.codeOf(sym);
+    var code = XJ.market.displayCode(sym);
     var price = q && q.price != null
       ? U.money(q.price, q.price < 10 ? 3 : 2)
       : '—';
