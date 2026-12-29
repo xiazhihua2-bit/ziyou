@@ -1164,9 +1164,9 @@ section('【13】港股分红（东财 HKF10）· 美股分红（东财 USF10）
   eq('港股持仓 · 币种 HKD', h.currency, 'HKD');
   eq('港股持仓 · 类型 港股', h.kindLabel, '港股');
   eq('港股持仓 · 走财年口径', h.annualBasis, 'fiscal');
-  close('港股持仓 · 财年每股 = 5.3', h.annualPerShare, 5.3, 1e-12);
-  close('港股持仓 · 预测年度分红 = 200 × 5.3', h.predictedDividend, 1060, 1e-9);
-  close('港股持仓 · 股价息率 = 5.3 ÷ 420', h.dividendYield, 5.3 / 420 * 100, 1e-9);
+  close('港股持仓 · 财年每股（扣 20% 税） = 5.3 × 0.8', h.annualPerShare, 5.3 * 0.8, 1e-12);
+  close('港股持仓 · 预测年度分红 = 200 × 5.3 × 0.8', h.predictedDividend, 200 * 5.3 * 0.8, 1e-9);
+  close('港股持仓 · 股价息率 = 5.3 × 0.8 ÷ 420', h.dividendYield, 5.3 * 0.8 / 420 * 100, 1e-9);
 
   const ev = C.calendarEvents(hs, 'acc_1', null, null).filter(function (e) { return e.type === 'payout'; });
   eq('港股 · 日历生成派息事件', ev.length, 1);
@@ -4518,13 +4518,13 @@ section('【37】FIRE：三档分母 · fireNumber 双口径 · 时间反解 · 
   sample.plans.hk = {symbol:'hk00700',reportDate:'2025-12-31',isImplemented:true,pretaxBonusPer10:3650};
   add('hk-buy','2026-01-08','BUY',10,'h','hk00700');
   sample.settings.fx.HKD = 0.9;
-  eq('44.11 港币按当前汇率折成人民币', calc('2026-01-09T00:00:00','h').amount, 9, 1e-9);
+  eq('44.11 港币按当前汇率折成人民币（默认扣 20% 税）', calc('2026-01-09T00:00:00','h').amount, 7.2, 1e-9);
   delete sample.settings.fx.HKD;
   eq('44.12 缺汇率标记不完整', calc('2026-01-09T00:00:00','h').missingFx, true);
   add('hk-sell','2026-01-09','SELL',10,'h','hk00700');
   eq('44.13 历史清仓标的缺汇率仍需提示', calc('2026-01-10T00:00:00','h').missingFx, true);
   sample.settings.fx.HKD = 0.9;
-  eq('44.14 清仓后累计保留且不增长', calc('2026-01-10T00:00:00','h').amount, 9, 1e-9);
+  eq('44.14 清仓后累计保留且不增长（扣 20% 税）', calc('2026-01-10T00:00:00','h').amount, 7.2, 1e-9);
   sample.plans = {};
   eq('44.15 无分红方案不虚构累计', calc('2026-01-09T00:00:00').amount, 0);
 }
@@ -4645,6 +4645,81 @@ section('47 · A 股分红双源合并（特别分配 / 预披露 / 否决 / 送
   eq('47.4 未量化中期预披露不毒化整财年', XJ.calc.yieldFiscalSteps(pre).length, 1);
   const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
   eq('47.5 app.js 已接入 cnPlansNeedUpgrade 缓存自动升级', appSrc.includes('cnPlansNeedUpgrade(sym)'), true);
+}
+
+section('48 · 港股通持仓扣税全链路（20% / 红筹 28%）');
+{
+  const C = XJ.calc;
+  const s = {
+    accounts: [{ accountId: 'a1', name: '主账户', type: 'BROKER' }],
+    symbols: {
+      hk00700: { symbol: 'hk00700', name: '腾讯控股', hkSecType: '非H股', hkTaxRate: 0.20 },
+      hk00883: { symbol: 'hk00883', name: '中国海洋石油', hkSecType: '红筹股', hkTaxRate: 0.28 },
+      hk00941: { symbol: 'hk00941', name: '中国移动' }, // 初始未知，先按 20%，稍后补齐为红筹 28%
+      sh600036: { symbol: 'sh600036', name: '招商银行' },
+    },
+    transactions: [
+      { txId: 't1', accountId: 'a1', symbol: 'hk00700', action: 'BUY', date: '2025-01-01', quantity: 100, price: 400, fee: 0 },
+      { txId: 't2', accountId: 'a1', symbol: 'hk00883', action: 'BUY', date: '2025-01-01', quantity: 1000, price: 15, fee: 0 },
+      { txId: 't3', accountId: 'a1', symbol: 'hk00941', action: 'BUY', date: '2025-01-01', quantity: 500, price: 70, fee: 0 },
+      { txId: 't4', accountId: 'a1', symbol: 'sh600036', action: 'BUY', date: '2025-01-01', quantity: 100, price: 30, fee: 0 },
+    ],
+    plans: {
+      p_tx: Object.assign(plan('p_tx', 'hk00700', '2025-12-31', 50, '实施分配', '2026-05-15', '2026-05-15'), { source: 'hk', payoutDate: '2026-05-25', planNoticeDate: '2026-03-20' }),
+      p_cnooc: Object.assign(plan('p_cnooc', 'hk00883', '2025-12-31', 14, '实施分配', '2026-06-15', '2026-06-15'), { source: 'hk', payoutDate: '2026-06-25', planNoticeDate: '2026-03-25' }),
+      p_cmcc: Object.assign(plan('p_cmcc', 'hk00941', '2025-12-31', 50, '实施分配', '2026-06-10', '2026-06-10'), { source: 'hk', payoutDate: '2026-06-20', planNoticeDate: '2026-03-22' }),
+      p_cmcc_next: Object.assign(plan('p_cmcc_next', 'hk00941', '2026-12-31', 50, '公告预案', '2027-06-10', '2027-06-10'), { source: 'hk', payoutDate: '2027-06-20', planNoticeDate: '2026-09-01' }),
+      p_cmb: plan('p_cmb', 'sh600036', '2025-12-31', 20, '实施分配', '2026-07-01', '2026-07-02'),
+    },
+    received: [],
+    quoteCache: {
+      hk00700: { price: 500, prevClose: 500 },
+      hk00883: { price: 20, prevClose: 20 },
+      hk00941: { price: 80, prevClose: 80 },
+      sh600036: { price: 40, prevClose: 40 },
+    },
+    settings: { fx: { HKD: 0.9, USD: 7.2 } },
+  };
+  const hs = C.holdings(s, 'a1');
+  const bySym = Object.fromEntries(hs.map((h) => [h.symbol, h]));
+  eq('48.1 腾讯非H股 hkTaxRate = 0.20', bySym.hk00700.hkTaxRate, 0.20);
+  close('48.2 腾讯税后股息率 = 5×0.8÷500 = 0.8%', bySym.hk00700.dividendYield, 0.8, 1e-9);
+  close('48.3 腾讯税后预测分红 = 100×4 = 400', bySym.hk00700.predictedDividend, 400, 1e-9);
+  eq('48.4 中海油红筹 hkTaxRate = 0.28', bySym.hk00883.hkTaxRate, 0.28);
+  close('48.5 中海油税后股息率 = 1.4×0.72÷20 = 5.04%', bySym.hk00883.dividendYield, 5.04, 1e-9);
+  close('48.6 中海油税后预测分红 = 1000×1.008 = 1008', bySym.hk00883.predictedDividend, 1008, 1e-9);
+  close('48.7 招商银行 A 股不受港股税影响', bySym.sh600036.dividendYield, 5, 1e-9);
+  eq('48.8 hkNetFactor 非港股 = 1', C.hkNetFactor(s, 'sh600036'), 1);
+
+  /* 自动录入按税后落库 */
+  C.applyAutoReceived(s);
+  const recTx = s.received.find((r) => r.planId === 'p_tx');
+  const recCnooc = s.received.find((r) => r.planId === 'p_cnooc');
+  const recCmcc = s.received.find((r) => r.planId === 'p_cmcc');
+  const recCmb = s.received.find((r) => r.planId === 'p_cmb');
+  close('48.9 自动录入 · 腾讯 100×5×0.8 = 400', recTx.amount, 400, 1e-9);
+  close('48.10 自动录入 · 中海油 1000×1.4×0.72 = 1008', recCnooc.amount, 1008, 1e-9);
+  close('48.11 自动录入 · 未知类型港股先按 20% = 2000', recCmcc.amount, 2000, 1e-9);
+  close('48.12 自动录入 · A股维持税前 200', recCmb.amount, 200, 1e-9);
+
+  /* 补齐红筹 28% 税率后 reconcile 自动修正 AUTO 记录，不改 MANUAL 记录 */
+  s.received.push({ recId: 'man_hk', accountId: 'a1', symbol: 'hk00941', planId: null, exDividendDate: '2025-06-20', perShareAmount: 4.0, qtyAtRecord: 500, amount: 2000, source: 'MANUAL', year: 2025 });
+  s.symbols.hk00941.hkSecType = '红筹股';
+  s.symbols.hk00941.hkTaxRate = 0.28;
+  C.reconcileAutoReceived(s);
+  close('48.13 补齐红筹 28% 后 AUTO 修正为 500×5×0.72 = 1800', s.received.find((r) => r.planId === 'p_cmcc').amount, 1800, 1e-9);
+  close('48.14 MANUAL 记录不被自动修正', s.received.find((r) => r.recId === 'man_hk').amount, 2000, 1e-9);
+
+  /* 日历 / 待派发 / 预测均按税后 */
+  const calCmcc = C.calendarEvents(s, 'a1', '2027-01-01', '2027-12-31').find((e) => e.planId === 'p_cmcc_next' && e.type === 'payout');
+  close('48.15 日历派息 · 红筹扣 28% = 1800', calCmcc.amount, 1800, 1e-9);
+  eq('48.16 日历派息带上 hkTaxRate = 0.28', calCmcc.hkTaxRate, 0.28);
+  const pend = C.pendingExDiv(s, 'a1').items.find((x) => x.symbol === 'hk00941');
+  close('48.17 待派发 · 红筹扣 28% = 1800', pend.amount, 1800, 1e-9);
+  close('48.18 待派发 per10 同步税后 = 36', pend.per10, 36, 1e-9);
+  const fc = C.annualForecast(s, 'a1', 2027, REF_TODAY);
+  const fcCmcc = fc.byMonth[5].find((x) => x.symbol === 'hk00941');
+  close('48.19 年度预测 · 红筹方案扣 28% = 1800', fcCmcc.amount, 1800, 1e-9);
 }
 
 fs.writeFileSync(
