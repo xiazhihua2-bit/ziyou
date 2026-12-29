@@ -230,9 +230,18 @@ XJ.views.overview = (function () {
       .map(function (h) { return h.symbol; });
     if (syms.length) XJ.app.ensureLogosFor(syms);
   }
+  function ensureHoldingYieldData() {
+    if (!XJ.app || !XJ.app.ensurePctData || !XJ.store || !XJ.store.state) return;
+    XJ.store.activeSymbols().forEach(function (sym) {
+      if (!XJ.market.supportsWatchlistYield(sym)) return;
+      if (XJ.calc.yieldClosesOf(XJ.store.state, sym)) return;
+      XJ.app.ensurePctData(sym);
+    });
+  }
   function bind() {
     unbind();
     ensureHoldingLogos();
+    ensureHoldingYieldData();
     var card = document.querySelector('.earnings-card');
     if (!card) return;
     earningNode = document.getElementById('earning-number');
@@ -549,12 +558,16 @@ XJ.views.overview = (function () {
        口径提示写进 title —— 它和左边那个「股价息」的分子不是同一个（那边只算已实施、按财年基准平均）。 */
     var pctBadge = (function () {
       var plans = XJ.calc.plansOf(XJ.store.state, h.symbol) || [];
-      var cache = XJ.store.state.yieldHistory && XJ.store.state.yieldHistory[h.symbol];
-      if (!plans.length || !cache || !cache.day) return '';
+      var closes = XJ.calc.yieldClosesOf(XJ.store.state, h.symbol);
+      if (!plans.length || !closes) return '';
       var w = U.num(XJ.store.state.settings && XJ.store.state.settings.yieldPctWin);
       if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(w) < 0) w = XJ.calc.YIELD_PCT_DEFAULT;
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: w, today: U.today(), price: h.price });
-      if (!r || r.insufficient) return '';
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: w, today: U.today(), price: h.price });
+      if (!r) return '';
+      if (r.insufficient) {
+        return '<i class="hc-pct lo" title="近 ' + w + ' 年只有 ' + r.days +
+          ' 个交易日（不足 120 天），样本还不够算分位">样本不足</i>';
+      }
       var v = Math.round(r.pct);
       return '<i class="hc-pct' + (v >= 80 ? ' hi' : (v <= 20 ? ' lo' : '')) + '"' +
         ' title="股息率分位：按本财年派现（含预案）÷ 实时价，高于近 ' + w + ' 年 ' + v +
@@ -609,7 +622,7 @@ XJ.views.overview = (function () {
       '<div class="hc-cell"><div class="k">持仓</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':qty">' + U.qtyText(h.qty) + '股</div></div>' +
       '<div class="hc-cell"><div class="k">预测分红</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':div">' + XJ.usdiv.moneyText(state, h.symbol, h.predictedDividend) + '</div></div>' +
       '<div class="hc-cell"><div class="k">成本</div><div class="v' + (h.avgCost < 0 ? ' c-div' : '') + '" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':cost">' + U.money(h.avgCost, 4) + '</div></div>' +
-      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld">' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + pctBadge + '</div></div>' +
+      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div"><span data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld">' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + '</span>' + pctBadge + '</div></div>' +
       '</div>' +
       '</button>' +
       '<button class="hc-del" data-act="deleteHolding" data-symbol="' + U.esc(h.symbol) + '" ' +
