@@ -1577,14 +1577,52 @@ XJ.fetcher = (function () {
    * 与 klineCache 分开存：那套是完整 OHLC、只留 120 根、给 BOLL/KDJ 用；
    * 把两套量级混在一起会让技术信号白白背上一堆数据。
    */
-  /** 东财日线不复权收盘价兜底（仅腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
+  /** 东财日频估值分析表不复权收盘价兜底（A 股首选兜底，同 host 于分红方案 RPT_SHAREBONUS_DET） */
+  function fetchEmCnCloses(sym, limit) {
+    var code = XJ.model.codeOf(sym);
+    if (!code) return Promise.resolve([]);
+    var cbName = 'xjemc_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_VALUEANALYSIS_DET&columns=TRADE_DATE,CLOSE_PRICE' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=' + (limit || 2500) +
+      '&sortColumns=TRADE_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var pts = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.TRADE_DATE);
+        var c = U.num(r && r.CLOSE_PRICE);
+        if (d && c !== null && c > 0) pts.push([d, c]);
+      }
+      pts.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      return pts;
+    }).catch(function () { return []; });
+  }
+
+  /** 东财日线不复权收盘价兜底（仅非 A 股腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
   function fetchEmKlineCloses(sym, limit) {
     var secid = XJ.market.secidOf(sym);
     if (!secid) return Promise.resolve([]);
     var cbName = 'xjemk_' + (++cbSeq) + '_' + Date.now().toString(36);
     var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=' + encodeURIComponent(secid) +
       '&fields1=f1,f2&fields2=f51,f53&klt=101&fqt=0&end=20500101&lmt=' + (limit || 2700) +
-      '&source=WEB&client=WEB&callback=' + cbName;
+      '&source=WEB&client=WEB&cb=' + cbName;
     return new Promise(function (resolve) {
       var settled = false;
       var timer = setTimeout(function () { finish([]); }, 8000);
@@ -1632,10 +1670,20 @@ XJ.fetcher = (function () {
       if (i >= list.length) return Promise.resolve(out);
       var sym = list[i++];
       var code = codes[sym];
-      /* 先取近 8 年窗口；若为空则重试一次无起止过滤，再为空才退回东财兜底。
-         近 8 年仍拿不到时绝不继续取老窗口，避免写入只有 2015–2018 的残缺序列导致分位为 0 天。 */
+      var isCnStock = XJ.market.assetType(sym) === 'stock';
+      /* 先取近 8 年窗口；A 股若少于 120 根（如被限流/超时/北交所仅返回 1 根）立即改走东财 RPT_VALUEANALYSIS_DET，
+         非 A 股仍重试无起止过滤后兜底东财 kline。近 8 年拿不到时绝不继续取老窗口。 */
       return fetchKlineBars(sym, 'day', wins[0].count, code, wins[0].beg, wins[0].end).then(function (bars) {
-        if (bars && bars.length >= 2) return { source: 'qq', rows: bars.map(function (b) { return [b.d, b.c]; }) };
+        var qqRows = (bars || []).map(function (b) { return [b.d, b.c]; });
+        if (isCnStock) {
+          if (qqRows.length >= 120) return { source: 'qq', rows: qqRows };
+          return fetchEmCnCloses(sym, 2500).then(function (emRows) {
+            emRows = emRows || [];
+            if (emRows.length > qqRows.length) return { source: 'em', rows: emRows };
+            return { source: 'qq', rows: qqRows };
+          });
+        }
+        if (qqRows.length >= 2) return { source: 'qq', rows: qqRows };
         return new Promise(function (r) { setTimeout(r, 250); }).then(function () {
           return fetchKlineBars(sym, 'day', wins[0].count, code, '', '');
         }).then(function (bars2) {
@@ -1846,6 +1894,7 @@ XJ.fetcher = (function () {
     fetchHkSecurityInfo: fetchHkSecurityInfo,
     fetchCnValuation: fetchCnValuation,
     fetchHkValuation: fetchHkValuation,
+    fetchEmCnCloses: fetchEmCnCloses,
     fetchCompanyDomains: fetchCompanyDomains,
     fetchMinutes: fetchMinutes,
     parseMinute: parseMinute,
