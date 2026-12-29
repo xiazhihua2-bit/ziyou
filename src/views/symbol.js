@@ -90,8 +90,7 @@ XJ.views.symbol = (function () {
     }
 
     var steps = XJ.calc.yieldFiscalSteps(plans || []);
-    var cache = (st.state.yieldHistory && st.state.yieldHistory[symbol]) || null;
-    var closes = (cache && cache.day) || [];
+    var closes = XJ.calc.yieldClosesOf(st.state, symbol) || [];
 
     /* ② 没有可用的财年方案 */
     if (!steps.length) {
