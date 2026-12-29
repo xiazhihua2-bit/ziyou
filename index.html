@@ -896,7 +896,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   background:var(--blue-soft); border-radius:4px; padding:1px 4px;
   margin-left:4px; vertical-align:1px;
 }
-/* 股息率 + 分位（只做 A股）：跟在代码后面，现价一跳就重算。
+/* 股息率 + 分位（A股 / 港股）：跟在代码后面，现价一跳就重算。
    三者都不许换行 —— 一旦「息 5.10%」被挤断成两行，整行高度就会跳，列表看起来是坏的。 */
 .wl-yld{ font-style:normal; display:inline-flex; align-items:center; gap:4px; margin-left:6px; flex:0 0 auto; white-space:nowrap; }
 .wl-yld-t{ font-style:normal; font-size:10.5px; color:var(--text-3); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -4361,6 +4361,11 @@ XJ.market = (function () {
     var t = assetType(symbol);
     return supportsDividend(symbol) && t !== 'of' && t !== 'us';
   }
+  /** 该标的是否在自选股票卡片上展示「股息率 + 分位」（A股/北交所 + 港股） */
+  function supportsWatchlistYield(symbol) {
+    var t = assetType(symbol);
+    return t === 'stock' || t === 'hk';
+  }
   /** 分红数据源的中文说明（用于界面提示） */
   function dividendSourceLabel(symbol) {
     return ({
@@ -4758,6 +4763,7 @@ XJ.market = (function () {
     orgInfoQuery: orgInfoQuery,
     isQuoteable: isQuoteable, dividendSource: dividendSource, quoteChangePct: quoteChangePct,
     supportsDividend: supportsDividend, supportsYieldCurve: supportsYieldCurve,
+    supportsWatchlistYield: supportsWatchlistYield,
     dividendSourceLabel: dividendSourceLabel,
     secucodeOf: secucodeOf, logoUrl: logoUrl, logoVerdict: logoVerdict,
     rootDomain: rootDomain, cleanDomain: cleanDomain,
@@ -8485,7 +8491,7 @@ XJ.fetcher = (function () {
   function hkReportDate(year, reportType) {
     var rt = reportType || '';
     var md = rt.indexOf('年度') >= 0 ? '12-31'
-      : rt.indexOf('中期') >= 0 ? '06-30'
+      : (rt.indexOf('中期') >= 0 || rt.indexOf('二季度') >= 0) ? '06-30'
         : rt.indexOf('一季度') >= 0 ? '03-31'
           : rt.indexOf('三季度') >= 0 ? '09-30' : '12-31';
     return year ? (year + '-' + md) : null;
@@ -20298,7 +20304,7 @@ XJ.views.divsummary = (function () {
  *      不写死任何组；分组一旦存在就自然拥有入口（虚拟组 'all' / 'holding' 同样有）。
  *   ② 单选：点了第二个指标就替换第一个（不做多级排序）。
  *   ③ 三态循环：无 → 降序 → 升序 → 无。
- *   ④ 空值 / 缺失（null、NaN、样本不足、非 A股）一律固定排最后，与升降序无关。
+ *   ④ 空值 / 缺失（null、NaN、样本不足、非 A股/港股）一律固定排最后，与升降序无关。
  *   ⑤ 同值保持原有相对顺序（稳定排序），每次算都用同一份基序，不会「同值互相蹦」。
  *   ⑥ 记住排序：按分组存 localStorage，刷新后恢复。
  *
@@ -20378,6 +20384,9 @@ XJ.wlSort = (function () {
    * @return { yld: Number|null, pct: Number|null }
    */
   function metricsOf(ctx, sym) {
+    if (XJ.market && XJ.market.supportsWatchlistYield && !XJ.market.supportsWatchlistYield(sym)) {
+      return { yld: null, pct: null };
+    }
     var st = ctx.state;
     var plans = XJ.calc.plansOf(st, sym) || [];
     if (!plans.length) return { yld: null, pct: null };
@@ -20869,8 +20878,8 @@ XJ.views.watchlist = (function () {
     }).catch(function () { pxPending = false; });
   }
 
-  /* ---------------- 股息率分位（只做 A股） ----------------
-   * 用户定调：自选里 ETF / 港股 / 美股 / 日股 / 场外一律不显示、也不请求。
+  /* ---------------- 股息率分位（A股 / 港股） ----------------
+   * 用户定调：自选里 ETF / 美股 / 日股 / 场外一律不显示、也不请求。
    * 数据（分红方案 + 十年日线）由 app.ensurePctData 串行补齐；进视口才发起。
    * 现价一跳，这里重算 → 分位实时变动。 */
   function pctWinOf(st) {
@@ -20891,7 +20900,7 @@ XJ.views.watchlist = (function () {
   }
 
   function yieldInner(st, sym) {
-    if (XJ.market.assetType(sym) !== 'stock') return '';
+    if (!XJ.market.supportsWatchlistYield(sym)) return '';
     var plans = XJ.calc.plansOf(st.state, sym) || [];
     if (!plans.length) return '';
     var q = quoteOf(sym);
@@ -20918,7 +20927,7 @@ XJ.views.watchlist = (function () {
   }
 
   function yieldHtmlOf(st, sym) {
-    if (XJ.market.assetType(sym) !== 'stock') return '';
+    if (!XJ.market.supportsWatchlistYield(sym)) return '';
     return '<i class="wl-yld" data-yld="' + U.esc(sym) + '">' + yieldInner(st, sym) + '</i>';
   }
 
@@ -20930,7 +20939,7 @@ XJ.views.watchlist = (function () {
   }
 
   /* ---------------- 30 秒实时节拍（只在自选页、只在开市时） ----------------
-   * 持仓标的由全局 refreshAll（60s）负责，这里只刷「非持仓的自选 A股」，
+   * 持仓标的由全局 refreshAll（60s）负责，这里只刷「非持仓的自选 A股 / 港股」，
    * 避免同一只票被两套节拍各请求一次。页面隐藏 / 切走 Tab / 全市场休市 → 不发请求。 */
   var LIVE_MS = 30000;
   var liveSyms = [];
@@ -21060,7 +21069,7 @@ XJ.views.watchlist = (function () {
     spots.forEach(function (el) { sparkObserver.observe(el); });
   }
 
-  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 存在这个节点）。
+  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 / 港股 存在这个节点）。
      数据到齐后 app.ensurePctData 调 fillYield 就地填，不整页重绘。 */
   var yieldObserver = null;
   function bindYield() {
@@ -21164,7 +21173,7 @@ XJ.views.watchlist = (function () {
    * 已有分组、以后新建的分组、'all' / 'holding' 两个虚拟组，全都走同一个 listHtml。
    * 排序状态由 XJ.wlSort 按 groupId 独立保管，切组互不污染。 */
 
-  /** 分位数据预取条数：按当前排序取前 N 只（一屏多一点），只对 A股 生效 */
+  /** 分位数据预取条数：按当前排序取前 N 只（一屏多一点），只对 A股 / 港股 生效 */
   var PCT_PREFETCH = 20;
 
   /** 预取一批标的分位数据（走 app.ensurePctData：它自带冷却、去重与次数上限） */
@@ -21266,10 +21275,10 @@ XJ.views.watchlist = (function () {
     }
 
     ensurePxQuotes(rows.map(function (it) { return it.symbol; }));
-    /* 实时节拍只管「非持仓的自选 A股」：持仓标的有全局 refreshAll（60s）在跑，
+    /* 实时节拍只管「非持仓的自选 A股 / 港股」：持仓标的有全局 refreshAll（60s）在跑，
        这里再刷就会同一只票双请求。空列表时清掉，避免节拍打到已删除的标的。 */
     liveSyms = rows.filter(function (it) {
-      return !it.holding && XJ.market.assetType(it.symbol) === 'stock';
+      return !it.holding && XJ.market.supportsWatchlistYield(it.symbol);
     }).map(function (it) { return it.symbol; });
     /* 按当前排序取前 N 只预取分位数据：这些行可能还落在视口外（尤其升序/降序把
        原本靠上的行挤下去），光靠 IntersectionObserver 会一直「缺失」而永远排最后。
@@ -24268,10 +24277,10 @@ XJ.views.symbol = (function () {
     });
   }
 
-  /* ---------------- 自选 A股 的「息 / 分位」数据 ----------------
+  /* ---------------- 自选 A股 / 港股 的「息 / 分位」数据 ----------------
    * 分位要两样东西：分红方案（分子）+ 十年日线收盘（分布）。这两样只由 refreshAll（仅持仓）
-   * 填充，所以自选里非持仓的 A股 必须按需补。串行、失败后隔一段时间可再试、进视口才发起。
-   * 只做 A股：ETF / 港股 / 美股 / 日股 / 场外一律不请求（用户定调）。 */
+   * 填充，所以自选里非持仓的 A股 / 港股 必须按需补。串行、失败后隔一段时间可再试、进视口才发起。
+   * 只做 A股 / 港股：ETF / 美股 / 日股 / 场外一律不请求（用户定调）。 */
   var pctQueue = [];
   var pctBusy = false;
   var PCT_FRESH_DAYS = 7;
@@ -24295,7 +24304,7 @@ XJ.views.symbol = (function () {
 
   function ensurePctData(sym) {
     if (!S.state || !sym) return;
-    if (XJ.market.assetType(sym) !== 'stock') return;              // 只有 A股（含北交所）
+    if (!XJ.market.supportsWatchlistYield(sym)) return;              // A股（含北交所）+ 港股
     if (S.activeSymbols().indexOf(sym) >= 0) return;               // 持仓已由 ensureYieldHistory 覆盖
     if (pctDataReady(sym)) return;
     if ((pctAttempts[sym] || 0) >= PCT_MAX_TRIES) return;
@@ -24773,7 +24782,7 @@ XJ.views.symbol = (function () {
     if (XJ.views.search) XJ.views.search.refreshList();
     /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
     ensureSymbolAssets(sym);
-    /* 新加自选的 A股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
+    /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
     ensurePctData(sym);
   });
 
@@ -28209,7 +28218,7 @@ XJ.views.symbol = (function () {
     navTo({ subPage: 'symbol', subArg: sym, floatOpen: false });
     window.scrollTo(0, 0);
     ensureSymbolDividends(sym);
-    ensurePctData(sym);            // A股自选标的：顺带补齐分位要的十年收盘（非 A股 内部直接返回）
+    ensurePctData(sym);            // A股 / 港股自选标的：顺带补齐分位要的十年收盘（其他市场内部直接返回）
     /* 老自选股的档案里可能一直没有 logo（当年没有解析入口）→ 打开详情时补一次 */
     ensureLogosFor([sym]);
   }
