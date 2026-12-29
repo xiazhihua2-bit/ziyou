@@ -3512,6 +3512,78 @@ section('【31】股息率曲线：财年分子 · 预案公告日生效 · 含�
   eq('自选息率/分位 · 场外基金 不支持', XJ.market.supportsWatchlistYield('of110022'), false);
   eq('自选息率/分位 · 美股 不支持', XJ.market.supportsWatchlistYield('usAAPL'), false);
   eq('自选息率/分位 · 日股 不支持', XJ.market.supportsWatchlistYield('jp8058'), false);
+
+  /* ---- 港股通股息税判定（红筹 28% / H股&非H股 20%）---- */
+  eq('parseHkTaxRate · 红筹股 = 28%',
+    JSON.stringify(XJ.market.parseHkTaxRate({ SECURITY_TYPE: '红筹股', SECURITY_TYPE_CODE: '058001003003' })),
+    JSON.stringify({ hkSecType: '红筹股', hkTaxRate: 0.28 }));
+  eq('parseHkTaxRate · H股 = 20%',
+    JSON.stringify(XJ.market.parseHkTaxRate({ SECURITY_TYPE: 'H股', SECURITY_TYPE_CODE: '058001003001' })),
+    JSON.stringify({ hkSecType: 'H股', hkTaxRate: 0.20 }));
+  eq('parseHkTaxRate · 非H股 = 20%',
+    JSON.stringify(XJ.market.parseHkTaxRate({ SECURITY_TYPE: '非H股', SECURITY_TYPE_CODE: '058001003002' })),
+    JSON.stringify({ hkSecType: '非H股', hkTaxRate: 0.20 }));
+  eq('hkTaxRateOf · 红筹记录 = 0.28', XJ.market.hkTaxRateOf('hk00883', { hkSecType: '红筹股' }), 0.28);
+  eq('hkTaxRateOf · 未记录港股默认 = 0.20', XJ.market.hkTaxRateOf('hk00700', {}), 0.20);
+  eq('hkTaxRateOf · A股 = 0', XJ.market.hkTaxRateOf('sh600036', {}), 0);
+
+  /* ---- 行情字段 peTtm / pb 解析 ---- */
+  {
+    const cnF = new Array(65).fill('');
+    cnF[1] = '招商银行'; cnF[2] = '600036'; cnF[3] = '44.75'; cnF[4] = '44.22';
+    cnF[39] = '7.38'; cnF[46] = '0.95';
+    const qCn = XJ.market.parseQuoteFields('sh600036', cnF.join('~'));
+    eq('A股行情 peTtm = f[39]', qCn.peTtm, 7.38);
+    eq('A股行情 pb = f[46]', qCn.pb, 0.95);
+
+    const hkF = new Array(65).fill('');
+    hkF[1] = '腾讯控股'; hkF[2] = '00700'; hkF[3] = '348.20'; hkF[4] = '345.00';
+    hkF[39] = '12.72'; hkF[46] = 'TENCENT'; hkF[57] = '11.51'; hkF[58] = '2.24';
+    const qHk = XJ.market.parseQuoteFields('hk00700', hkF.join('~'));
+    eq('港股行情 peTtm = f[57]', qHk.peTtm, 11.51);
+    eq('港股行情 pb = f[58]', qHk.pb, 2.24);
+  }
+
+  /* ---- 港股 PE/PB 序列构建与估值历史分位 ---- */
+  {
+    const fins = [
+      { reportDate: '2025-06-30', epsTtm: 20, bps: 100, peTtm: 12, pbTtm: 2.4 },
+      { reportDate: '2026-09-30', epsTtm: 25, bps: 125, peTtm: 11.5, pbTtm: 2.3 },
+    ];
+    const hkc = [];
+    for (let i = 0; i < 160; i++) {
+      const dt = new Date(Date.UTC(2026, 0, 1 + i));
+      hkc.push([dt.toISOString().slice(0, 10), 300 + i * 0.5]);
+    }
+    const hkSer = XJ.calc.hkValuationSeries(fins, hkc, { livePrice: 380, livePb: 2.6 });
+    eq('hkValuationSeries 产出完整序列', hkSer.length, 160);
+    // scale = 2.6 * 100 / 380 ≈ 0.6842 (uses lastFin bps=125 -> 2.6*125/380)
+    const expScale = (2.6 * 125) / 380;
+    close('hkValuationSeries 末点 PB 按实时报价自动折算（生效报告期 2025-06-30 bps=100）',
+      hkSer[hkSer.length - 1][2], (hkc[hkc.length - 1][1] * expScale) / 100, 1e-9);
+
+    const valRows = [];
+    for (let i = 0; i < 200; i++) {
+      const dt = new Date(Date.UTC(2026, 0, 1 + i));
+      valRows.push([dt.toISOString().slice(0, 10), 10 + i * 0.1, 1 + i * 0.01, 50 + i * 0.2]);
+    }
+    const peR = XJ.calc.valuationPercentile(valRows, 'pe', { years: 3, today: '2026-10-01', liveVal: 19.95 });
+    eq('valuationPercentile 正常计算（中位秩）', !!(peR && !peR.insufficient && !peR.negative), true);
+    close('valuationPercentile 100/200 = 50%', peR.pct, 50, 1e-9);
+    const negR = XJ.calc.valuationPercentile(valRows, 'pe', { years: 3, today: '2026-10-01', liveVal: -5 });
+    eq('valuationPercentile 负 PE 标记 negative', negR.negative, true);
+    const thinR = XJ.calc.valuationPercentile(valRows.slice(-30), 'pb', { years: 3, today: '2026-10-01', liveVal: 2.0 });
+    eq('valuationPercentile <120 天标记 insufficient', thinR.insufficient, true);
+    const tieRows = [];
+    for (let i = 0; i < 200; i++) {
+      const dt = new Date(Date.UTC(2026, 0, 1 + i));
+      tieRows.push([dt.toISOString().slice(0, 10), i < 100 ? 10 : 20, 1.5, 20]);
+    }
+    const tieR = XJ.calc.valuationPercentile(tieRows, 'pe', { years: 3, today: '2026-10-01', liveVal: 20 });
+    close('valuationPercentile 并列值中位秩 = 75%', tieR.pct, 75, 1e-9);
+    const scaledR = XJ.calc.valuationPercentile(valRows, 'pe', { years: 3, today: '2026-10-01', price: valRows[199][3] * 2 });
+    close('valuationPercentile 无 liveVal 时按现价同比放大', scaledR.cur, valRows[199][1] * 2, 1e-9);
+  }
 }
 
 /* ---- 6.32 当日净资产的口径一致性（含无分时标的 / 多币种）---- */
