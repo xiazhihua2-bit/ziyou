@@ -5,6 +5,8 @@
 >
 > 项目：单文件股息追踪 PWA「自由」（`src/*.js` + `src/style.css` → `build.mjs` 打包）。
 > 线上唯一地址：**https://xiazhihua2-bit.github.io/ziyou/**（仓库 `xiazhihua2-bit/ziyou`，Pages 走 legacy 分支模式，产物直接放仓库根）。
+>
+> **自动发布约定**：每次修改代码并在本地构建、回归验证全绿后，**直接自动执行部署（`tools/deploy-pages.mjs`）并完成 §6 线上核验**，无需等用户再单独说「上传 / 部署」（除非用户明确要求仅本地修改或先不发布）。
 
 ---
 
