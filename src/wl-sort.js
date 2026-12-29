@@ -4,7 +4,7 @@
  *      不写死任何组；分组一旦存在就自然拥有入口（虚拟组 'all' / 'holding' 同样有）。
  *   ② 单选：点了第二个指标就替换第一个（不做多级排序）。
  *   ③ 三态循环：无 → 降序 → 升序 → 无。
- *   ④ 空值 / 缺失（null、NaN、样本不足、非 A股）一律固定排最后，与升降序无关。
+ *   ④ 空值 / 缺失（null、NaN、样本不足、非 A股/港股）一律固定排最后，与升降序无关。
  *   ⑤ 同值保持原有相对顺序（稳定排序），每次算都用同一份基序，不会「同值互相蹦」。
  *   ⑥ 记住排序：按分组存 localStorage，刷新后恢复。
  *
@@ -84,6 +84,9 @@ XJ.wlSort = (function () {
    * @return { yld: Number|null, pct: Number|null }
    */
   function metricsOf(ctx, sym) {
+    if (XJ.market && XJ.market.supportsWatchlistYield && !XJ.market.supportsWatchlistYield(sym)) {
+      return { yld: null, pct: null };
+    }
     var st = ctx.state;
     var plans = XJ.calc.plansOf(st, sym) || [];
     if (!plans.length) return { yld: null, pct: null };
