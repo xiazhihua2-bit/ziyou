@@ -92,6 +92,10 @@ XJ.wlSort = (function () {
     if (!plans.length) return { yld: null, pct: null };
     var price = ctx.price(sym);
     var yld = XJ.calc.yieldNow(plans, price, U.today());
+    if (yld !== null && XJ.market && XJ.market.hkTaxRateOf) {
+      var tax = XJ.market.hkTaxRateOf(sym, st.symbols && st.symbols[sym]);
+      if (tax > 0) yld = yld * (1 - tax);
+    }
     var pct = null;
     var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st, sym) : (st.yieldHistory && st.yieldHistory[sym] && st.yieldHistory[sym].day);
     if (closes && closes.length >= 2) {
