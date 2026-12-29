@@ -1258,6 +1258,29 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hc-pct.hi{ color:var(--dividend); background:rgba(232,70,31,.10); }
 .hc-pct.lo{ color:var(--text-3); background:var(--card-2); }
 
+/* ==================== 个股详情 · PE / PB 历史分位卡 ==================== */
+.val-card .yj-pct-seg{ margin-left:6px; }
+.val-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.val-item{
+  background:var(--card-2); border:1px solid var(--line); border-radius:6px;
+  padding:11px 12px; min-width:0;
+}
+.val-hd{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+.val-lbl{ font-size:11px; font-weight:700; color:var(--text-2); letter-spacing:.03em; }
+.val-cur{ font-size:13px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+.val-num{
+  font-size:28px; font-weight:800; line-height:1.1; margin:8px 0 6px;
+  color:var(--blue); font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.val-num span{ font-size:14px; font-weight:700; margin-left:1px; }
+.val-num.low{ color:var(--dividend); }
+.val-num.high{ color:var(--text-3); }
+.val-line{ font-size:11px; color:var(--text-2); margin-top:6px; }
+.val-range{ font-size:10px; color:var(--text-3); margin-top:3px; line-height:1.4; }
+@media(max-width:420px){
+  .val-grid{ grid-template-columns:1fr; }
+}
+
 /* ==================== 悬浮双入口 ==================== */
 .float-wrap{ position:fixed; z-index:70; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
 .float-menu{ display:flex; flex-direction:column; gap:9px; align-items:flex-end; animation:popUp .2s cubic-bezier(.25,.8,.3,1); }
