@@ -1456,6 +1456,41 @@ XJ.fetcher = (function () {
    * 与 klineCache 分开存：那套是完整 OHLC、只留 120 根、给 BOLL/KDJ 用；
    * 把两套量级混在一起会让技术信号白白背上一堆数据。
    */
+  /** 东财日线不复权收盘价兜底（仅腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
+  function fetchEmKlineCloses(sym, limit) {
+    var secid = XJ.market.secidOf(sym);
+    if (!secid) return Promise.resolve([]);
+    var cbName = 'xjemk_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=' + encodeURIComponent(secid) +
+      '&fields1=f1,f2&fields2=f51,f53&klt=101&fqt=0&end=20500101&lmt=' + (limit || 2700) +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish([]); }, 8000);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(rows) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(rows);
+      }
+      window[cbName] = function (res) {
+        var kl = (res && res.data && Array.isArray(res.data.klines)) ? res.data.klines : [];
+        var pts = [];
+        for (var k = 0; k < kl.length; k++) {
+          var parts = String(kl[k] || '').split(',');
+          if (parts.length < 2) continue;
+          var d = String(parts[0]).slice(0, 10);
+          var c = U.num(parts[1]);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && c !== null && c > 0) pts.push([d, c]);
+        }
+        finish(pts);
+      };
+      loadScript(url, null, 8000, function (ok) { if (!ok) finish([]); });
+    }).catch(function () { return []; });
+  }
+
   var YIELD_SPAN_DAYS = [0, 2920, 4020];   // 今天 / 8 年前 / 11 年前，切成两段
   var YIELD_MAX_BARS = 2700;               // ≈10.7 年日线，再往上裁
   function fetchYieldHistory(symbols, opts) {
@@ -1475,21 +1510,39 @@ XJ.fetcher = (function () {
     function step() {
       if (i >= list.length) return Promise.resolve(out);
       var sym = list[i++];
-      var rows = [];
-      var w = 0;
-      /* 窗口逐个串行取，窗口之间也留间隔，避免被限流 */
-      function nextWindow() {
-        if (w >= wins.length) return Promise.resolve();
-        var win = wins[w++];
-        return fetchKlineBars(sym, 'day', win.count, codes[sym], win.beg, win.end).then(function (bars) {
-          (bars || []).forEach(function (b) { rows.push([b.d, b.c]); });
-          return new Promise(function (r) { setTimeout(r, 120); }).then(nextWindow);
+      var code = codes[sym];
+      /* 先取近 8 年窗口；若为空则重试一次无起止过滤，再为空才退回东财兜底。
+         近 8 年仍拿不到时绝不继续取老窗口，避免写入只有 2015–2018 的残缺序列导致分位为 0 天。 */
+      return fetchKlineBars(sym, 'day', wins[0].count, code, wins[0].beg, wins[0].end).then(function (bars) {
+        if (bars && bars.length >= 2) return { source: 'qq', rows: bars.map(function (b) { return [b.d, b.c]; }) };
+        return new Promise(function (r) { setTimeout(r, 250); }).then(function () {
+          return fetchKlineBars(sym, 'day', wins[0].count, code, '', '');
+        }).then(function (bars2) {
+          if (bars2 && bars2.length >= 2) return { source: 'qq', rows: bars2.map(function (b) { return [b.d, b.c]; }) };
+          return fetchEmKlineCloses(sym, YIELD_MAX_BARS).then(function (emRows) {
+            return { source: 'em', rows: emRows || [] };
+          });
         });
-      }
-      return nextWindow().then(function () {
+      }).then(function (res) {
+        if (!res.rows || res.rows.length < 2) return null;
+        if (res.source !== 'qq') return res.rows;
+        return new Promise(function (r) { setTimeout(r, 120); }).then(function () {
+          return fetchKlineBars(sym, 'day', wins[1].count, code, wins[1].beg, wins[1].end);
+        }).then(function (oldBars) {
+          var rows = res.rows.slice();
+          (oldBars || []).forEach(function (b) { rows.push([b.d, b.c]); });
+          return rows;
+        });
+      }).then(function (rows) {
+        if (!rows || rows.length < 2) return null;
         var pts = XJ.model.normCloseSeries(rows);
         if (pts.length > YIELD_MAX_BARS) pts = pts.slice(-YIELD_MAX_BARS);
-        if (pts.length >= 2) out[sym] = { day: pts };
+        if (pts.length >= 2) {
+          out[sym] = { day: pts };
+          if (typeof opts.onItem === 'function') {
+            try { opts.onItem(sym, out[sym]); } catch (e) { /* ignore callback errors */ }
+          }
+        }
         return null;
       }).then(function () {
         if (onHistoryTick) onHistoryTick(i, list.length, sym);
