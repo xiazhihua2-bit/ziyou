@@ -215,6 +215,44 @@ const PROBE = `(async () => {
     yld: hkYld ? hkYld.textContent.replace(/\\s+/g, ' ').trim() : null,
   } : null;
 
+  /* 检验 #sx-space-fg 前景轨道飞行层（位于卡片与模块之上、click-through） */
+  var fg = document.getElementById('sx-space-fg');
+  var appEl = document.getElementById('app');
+  if (fg) {
+    var fgCs = getComputedStyle(fg);
+    var appCs = appEl ? getComputedStyle(appEl) : null;
+    out.spaceFg = {
+      exists: true,
+      zIndex: fgCs.zIndex,
+      pointerEvents: fgCs.pointerEvents,
+      appZIndex: appCs ? appCs.zIndex : null,
+      hasOrbit: !!fg.querySelector('.sx-bg-orbit'),
+      rockets: fg.querySelectorAll('.sx-bg-rocket').length,
+      trains: fg.querySelectorAll('.sx-train').length,
+      sats: fg.querySelectorAll('.sx-bg-sat').length,
+    };
+  } else {
+    out.spaceFg = { exists: false };
+  }
+
+  /* 检验持仓卡回退 priceHistory + 样本不足徽标 */
+  var oldYh = XJ.store.state.yieldHistory['sh600036'];
+  delete XJ.store.state.yieldHistory['sh600036'];
+  XJ.store.state.priceHistory['sh600036'] = { at: XJ.util.today(), deep: 2, points: oldYh.day };
+  XJ.store.notify();
+  await sleep(250);
+  var fbBadge = document.querySelector('.hc-main[data-symbol="sh600036"] .hc-pct');
+  out.holdFallback = fbBadge ? { txt: fbBadge.textContent, cls: fbBadge.className } : null;
+  XJ.store.state.yieldHistory['sh600036'] = { v: 2, at: oldYh.at, day: oldYh.day.slice(-30) };
+  delete XJ.store.state.priceHistory['sh600036'];
+  XJ.store.notify();
+  await sleep(250);
+  var thinHold = document.querySelector('.hc-main[data-symbol="sh600036"] .hc-pct');
+  out.holdThin = thinHold ? { txt: thinHold.textContent, cls: thinHold.className } : null;
+  XJ.store.state.yieldHistory['sh600036'] = oldYh;
+  XJ.store.notify();
+  await sleep(200);
+
   /* —— 新增 1：样本不足要写出来，不能留空 —— */
   XJ.store.setUI({ tab: 'watchlist', subPage: null });
   await sleep(400);
@@ -369,6 +407,19 @@ try {
     if (out.hkCard && /^\d+%?$/.test(out.hkCard.txt || '') && /\d+\.\d+%/.test(out.hkCard.yld || ''))
       ok('★ 港股持仓卡徽标 = ' + out.hkCard.txt + '，股价息 = ' + out.hkCard.yld);
     else bad('港股持仓卡徽标异常 ' + JSON.stringify(out.hkCard));
+
+    const fg = out.spaceFg || {};
+    if (fg.exists && fg.pointerEvents === 'none' && Number(fg.zIndex) === 250 && fg.hasOrbit && fg.rockets >= 2 && fg.trains >= 2 && fg.sats >= 3)
+      ok('★ #sx-space-fg 前景轨道飞行层就绪（z=' + fg.zIndex + '，pointer-events=none，火箭×' + fg.rockets + ' 星链×' + fg.trains + ' 卫星×' + fg.sats + '）');
+    else bad('#sx-space-fg 异常 ' + JSON.stringify(fg));
+
+    if (out.holdFallback && /^\d+%?$/.test(out.holdFallback.txt || ''))
+      ok('★ 持仓卡缺 yieldHistory 时自动回退 priceHistory → 徽标 ' + out.holdFallback.txt);
+    else bad('持仓卡回退异常 ' + JSON.stringify(out.holdFallback));
+
+    if (out.holdThin && out.holdThin.txt === '样本不足' && /lo/.test(out.holdThin.cls || ''))
+      ok('★ 持仓卡样本 < 120 天显示「样本不足」');
+    else bad('持仓卡样本不足异常 ' + JSON.stringify(out.holdThin));
 
     /* 新增三项 */
     const logoAsk = out.logoAsk || [];
