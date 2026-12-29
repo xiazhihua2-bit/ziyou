@@ -1278,6 +1278,29 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hc-pct.hi{ color:var(--dividend); background:rgba(232,70,31,.10); }
 .hc-pct.lo{ color:var(--text-3); background:var(--card-2); }
 
+/* ==================== 个股详情 · PE / PB 历史分位卡 ==================== */
+.val-card .yj-pct-seg{ margin-left:6px; }
+.val-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.val-item{
+  background:var(--card-2); border:1px solid var(--line); border-radius:6px;
+  padding:11px 12px; min-width:0;
+}
+.val-hd{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+.val-lbl{ font-size:11px; font-weight:700; color:var(--text-2); letter-spacing:.03em; }
+.val-cur{ font-size:13px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+.val-num{
+  font-size:28px; font-weight:800; line-height:1.1; margin:8px 0 6px;
+  color:var(--blue); font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.val-num span{ font-size:14px; font-weight:700; margin-left:1px; }
+.val-num.low{ color:var(--dividend); }
+.val-num.high{ color:var(--text-3); }
+.val-line{ font-size:11px; color:var(--text-2); margin-top:6px; }
+.val-range{ font-size:10px; color:var(--text-3); margin-top:3px; line-height:1.4; }
+@media(max-width:420px){
+  .val-grid{ grid-template-columns:1fr; }
+}
+
 /* ==================== 悬浮双入口 ==================== */
 .float-wrap{ position:fixed; z-index:70; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
 .float-menu{ display:flex; flex-direction:column; gap:9px; align-items:flex-end; animation:popUp .2s cubic-bezier(.25,.8,.3,1); }
@@ -4378,6 +4401,28 @@ XJ.market = (function () {
     var t = assetType(symbol);
     return t === 'stock' || t === 'hk';
   }
+  /** 解析东财港股证券资料（RPT_HKF10_INFO_SECURITYINFO）中的港股通股息税率：
+   *  红筹股 28%（10% 企业所得税 + 20% 个人所得税 = 28%）；H股与非H股 20%。 */
+  function parseHkTaxRate(row) {
+    if (!row || typeof row !== 'object') return null;
+    var secType = String(row.SECURITY_TYPE || '').trim();
+    var code = String(row.SECURITY_TYPE_CODE || '').trim();
+    var isRedChip = secType === '红筹股' || code === '058001003003';
+    return {
+      hkSecType: secType || (isRedChip ? '红筹股' : ''),
+      hkTaxRate: isRedChip ? 0.28 : 0.20,
+    };
+  }
+  /** 返回该标的在自选卡上应扣除的港股通红利税率（红筹 0.28、其余港股 0.20、非港股 0） */
+  function hkTaxRateOf(symbol, symRec) {
+    if (assetType(symbol) !== 'hk') return 0;
+    if (symRec && typeof symRec.hkTaxRate === 'number' && isFinite(symRec.hkTaxRate) &&
+      symRec.hkTaxRate > 0 && symRec.hkTaxRate < 1) {
+      return symRec.hkTaxRate;
+    }
+    if (symRec && symRec.hkSecType === '红筹股') return 0.28;
+    return 0.20;
+  }
   /** 分红数据源的中文说明（用于界面提示） */
   function dividendSourceLabel(symbol) {
     return ({
@@ -4696,6 +4741,8 @@ XJ.market = (function () {
       amount: isJp ? U.num(f[45]) : U.num(f[37]),
       turnover: U.num(f[38]),
       pe: U.num(f[39]),
+      peTtm: isCn ? U.num(f[39]) : (mk === 'hk' ? U.num(f[57]) : null),
+      pb: isCn ? U.num(f[46]) : (mk === 'hk' ? U.num(f[58]) : null),
       floatCap: isJp ? null : U.num(f[44]),      // 亿（当地货币）
       totalCap: isJp ? null : U.num(f[45]),
       // 只有 A 股有涨跌停制度；港股/美股的 [47]/[48] 是别的含义，不可复用
@@ -4776,6 +4823,7 @@ XJ.market = (function () {
     isQuoteable: isQuoteable, dividendSource: dividendSource, quoteChangePct: quoteChangePct,
     supportsDividend: supportsDividend, supportsYieldCurve: supportsYieldCurve,
     supportsWatchlistYield: supportsWatchlistYield,
+    parseHkTaxRate: parseHkTaxRate, hkTaxRateOf: hkTaxRateOf,
     dividendSourceLabel: dividendSourceLabel,
     secucodeOf: secucodeOf, logoUrl: logoUrl, logoVerdict: logoVerdict,
     rootDomain: rootDomain, cleanDomain: cleanDomain,
@@ -8546,6 +8594,113 @@ XJ.fetcher = (function () {
     };
   }
 
+  /** 拉取港股证券资料（H股/非H股 20% vs 红筹股 28% 股息税判定） */
+  function fetchHkSecurityInfo(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjhks_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_HKF10_INFO_SECURITYINFO&columns=SECURITY_CODE,SECURITY_TYPE,SECURITY_TYPE_CODE' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageSize=1&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res);
+      var row = rows && rows[0];
+      return row ? XJ.market.parseHkTaxRate(row) : null;
+    }).catch(function () { return null; });
+  }
+
+  /** 拉取 A 股历史日频估值（RPT_VALUEANALYSIS_DET：PE_TTM / PB_MRQ） */
+  function fetchCnValuation(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjcnv_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_VALUEANALYSIS_DET&columns=TRADE_DATE,CLOSE_PRICE,PE_TTM,PB_MRQ' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=2500&sortColumns=TRADE_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.TRADE_DATE);
+        if (!d) continue;
+        out.push([d, U.num(r.PE_TTM), U.num(r.PB_MRQ), U.num(r.CLOSE_PRICE)]);
+      }
+      out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      return out;
+    }).catch(function () { return []; });
+  }
+
+  /** 拉取港股历史主要财务指标（RPT_HKF10_FN_MAININDICATOR：EPS_TTM / BPS / PE_TTM / PB_TTM） */
+  function fetchHkValuation(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjhkv_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_HKF10_FN_MAININDICATOR&columns=REPORT_DATE,CURRENCY,EPS_TTM,BPS,PE_TTM,PB_TTM' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=60&sortColumns=REPORT_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.REPORT_DATE);
+        if (!d) continue;
+        out.push({
+          reportDate: d,
+          currency: r.CURRENCY || '',
+          epsTtm: U.num(r.EPS_TTM),
+          bps: U.num(r.BPS),
+          peTtm: U.num(r.PE_TTM),
+          pbTtm: U.num(r.PB_TTM),
+        });
+      }
+      out.sort(function (a, b) { return a.reportDate < b.reportDate ? -1 : a.reportDate > b.reportDate ? 1 : 0; });
+      return out;
+    }).catch(function () { return []; });
+  }
+
   function fetchHkPlans(symbol, distinguishFailure) {
     var code = XJ.model.codeOf(symbol);
     var cbName = 'xjhk_' + (++cbSeq) + '_' + Date.now().toString(36);
@@ -8835,12 +8990,19 @@ XJ.fetcher = (function () {
     /* 美股必须带上交易所后缀（腾讯行情 f[2] 给的就是 AAPL.OQ / BABA.N），
        用裸代码只能拿到 1~2 根 K 线，画不出历史曲线。 */
     var code = codeOverride ? XJ.market.marketOf(sym) + codeOverride : sym;
-    var url = KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640,&_var=' + varName;
+    /* 优先走 kline/kline（避免 fqkline/get 触发腾讯 WAF 501）；取空再退回 fqkline/get。 */
+    var primaryUrl = IDX_KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640&_var=' + varName;
+    var fallbackUrl = KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640,&_var=' + varName;
     return new Promise(function (resolve) {
-      loadScript(url, null, PLAN_TIMEOUT, function () {
+      loadScript(primaryUrl, null, PLAN_TIMEOUT, function () {
         var pts = parseKline(window[varName], code);
         try { delete window[varName]; } catch (e) { window[varName] = undefined; }
-        resolve(pts);
+        if (pts.length) return resolve(pts);
+        loadScript(fallbackUrl, null, PLAN_TIMEOUT, function () {
+          var pts2 = parseKline(window[varName], code);
+          try { delete window[varName]; } catch (e) { window[varName] = undefined; }
+          resolve(pts2);
+        });
       });
     });
   }
@@ -9384,13 +9546,20 @@ XJ.fetcher = (function () {
     var varName = 'xjkb_' + (++cbSeq) + '_' + Date.now().toString(36);
     var code = codeOverride ? XJ.market.marketOf(sym) + codeOverride : sym;
     var p = period === 'week' ? 'week' : (period === 'month' ? 'month' : 'day');
-    var url = KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
+    var primaryUrl = IDX_KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
+      (count || 60) + '&_var=' + varName;
+    var fallbackUrl = KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
       (count || 60) + ',&_var=' + varName;
     return new Promise(function (resolve) {
-      loadScript(url, null, PLAN_TIMEOUT, function () {
+      loadScript(primaryUrl, null, PLAN_TIMEOUT, function () {
         var bars = parseKlineBars(window[varName], code);
         try { delete window[varName]; } catch (e) { window[varName] = undefined; }
-        resolve(bars);
+        if (bars.length) return resolve(bars);
+        loadScript(fallbackUrl, null, PLAN_TIMEOUT, function () {
+          var bars2 = parseKlineBars(window[varName], code);
+          try { delete window[varName]; } catch (e) { window[varName] = undefined; }
+          resolve(bars2);
+        });
       });
     }).catch(function () { return []; });
   }
@@ -9709,6 +9878,9 @@ XJ.fetcher = (function () {
     fetchAllPlans: fetchAllPlans,
     fetchHkPlans: fetchHkPlans,
     fetchAllHkPlans: fetchAllHkPlans,
+    fetchHkSecurityInfo: fetchHkSecurityInfo,
+    fetchCnValuation: fetchCnValuation,
+    fetchHkValuation: fetchHkValuation,
     fetchCompanyDomains: fetchCompanyDomains,
     fetchMinutes: fetchMinutes,
     parseMinute: parseMinute,
@@ -11509,6 +11681,146 @@ XJ.calc = (function () {
     var ph = state && state.priceHistory && state.priceHistory[sym];
     if (ph && Array.isArray(ph.points) && ph.points.length >= 2) return ph.points;
     return null;
+  }
+
+  /**
+   * 港股 PE / PB 历史序列构建。
+   * 将港股主要财务指标（EPS_TTM / BPS / PE_TTM / PB_TTM，按报告期升序）与不复权日线收盘价对齐，
+   * 并自动推算财报币种相对港股报价币种的折算系数 scale（例如人民币财报 ≈ 0.858，港元财报 ≈ 1.0）。
+   * @return [['YYYY-MM-DD', pe, pb, close], ...]（升序）
+   */
+  function hkValuationSeries(finRows, closes, opts) {
+    var fins = (finRows || []).filter(function (r) { return r && r.reportDate; }).slice()
+      .sort(function (a, b) { return a.reportDate < b.reportDate ? -1 : a.reportDate > b.reportDate ? 1 : 0; });
+    var list = closes || [];
+    if (!fins.length || !list.length) return [];
+
+    var o = opts || {};
+    var lastClose = null;
+    for (var lc = list.length - 1; lc >= 0; lc--) {
+      var cr = list[lc];
+      var cv = cr && cr.length >= 2 ? U.num(cr[1]) : null;
+      if (cv !== null && cv > 0) { lastClose = cv; break; }
+    }
+    var lastFin = fins[fins.length - 1];
+    var scale = 1;
+    if (U.num(o.livePb) > 0 && U.num(o.livePrice) > 0 && lastFin && U.num(lastFin.bps) > 0) {
+      scale = (U.num(o.livePb) * U.num(lastFin.bps)) / U.num(o.livePrice);
+    } else if (lastClose !== null && lastClose > 0) {
+      var found = false;
+      for (var i1 = fins.length - 1; i1 >= 0; i1--) {
+        var f1 = fins[i1];
+        if (U.num(f1.pbTtm) > 0 && U.num(f1.bps) > 0) {
+          scale = (U.num(f1.pbTtm) * U.num(f1.bps)) / lastClose;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        for (var i2 = fins.length - 1; i2 >= 0; i2--) {
+          var f2 = fins[i2];
+          if (U.num(f2.peTtm) > 0 && U.num(f2.epsTtm) > 0) {
+            scale = (U.num(f2.peTtm) * U.num(f2.epsTtm)) / lastClose;
+            break;
+          }
+        }
+      }
+    }
+    if (!isFinite(scale) || !(scale > 0)) scale = 1;
+
+    var out = [];
+    var fi = -1;
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i];
+      if (!row || row.length < 2) continue;
+      var d = String(row[0]).slice(0, 10);
+      var c = U.num(row[1]);
+      if (c === null || !(c > 0)) continue;
+      while (fi + 1 < fins.length && fins[fi + 1].reportDate <= d) fi++;
+      if (fi < 0) continue;
+      var f = fins[fi];
+      var eps = U.num(f.epsTtm);
+      var bps = U.num(f.bps);
+      var pe = (eps !== null && eps > 0) ? (c * scale) / eps : null;
+      var pb = (bps !== null && bps > 0) ? (c * scale) / bps : null;
+      out.push([d, pe, pb, c]);
+    }
+    return out;
+  }
+
+  /**
+   * 估值（PE / PB）历史分位：0% = 窗口内最低估值（最便宜），100% = 窗口内最高估值（最贵）。
+   * 中位秩：(低于 + 0.5 × 等于) / 样本数 × 100。
+   * @param rows [['YYYY-MM-DD', pe, pb, close], ...] 升序
+   * @param field 'pe' | 'pb'
+   * @param opts { years, today, price, liveVal }
+   */
+  function valuationPercentile(rows, field, opts) {
+    var o = opts || {};
+    var idx = field === 'pb' ? 2 : 1;
+    var years = U.num(o.years);
+    if (!years || YIELD_PCT_WINDOWS.indexOf(years) < 0) years = YIELD_PCT_DEFAULT;
+    var today = String(o.today || '').slice(0, 10);
+    var from = shiftYearsBack(today, years);
+    if (!from) return null;
+
+    var list = rows || [];
+    var vals = [];
+    var min = null, max = null, minDate = null, maxDate = null;
+    var lastVal = null, lastClose = null, lastDate = null;
+
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || r.length < 3) continue;
+      var d = String(r[0]).slice(0, 10);
+      if (d > today) break;
+      var v = U.num(r[idx]);
+      var c = r.length >= 4 ? U.num(r[3]) : null;
+      if (v !== null) {
+        lastVal = v;
+        lastDate = d;
+        if (c !== null && c > 0) lastClose = c;
+      }
+      if (d < from || v === null || !(v > 0)) continue;
+      vals.push(v);
+      if (min === null || v < min) { min = v; minDate = d; }
+      if (max === null || v > max) { max = v; maxDate = d; }
+    }
+
+    var liveVal = U.num(o.liveVal);
+    var price = U.num(o.price);
+    var cur = null, onClose = true;
+    if (liveVal !== null) {
+      cur = liveVal; onClose = false;
+    } else if (price !== null && price > 0 && lastClose !== null && lastClose > 0 && lastVal !== null && lastVal > 0) {
+      cur = lastVal * (price / lastClose); onClose = false;
+    } else if (lastVal !== null) {
+      cur = lastVal; onClose = true;
+    }
+
+    if (cur === null) return null;
+    if (!(cur > 0)) {
+      return { negative: true, cur: cur, days: vals.length, from: from, to: lastDate || today, onClose: onClose };
+    }
+    var days = vals.length;
+    if (days < YIELD_PCT_MIN_DAYS) {
+      return { insufficient: true, cur: cur, days: days, from: from, to: lastDate || today, onClose: onClose };
+    }
+
+    var below = 0, eq = 0;
+    for (var k = 0; k < days; k++) {
+      if (vals[k] < cur) below++;
+      else if (vals[k] === cur) eq++;
+    }
+    return {
+      pct: (below + eq / 2) / days * 100,
+      cur: cur,
+      days: days,
+      from: from,
+      to: lastDate || today,
+      min: min, max: max, minDate: minDate, maxDate: maxDate,
+      onClose: onClose,
+    };
   }
 
   /**
@@ -15010,6 +15322,8 @@ XJ.calc = (function () {
     yieldAverageSeries: yieldAverageSeries,
     yieldPercentile: yieldPercentile,
     yieldClosesOf: yieldClosesOf,
+    hkValuationSeries: hkValuationSeries,
+    valuationPercentile: valuationPercentile,
     yieldNow: yieldNow,
     shiftYearsBack: shiftYearsBack,
     YIELD_AVG_FROM: YIELD_AVG_FROM,
@@ -20487,6 +20801,10 @@ XJ.wlSort = (function () {
     if (!plans.length) return { yld: null, pct: null };
     var price = ctx.price(sym);
     var yld = XJ.calc.yieldNow(plans, price, U.today());
+    if (yld !== null && XJ.market && XJ.market.hkTaxRateOf) {
+      var tax = XJ.market.hkTaxRateOf(sym, st.symbols && st.symbols[sym]);
+      if (tax > 0) yld = yld * (1 - tax);
+    }
     var pct = null;
     var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st, sym) : (st.yieldHistory && st.yieldHistory[sym] && st.yieldHistory[sym].day);
     if (closes && closes.length >= 2) {
@@ -21002,7 +21320,16 @@ XJ.views.watchlist = (function () {
     var price = q && q.price != null ? q.price : null;
     var out = '';
     var y = XJ.calc.yieldNow(plans, price, U.today());
-    if (y !== null) out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
+    if (y !== null) {
+      if (XJ.market.assetType(sym) === 'hk') {
+        var tax = XJ.market.hkTaxRateOf(sym, st.state.symbols && st.state.symbols[sym]);
+        var afterTax = y * (1 - tax);
+        out += '<em class="wl-yld-t" title="港股通扣 ' + Math.round(tax * 100) +
+          '% 股息税后实际股息率（税前 ' + U.pct(y) + '）">息 ' + U.pct(afterTax) + '</em>';
+      } else {
+        out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
+      }
+    }
     var closes = XJ.calc.yieldClosesOf(st.state, sym);
     var w = pctWinOf(st);
     if (closes && closes.length >= 2) {
@@ -21238,7 +21565,7 @@ XJ.views.watchlist = (function () {
     var sym = it.symbol;
     var q = quoteOf(sym);
     var name = st.symbolName(sym);
-    var code = XJ.model.codeOf(sym);
+    var code = XJ.market.displayCode(sym);
     var price = q && q.price != null
       ? U.money(q.price, q.price < 10 ? 3 : 2)
       : '—';
@@ -22952,6 +23279,88 @@ XJ.views.symbol = (function () {
       '</div></div>';
   }
 
+  function valuationCard(symbol, st, h) {
+    if (!XJ.market.supportsWatchlistYield(symbol)) return '';
+    var isHk = XJ.market.assetType(symbol) === 'hk';
+    var valWin = (function () {
+      var uw = U.num(st.ui && st.ui.valPctWin);
+      if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(uw) >= 0) return uw;
+      var sw = st.state.settings && U.num(st.state.settings.yieldPctWin);
+      return XJ.calc.YIELD_PCT_WINDOWS.indexOf(sw) >= 0 ? sw : XJ.calc.YIELD_PCT_DEFAULT;
+    })();
+    var seg = '<div class="yj-pct-seg">' + XJ.calc.YIELD_PCT_WINDOWS.map(function (w) {
+      return '<button class="yj-pct-btn' + (w === valWin ? ' on' : '') + '"' +
+        ' data-act="setValPctWin" data-y="' + w + '">近' + w + '年</button>';
+    }).join('') + '</div>';
+    var head = '<div class="card-head" style="margin-bottom:10px">' +
+      '<h2>PE / PB 历史分位</h2>' +
+      C.qmark('PE（市盈率 TTM）/ PB（市净率）在所选时间窗口内全部交易日中的历史分位。' +
+        '0% 表示窗口内最低估值（最便宜），100% 表示最高估值（最贵）。') +
+      '<div class="spacer"></div>' +
+      '<button class="ghost-btn" data-act="refreshValuation" data-symbol="' + U.esc(symbol) + '">刷新</button></div>';
+
+    var vCache = st.ui && st.ui.valuationCache && st.ui.valuationCache[symbol];
+    if (!vCache) {
+      return '<div class="card val-card" style="margin-bottom:12px">' + head +
+        '<div class="tiny" style="line-height:1.7">' +
+        (st.ui && st.ui.valLoading === symbol ? '正在获取历史 PE / PB 估值数据…' : '暂无估值历史数据，点右上「刷新」获取。') +
+        '</div></div>';
+    }
+
+    var liveQuote = (st.state.quoteCache && st.state.quoteCache[symbol]) || null;
+    var livePrice = (h && h.price) || (liveQuote && liveQuote.price) || null;
+    var rows = vCache.type === 'hkFin'
+      ? XJ.calc.hkValuationSeries(vCache.fin || [], XJ.calc.yieldClosesOf(st.state, symbol) || [],
+        { livePrice: livePrice, livePb: liveQuote && liveQuote.pb })
+      : (vCache.rows || []);
+
+    var peRes = XJ.calc.valuationPercentile(rows, 'pe',
+      { years: valWin, today: U.today(), price: livePrice, liveVal: liveQuote && liveQuote.peTtm });
+    var pbRes = XJ.calc.valuationPercentile(rows, 'pb',
+      { years: valWin, today: U.today(), price: livePrice, liveVal: liveQuote && liveQuote.pb });
+
+    function itemHtml(label, res) {
+      var curTxt = res && typeof res.cur === 'number' && isFinite(res.cur) ? res.cur.toFixed(2) : '—';
+      if (!res) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">暂无历史数据</div></div>';
+      }
+      if (res.negative) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">当前为负值（亏损），不计分位</div></div>';
+      }
+      if (res.insufficient) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">近' + valWin + '年只有 ' + res.days +
+          ' 个交易日（不足 ' + XJ.calc.YIELD_PCT_MIN_DAYS + ' 天），样本不足</div></div>';
+      }
+      var pctR = Math.round(res.pct);
+      var tone = pctR <= 20 ? ' low' : (pctR >= 80 ? ' high' : '');
+      return '<div class="val-item">' +
+        '<div class="val-hd"><span class="val-lbl">' + label + '</span><span class="val-cur">' + curTxt + '</span></div>' +
+        '<div class="val-num' + tone + '">' + pctR + '<span>%</span></div>' +
+        '<div class="yj-pct-bar"><i style="width:' + pctR + '%"></i><u style="left:' + pctR + '%"></u></div>' +
+        '<div class="val-line">' + (res.onClose ? '收盘 ' : '现价 ') + '高于近 ' + valWin + ' 年 <b>' + pctR + '%</b> 交易日</div>' +
+        '<div class="val-range">区间 ' + res.min.toFixed(2) + '（' + res.minDate + '）～ ' +
+        res.max.toFixed(2) + '（' + res.maxDate + '）· ' + res.days + ' 天</div></div>';
+    }
+
+    return '<div class="card val-card" style="margin-bottom:12px">' + head +
+      '<div class="yj-pct-hd" style="margin-bottom:10px"><span class="yj-pct-t">统计窗口</span><div class="spacer"></div>' + seg + '</div>' +
+      '<div class="val-grid">' +
+      itemHtml('PE (TTM)', peRes) +
+      itemHtml(isHk ? 'PB (TTM)' : 'PB (MRQ)', pbRes) +
+      '</div>' +
+      '<div class="tiny" style="margin-top:10px;line-height:1.65">' +
+      (isHk
+        ? '港股历史估值由东财港股主要指标（EPS_TTM / BPS）对齐不复权日线推算，并按当前报价自动折算财报币种；'
+        : 'A股历史估值来自东财日频估值分析表（PE_TTM / PB_MRQ）；') +
+      '0% 为窗口内最低估值，100% 为最高估值。仅供参考，不构成投资建议。</div></div>';
+  }
+
   function fiscalBars(symbol, plans, price) {
     var title = '<section class="card fiscal-bars"><h2>年度每股分红</h2>';
     var source = XJ.market.dividendSource(symbol);
@@ -23063,6 +23472,7 @@ XJ.views.symbol = (function () {
        无持仓也照常渲染：这是标的的基本面属性，与是否持有无关。 */
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
+    html += valuationCard(symbol, st, h);
 
     if (h) {
       /* ③④⑤ 双息率 */
@@ -24365,6 +24775,7 @@ XJ.views.symbol = (function () {
         S.commitNow(null);
       }).catch(function () { /* 曲线取数失败不影响下面的行情与分红同步 */ });
     }
+    if (XJ.market.supportsWatchlistYield(symbol)) ensureSymbolValuation(symbol, true);
     return refreshAll({ symbols: [symbol] });
   }
 
@@ -24375,6 +24786,60 @@ XJ.views.symbol = (function () {
    * 去重：已有方案 / 在途请求直接跳过；日股等无分红源的市场不拉，详情页走警示卡。
    * 美股已接入 XJ.usdiv 自动同步，会正常走这里。
    */
+  function ensureHkTax(sym) {
+    if (!S.state || XJ.market.assetType(sym) !== 'hk') return Promise.resolve(null);
+    var cur = S.state.symbols[sym];
+    if (cur && typeof cur.hkTaxRate === 'number' && isFinite(cur.hkTaxRate)) return Promise.resolve(cur.hkTaxRate);
+    return XJ.fetcher.fetchHkSecurityInfo(sym).then(function (info) {
+      if (!info) return null;
+      var rec = S.state.symbols[sym] || M.symbolRecord(sym);
+      rec.hkSecType = info.hkSecType;
+      rec.hkTaxRate = info.hkTaxRate;
+      S.state.symbols[sym] = rec;
+      return rec.hkTaxRate;
+    }).catch(function () { return null; });
+  }
+
+  var valPending = {};
+  function ensureSymbolValuation(sym, force) {
+    if (!S.state || !sym || !XJ.market.supportsWatchlistYield(sym)) return Promise.resolve(null);
+    if (valPending[sym]) return valPending[sym];
+    S.ui.valuationCache = S.ui.valuationCache || {};
+    var hit = S.ui.valuationCache[sym];
+    if (!force && hit && hit.at === U.today()) return Promise.resolve(hit);
+    S.setUI({ valLoading: sym });
+    var p;
+    if (XJ.market.assetType(sym) === 'hk') {
+      var needCloses = force || !C.yieldClosesOf(S.state, sym);
+      var cPr = needCloses
+        ? XJ.fetcher.fetchYieldHistory([sym]).then(function (map) {
+          var pack = map && map[sym];
+          if (pack && pack.day && pack.day.length >= 2) {
+            if (!S.state.yieldHistory) S.state.yieldHistory = {};
+            S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: pack.day };
+            XJ.storage.save(S.state);
+          }
+        }).catch(function () { })
+        : Promise.resolve();
+      p = Promise.all([XJ.fetcher.fetchHkValuation(sym), cPr]).then(function (res) {
+        var fin = res[0] || [];
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'hkFin', fin: fin };
+        return S.ui.valuationCache[sym];
+      });
+    } else {
+      p = XJ.fetcher.fetchCnValuation(sym).then(function (rows) {
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows || [] };
+        return S.ui.valuationCache[sym];
+      });
+    }
+    valPending[sym] = p;
+    return p.catch(function () { return null; }).then(function (out) {
+      delete valPending[sym];
+      S.setUI({ valLoading: null });
+      return out;
+    });
+  }
+
   var divPending = {};
   function ensureSymbolDividends(sym) {
     if (!S.state || !sym) return;
@@ -24382,7 +24847,8 @@ XJ.views.symbol = (function () {
     if (divPending[sym]) return;
     var plansFreshToday = C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
     var hasYieldHist = !!(S.state.yieldHistory && S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day && S.state.yieldHistory[sym].day.length >= 2);
-    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist)) return;
+    var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
+    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist) && hasHkTax) return;
     divPending[sym] = 1;
     S.setUI({ symLoading: sym });
     var ycodes = {};
@@ -24401,6 +24867,7 @@ XJ.views.symbol = (function () {
         if (S.mergeQuotes(q)) S.commitNow(null);
       }).catch(function () { }),
       plansFreshToday ? Promise.resolve([]) : pullPlansFor(sym),
+      hasHkTax ? Promise.resolve(null) : ensureHkTax(sym),
       yPr,
     ]).then(function () {
       C.applyAutoReceived(S.state);
@@ -24435,7 +24902,8 @@ XJ.views.symbol = (function () {
   function pctDataReady(sym) {
     var plans = C.plansOf(S.state, sym) || [];
     var cache = S.state.yieldHistory && S.state.yieldHistory[sym];
-    return plans.length > 0 && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS;
+    var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
+    return plans.length > 0 && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS && hasHkTax;
   }
 
   function ensurePctData(sym) {
@@ -24459,10 +24927,14 @@ XJ.views.symbol = (function () {
     S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 60 秒后允许重试
     if (!S.state.yieldHistory) S.state.yieldHistory = {};
     var needPlans = !(C.plansOf(S.state, sym) || []).length;
+    var needHkTax = XJ.market.assetType(sym) === 'hk' && !(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
     var needHist = pctAge(sym) > PCT_FRESH_DAYS ||
       !(((S.state.yieldHistory || {})[sym] || {}).day || []).length;
     pctAttempts[sym] = (pctAttempts[sym] || 0) + 1;
-    var chain = needPlans ? pullPlansFor(sym, true) : Promise.resolve(null);
+    var pre = [];
+    if (needPlans) pre.push(pullPlansFor(sym, true));
+    if (needHkTax) pre.push(ensureHkTax(sym));
+    var chain = pre.length ? Promise.all(pre) : Promise.resolve(null);
     chain.then(function () {
       if (!needHist) return null;
       var ph = S.state.priceHistory && S.state.priceHistory[sym];
@@ -25613,6 +26085,17 @@ XJ.views.symbol = (function () {
     if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(v) < 0) return;
     if (S.state.settings && S.state.settings.yieldPctWin === v) return;
     S.commit(function (s) { s.settings.yieldPctWin = v; });
+  });
+
+  UI.on('setValPctWin', function (node) {
+    var v = U.num(node.getAttribute('data-y'));
+    if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(v) < 0) return;
+    S.setUI({ valPctWin: v });
+  });
+
+  UI.on('refreshValuation', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) ensureSymbolValuation(sym, true);
   });
 
   /* ---------------- 派息日弹窗 + 分红汇总 ----------------
@@ -28366,6 +28849,7 @@ XJ.views.symbol = (function () {
     navTo({ subPage: 'symbol', subArg: sym, floatOpen: false });
     window.scrollTo(0, 0);
     ensureSymbolDividends(sym);
+    ensureSymbolValuation(sym, false);
     ensurePctData(sym);            // A股 / 港股自选标的：顺带补齐分位要的十年收盘（其他市场内部直接返回）
     /* 老自选股的档案里可能一直没有 logo（当年没有解析入口）→ 打开详情时补一次 */
     ensureLogosFor([sym]);
@@ -28375,6 +28859,7 @@ XJ.views.symbol = (function () {
     ensureLogosFor: ensureLogosFor,
     ensureSymbolAssets: ensureSymbolAssets,
     ensureSymbolDividends: ensureSymbolDividends,
+    ensureSymbolValuation: ensureSymbolValuation,
     ensurePctData: ensurePctData,
     openSymbolPage: openSymbolPage,
     onSheetOpen: onSheetOpen,
