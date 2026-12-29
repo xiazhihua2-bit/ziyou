@@ -64,8 +64,8 @@ XJ.views.watchlist = (function () {
     }).catch(function () { pxPending = false; });
   }
 
-  /* ---------------- 股息率分位（只做 A股） ----------------
-   * 用户定调：自选里 ETF / 港股 / 美股 / 日股 / 场外一律不显示、也不请求。
+  /* ---------------- 股息率分位（A股 / 港股） ----------------
+   * 用户定调：自选里 ETF / 美股 / 日股 / 场外一律不显示、也不请求。
    * 数据（分红方案 + 十年日线）由 app.ensurePctData 串行补齐；进视口才发起。
    * 现价一跳，这里重算 → 分位实时变动。 */
   function pctWinOf(st) {
@@ -86,7 +86,7 @@ XJ.views.watchlist = (function () {
   }
 
   function yieldInner(st, sym) {
-    if (XJ.market.assetType(sym) !== 'stock') return '';
+    if (!XJ.market.supportsWatchlistYield(sym)) return '';
     var plans = XJ.calc.plansOf(st.state, sym) || [];
     if (!plans.length) return '';
     var q = quoteOf(sym);
@@ -113,7 +113,7 @@ XJ.views.watchlist = (function () {
   }
 
   function yieldHtmlOf(st, sym) {
-    if (XJ.market.assetType(sym) !== 'stock') return '';
+    if (!XJ.market.supportsWatchlistYield(sym)) return '';
     return '<i class="wl-yld" data-yld="' + U.esc(sym) + '">' + yieldInner(st, sym) + '</i>';
   }
 
@@ -125,7 +125,7 @@ XJ.views.watchlist = (function () {
   }
 
   /* ---------------- 30 秒实时节拍（只在自选页、只在开市时） ----------------
-   * 持仓标的由全局 refreshAll（60s）负责，这里只刷「非持仓的自选 A股」，
+   * 持仓标的由全局 refreshAll（60s）负责，这里只刷「非持仓的自选 A股 / 港股」，
    * 避免同一只票被两套节拍各请求一次。页面隐藏 / 切走 Tab / 全市场休市 → 不发请求。 */
   var LIVE_MS = 30000;
   var liveSyms = [];
@@ -255,7 +255,7 @@ XJ.views.watchlist = (function () {
     spots.forEach(function (el) { sparkObserver.observe(el); });
   }
 
-  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 存在这个节点）。
+  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 / 港股 存在这个节点）。
      数据到齐后 app.ensurePctData 调 fillYield 就地填，不整页重绘。 */
   var yieldObserver = null;
   function bindYield() {
@@ -359,7 +359,7 @@ XJ.views.watchlist = (function () {
    * 已有分组、以后新建的分组、'all' / 'holding' 两个虚拟组，全都走同一个 listHtml。
    * 排序状态由 XJ.wlSort 按 groupId 独立保管，切组互不污染。 */
 
-  /** 分位数据预取条数：按当前排序取前 N 只（一屏多一点），只对 A股 生效 */
+  /** 分位数据预取条数：按当前排序取前 N 只（一屏多一点），只对 A股 / 港股 生效 */
   var PCT_PREFETCH = 20;
 
   /** 预取一批标的分位数据（走 app.ensurePctData：它自带冷却、去重与次数上限） */
@@ -461,10 +461,10 @@ XJ.views.watchlist = (function () {
     }
 
     ensurePxQuotes(rows.map(function (it) { return it.symbol; }));
-    /* 实时节拍只管「非持仓的自选 A股」：持仓标的有全局 refreshAll（60s）在跑，
+    /* 实时节拍只管「非持仓的自选 A股 / 港股」：持仓标的有全局 refreshAll（60s）在跑，
        这里再刷就会同一只票双请求。空列表时清掉，避免节拍打到已删除的标的。 */
     liveSyms = rows.filter(function (it) {
-      return !it.holding && XJ.market.assetType(it.symbol) === 'stock';
+      return !it.holding && XJ.market.supportsWatchlistYield(it.symbol);
     }).map(function (it) { return it.symbol; });
     /* 按当前排序取前 N 只预取分位数据：这些行可能还落在视口外（尤其升序/降序把
        原本靠上的行挤下去），光靠 IntersectionObserver 会一直「缺失」而永远排最后。
