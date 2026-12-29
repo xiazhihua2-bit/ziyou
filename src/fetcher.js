@@ -8,6 +8,8 @@ XJ.fetcher = (function () {
 
   var QUOTE_URL = 'https://qt.gtimg.cn/q=';
   var PLAN_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get';
+  var F10_PLAN_URL = 'https://datacenter.eastmoney.com/securities/api/data/v1/get';
+  var CN_PLAN_VER = 2;
   var QUOTE_TIMEOUT = 9000;
   var PLAN_TIMEOUT = 14000;
   var CHUNK = 40;             // 腾讯单次建议不超过 40 只
@@ -139,12 +141,14 @@ XJ.fetcher = (function () {
   /* ---------------- 分红方案 ---------------- */
 
   var PROGRESS_RANK = [
-    [/实施分配/, 100],
-    [/股东大会通过/, 70],
-    [/董事会决议通过/, 60],
+    [/实施分配|实施方案/, 100],
+    [/股东大会通过|股东大会预案|股东大会决议通过/, 70],
+    [/董事会决议通过|董事会预案/, 60],
     [/预案/, 50],
-    [/取消/, 0],
+    [/预披露/, 40],
+    [/取消|否决|停止实施|暂缓/, 0],
   ];
+  var CANCEL_RE = /取消|否决|停止实施|暂缓/;
   function rankOf(progress) {
     var s = progress || '';
     for (var i = 0; i < PROGRESS_RANK.length; i++) {
@@ -157,6 +161,44 @@ XJ.fetcher = (function () {
     if (!v) return null;
     var s = String(v).slice(0, 10);
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+  }
+
+  function earliestDate(list) {
+    var best = null;
+    (list || []).forEach(function (v) {
+      var d = d10(v);
+      if (d && (!best || d < best)) best = d;
+    });
+    return best;
+  }
+
+  function secucodeOf(symbol) {
+    var mkt = String(XJ.market.marketOf(symbol) || '').toUpperCase();
+    var code = XJ.model.codeOf(symbol);
+    if (!code || (mkt !== 'SH' && mkt !== 'SZ' && mkt !== 'BJ')) return null;
+    return code + '.' + mkt;
+  }
+
+  function parseBonusItPer10(profile) {
+    var s = String(profile || '');
+    if (!s) return 0;
+    var ms = s.match(/送\s*([\d.]+)/);
+    var mt = s.match(/转(?:增)?\s*([\d.]+)/);
+    var sum = (ms ? U.n0(ms[1]) : 0) + (mt ? U.n0(mt[1]) : 0);
+    return sum > 0 ? Math.round(sum * 1e6) / 1e6 : 0;
+  }
+
+  function parsePretaxPer10(profile) {
+    var s = String(profile || '');
+    if (!s) return null;
+    var m10 = s.match(/10[^派]*派\s*([\d.]+)/);
+    if (m10) return U.num(m10[1]);
+    var m1 = s.match(/每股[^派]*派\s*([\d.]+)/);
+    if (m1) {
+      var v = U.num(m1[1]);
+      return v === null ? null : Math.round(v * 10 * 1e6) / 1e6;
+    }
+    return null;
   }
 
   function reportTypeOf(reportDate) {
@@ -178,6 +220,9 @@ XJ.fetcher = (function () {
     var profile = row.IMPL_PLAN_PROFILE || '';
     var m = profile.match(/扣税后([\d.]+)元/);
     var afterTax = m ? U.num(m[1]) : null;
+    var bi = U.num(row.BONUS_IT_RATIO);
+    if (!(bi > 0)) bi = U.n0(row.BONUS_RATIO) + U.n0(row.IT_RATIO);
+    if (!(bi > 0)) bi = parseBonusItPer10(profile);
 
     return {
       planId: symbol + '_' + reportDate,
@@ -189,6 +234,7 @@ XJ.fetcher = (function () {
       amountUnknown: pretax === null && !/不分配|不派现|不进行.*分配/.test(profile),
       pretaxBonusPer10: pretax === null ? 0 : pretax,
       afterTaxPer10: afterTax,
+      bonusItPer10: bi > 0 ? bi : 0,
       implPlanProfile: profile,
       planNoticeDate: d10(row.PLAN_NOTICE_DATE),
       noticeDate: d10(row.NOTICE_DATE),
@@ -196,8 +242,76 @@ XJ.fetcher = (function () {
       exDividendDate: d10(row.EX_DIVIDEND_DATE),
       assignProgress: progress,
       progressRank: rankOf(progress),
-      isImplemented: progress.indexOf('实施分配') >= 0,
+      isImplemented: /实施分配|实施方案/.test(progress),
       dividendRatio: U.num(row.DIVIDENT_RATIO),
+      planVer: CN_PLAN_VER,
+      fetchedAt: U.nowStamp(),
+    };
+  }
+
+  function parseF10DividendRow(row, symbol, specialSeq) {
+    if (!row) return null;
+    var rt = d10(row.REPORT_TIME);
+    var rdText = String(row.REPORT_DATE || '');
+    var isSpecial = !rt && /特别/.test(rdText);
+    if (!rt && !isSpecial) return null;   // 严格过滤重整计划、股改分配等非利润分配项
+
+    var rawProg = row.ASSIGN_PROGRESS || '';
+    var progress = rawProg === '实施方案' ? '实施分配' : rawProg;
+    var profile = row.IMPL_PLAN_PROFILE || row.NEW_PROFILE || '';
+    var pretax = parsePretaxPer10(profile);
+    var bonusIt = parseBonusItPer10(profile);
+    var noticeDate = d10(row.NOTICE_DATE);
+    var planNoticeDate = earliestDate([row.DAT_YAGGR, row.GMDECISION_NOTICE_DATE, noticeDate]);
+    var equityRecordDate = d10(row.EQUITY_RECORD_DATE);
+    var exDividendDate = d10(row.EX_DIVIDEND_DATE) || d10(row.PAY_CASH_DATE);
+
+    var reportDate, planId, reportType;
+    if (isSpecial) {
+      var ym = rdText.match(/(\d{4})/);
+      if (!ym) return null;
+      var yr = ym[1];
+      var rank = rankOf(progress);
+      if (pretax === null && !(bonusIt > 0) && rank > 0) return null;
+      var anchor = exDividendDate || equityRecordDate || noticeDate || planNoticeDate;
+      if (anchor) {
+        var ay = anchor.slice(0, 4);
+        if (ay === yr) reportDate = anchor;
+        else if (ay > yr) reportDate = yr + '-12-30';
+        else reportDate = yr + '-01-01';
+      } else {
+        reportDate = yr + '-06-30';
+      }
+      var seq = specialSeq > 1 ? specialSeq : 0;
+      planId = symbol + '_' + yr + '_sp' + (seq ? seq : '');
+      reportType = '特别分配';
+    } else {
+      reportDate = rt;
+      planId = symbol + '_' + rt;
+      reportType = reportTypeOf(rt);
+    }
+
+    return {
+      planId: planId,
+      symbol: symbol,
+      securityCode: row.SECURITY_CODE || XJ.model.codeOf(symbol),
+      securityName: row.SECURITY_NAME_ABBR || '',
+      reportDate: reportDate,
+      reportType: reportType,
+      amountUnknown: pretax === null && !/不分配|不派现|不进行.*分配/.test(profile),
+      pretaxBonusPer10: pretax === null ? 0 : pretax,
+      afterTaxPer10: null,
+      bonusItPer10: bonusIt > 0 ? bonusIt : 0,
+      implPlanProfile: profile,
+      planNoticeDate: planNoticeDate,
+      noticeDate: noticeDate,
+      equityRecordDate: equityRecordDate,
+      exDividendDate: exDividendDate,
+      assignProgress: progress,
+      progressRank: rankOf(progress),
+      isImplemented: /实施分配|实施方案/.test(progress),
+      dividendRatio: null,
+      planVer: CN_PLAN_VER,
       fetchedAt: U.nowStamp(),
     };
   }
@@ -209,7 +323,7 @@ XJ.fetcher = (function () {
       var cur = map[p.planId];
       if (!cur) { map[p.planId] = p; return; }
       var win = (p.progressRank || 0) > (cur.progressRank || 0) ? p : cur;
-      if (/取消/.test(p.assignProgress) || /取消/.test(cur.assignProgress)) {
+      if (CANCEL_RE.test(p.assignProgress) || CANCEL_RE.test(cur.assignProgress)) {
         win = String(p.noticeDate || p.planNoticeDate) >= String(cur.noticeDate || cur.planNoticeDate) ? p : cur;
       }
       var lose = win === p ? cur : p;
@@ -218,31 +332,74 @@ XJ.fetcher = (function () {
           if ((win[k] === null || win[k] === undefined || win[k] === '') &&
             lose[k] !== null && lose[k] !== undefined && lose[k] !== '') win[k] = lose[k];
         });
+      if (!(win.bonusItPer10 > 0) && lose.bonusItPer10 > 0) win.bonusItPer10 = lose.bonusItPer10;
+      if (U.n0(lose.planVer) > U.n0(win.planVer)) win.planVer = lose.planVer;
       map[p.planId] = win;
     });
     return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  /** 合并 RPT_SHAREBONUS_DET 方案与 RPT_F10_DIVIDEND_MAIN 原始行：
+   *  - 常规报告期以 DET 为准（保留扣税后金额 / 精确数字 / DIVIDENT_RATIO），F10 仅补缺失
+   *  - F10 独有的「特别分配」全部补入，按年稳定编号 _sp / _sp2
+   */
+  function mergeCnPlans(detPlans, f10Rows, symbol) {
+    var base = mergeByReportDate((detPlans || []).filter(Boolean));
+    var detDates = {};
+    base.forEach(function (p) { if (p.reportDate) detDates[p.reportDate] = true; });
+
+    var specialsByYear = {};
+    var extras = [];
+    (f10Rows || []).forEach(function (row) {
+      if (!row) return;
+      var rt = d10(row.REPORT_TIME);
+      var rdText = String(row.REPORT_DATE || '');
+      if (!rt && /特别/.test(rdText)) {
+        var ym = rdText.match(/(\d{4})/);
+        if (!ym) return;
+        var yr = ym[1];
+        if (!specialsByYear[yr]) specialsByYear[yr] = [];
+        specialsByYear[yr].push(row);
+      } else if (rt && !detDates[rt]) {
+        var ep = parseF10DividendRow(row, symbol, 1);
+        if (ep) extras.push(ep);
+      }
+    });
+
+    Object.keys(specialsByYear).forEach(function (yr) {
+      var list = specialsByYear[yr].slice().sort(function (a, b) {
+        var ka = (d10(a.EX_DIVIDEND_DATE) || d10(a.EQUITY_RECORD_DATE) || d10(a.NOTICE_DATE) || '') + '|' + (a.INFO_CODE || '');
+        var kb = (d10(b.EX_DIVIDEND_DATE) || d10(b.EQUITY_RECORD_DATE) || d10(b.NOTICE_DATE) || '') + '|' + (b.INFO_CODE || '');
+        return ka < kb ? -1 : ka > kb ? 1 : 0;
+      });
+      list.forEach(function (row, idx) {
+        var sp = parseF10DividendRow(row, symbol, idx + 1);
+        if (sp) extras.push(sp);
+      });
+    });
+
+    return mergeByReportDate(base.concat(extras)).sort(function (a, b) {
+      if (a.reportDate !== b.reportDate) return a.reportDate < b.reportDate ? 1 : -1;
+      var ea = a.exDividendDate || '', eb = b.exDividendDate || '';
+      if (ea !== eb) return ea < eb ? 1 : -1;
+      return a.planId < b.planId ? 1 : a.planId > b.planId ? -1 : 0;
+    });
   }
 
   /** 拉取单个标的的全部分红方案（JSONP） */
   function dividendRows(response) {
     if (!response) return null;
     if (response.result && Array.isArray(response.result.data)) return response.result.data;
-    if (response.success === true || /没有相关数据|暂无数据/.test(response.message || '')) return [];
+    if (response.success === true || /没有相关数据|暂无数据|返回数据为空/.test(response.message || '')) return [];
     return null;
   }
 
-  function fetchPlans(symbol, distinguishFailure) {
-    var code = XJ.model.codeOf(symbol);
+  function jsonpGet(baseUrl, timeout) {
     var cbName = 'xjcb_' + (++cbSeq) + '_' + Date.now().toString(36);
-    var url = PLAN_URL +
-      '?reportName=RPT_SHAREBONUS_DET&columns=ALL' +
-      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
-      '&pageNumber=1&pageSize=100&sortColumns=REPORT_DATE&sortTypes=-1' +
-      '&source=WEB&client=WEB&callback=' + cbName;
-
+    var url = baseUrl + '&callback=' + cbName;
     return new Promise(function (resolve) {
       var settled = false;
-      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      var timer = setTimeout(function () { finish(null); }, timeout);
 
       function cleanup() {
         clearTimeout(timer);
@@ -256,21 +413,45 @@ XJ.fetcher = (function () {
       }
 
       window[cbName] = function (res) { finish(res || null); };
-      loadScript(url, null, PLAN_TIMEOUT, function (ok) {
+      loadScript(url, null, timeout, function (ok) {
         if (!ok) { lastError = new Error('分红接口请求失败'); finish(null); }
         // onload 但回调没触发的情况由 timeout 兜底
       });
-    }).then(function (res) {
-      var rows = dividendRows(res);
-      if (!rows) return distinguishFailure ? null : [];
-      var parsed = [];
-      rows.forEach(function (row) {
+    });
+  }
+
+  function fetchPlans(symbol, distinguishFailure) {
+    var code = XJ.model.codeOf(symbol);
+    var detUrl = PLAN_URL +
+      '?reportName=RPT_SHAREBONUS_DET&columns=ALL' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=100&sortColumns=REPORT_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB';
+
+    var secucode = secucodeOf(symbol);
+    var f10Pr = secucode
+      ? jsonpGet(
+          F10_PLAN_URL +
+          '?reportName=RPT_F10_DIVIDEND_MAIN&columns=ALL' +
+          '&filter=' + encodeURIComponent('(SECUCODE="' + secucode + '")(IS_UNASSIGN="0")') +
+          '&pageNumber=1&pageSize=100&sortColumns=NOTICE_DATE&sortTypes=-1',
+          PLAN_TIMEOUT
+        )
+      : Promise.resolve(null);
+
+    return Promise.all([
+      jsonpGet(detUrl, PLAN_TIMEOUT),
+      f10Pr,
+    ]).then(function (pair) {
+      var detRows = dividendRows(pair[0]);
+      var f10Rows = dividendRows(pair[1]);
+      if (!detRows && !f10Rows) return distinguishFailure ? null : [];
+      var detPlans = [];
+      (detRows || []).forEach(function (row) {
         var p = parsePlanRow(row, symbol);
-        if (p) parsed.push(p);
+        if (p) detPlans.push(p);
       });
-      return mergeByReportDate(parsed).sort(function (a, b) {
-        return a.reportDate < b.reportDate ? 1 : -1;
-      });
+      return mergeCnPlans(detPlans, f10Rows || [], symbol);
     });
   }
 
@@ -1935,7 +2116,12 @@ XJ.fetcher = (function () {
     parseQuote: parseQuote,
     cleanName: cleanName,
     parsePlanRow: parsePlanRow,
+    parseF10DividendRow: parseF10DividendRow,
+    parseBonusItPer10: parseBonusItPer10,
+    parsePretaxPer10: parsePretaxPer10,
+    mergeCnPlans: mergeCnPlans,
     mergeByReportDate: mergeByReportDate,
+    CN_PLAN_VER: CN_PLAN_VER,
     getLastError: function () { return lastError; },
   };
 })();
