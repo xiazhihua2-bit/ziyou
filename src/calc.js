@@ -43,8 +43,42 @@ XJ.calc = (function () {
   function dividendAnchor(plan) {
     return plan.exDividendDate || plan.equityRecordDate || plan.payoutDate || null;
   }
+  function isCancelledPlan(plan) {
+    return /取消|否决|停止实施|暂缓/.test((plan && plan.assignProgress) || '');
+  }
   function reportYear(plan) { return U.num(String(plan.reportDate).slice(0, 4)); }
-  function isAnnualReport(plan) { return String(plan.reportDate).slice(5, 7) === '12'; }
+  function isAnnualReport(plan) {
+    return !!plan && plan.reportType !== '特别分配' && String(plan.reportDate).slice(5, 7) === '12';
+  }
+
+  /** 送转股除权事件表（不复权股价在除权日会按 1 / (1 + bonusItPer10 / 10) 折算） */
+  function splitEventsOf(plans) {
+    var out = [];
+    (plans || []).forEach(function (p) {
+      if (!p || isCancelledPlan(p)) return;
+      var r = U.n0(p.bonusItPer10);
+      if (!(r > 0) || !p.exDividendDate) return;
+      out.push({ date: p.exDividendDate, factor: 1 + r / 10, plan: p });
+    });
+    return out;
+  }
+
+  /** 将某笔方案的每股税前派现折算到 asOfDate 对应的股本口径 */
+  function splitAdjustedPerShare(plan, splits, asOfDate) {
+    var ps = perSharePretax(plan);
+    if (!splits || !splits.length || !asOfDate || !(ps > 0)) return ps;
+    var pAnchor = plan.exDividendDate || plan.equityRecordDate;
+    var pNotice = plan.planNoticeDate || plan.noticeDate;
+    var factor = 1;
+    for (var i = 0; i < splits.length; i++) {
+      var sp = splits[i];
+      if (sp.date > asOfDate) continue;
+      if (sp.plan === plan || (pAnchor ? sp.date >= pAnchor : (pNotice ? sp.date > pNotice : false))) {
+        factor *= sp.factor;
+      }
+    }
+    return ps / factor;
+  }
 
   function plansOf(state, symbol) {
     var out = [];
@@ -56,15 +90,16 @@ XJ.calc = (function () {
     return out.sort(function (a, b) { return a.reportDate < b.reportDate ? 1 : -1; });
   }
 
-  /** 该标的的每股税前合计（近 12 个月，按除权除息日归属） */
+  /** 该标的的每股税前合计（近 12 个月，按除权除息日归属，送转股折算到 todayStr 股本口径） */
   function trailingPerShare(plans, todayStr) {
     var cutoff = U.addDays(todayStr, -365);
+    var splits = splitEventsOf(plans);
     var s = 0;
     plans.forEach(function (p) {
-      if (!p.isImplemented) return;
+      if (!p.isImplemented || isCancelledPlan(p)) return;
       var d = dividendAnchor(p);
       if (!d) return;
-      if (d > cutoff && d <= todayStr) s += perSharePretax(p);
+      if (d > cutoff && d <= todayStr) s += splitAdjustedPerShare(p, splits, todayStr);
     });
     return s;
   }
@@ -85,18 +120,21 @@ XJ.calc = (function () {
    * N=1 时与旧版「取最近一个含年报的报告年度合计」完全等价。
    */
   function annualBasePerShare(plans, basis) {
-    var impl = plans.filter(function (p) { return p.isImplemented; });
+    var impl = plans.filter(function (p) { return p.isImplemented && !isCancelledPlan(p); });
     if (!impl.length) return { perShare: 0, total: 0, basis: 'none', year: null, years: 0 };
+    var today = U.today();
+    var splits = splitEventsOf(plans);
+    var adj = function (p) { return splitAdjustedPerShare(p, splits, today); };
 
     // 基金分红不定期（可能一年多次、也可能不分配），按近 12 个月年化更贴近事实
     if (impl[0].source === 'fund') {
-      var ft = trailingPerShare(plans, U.today());
+      var ft = trailingPerShare(plans, today);
       return { perShare: ft, total: ft, basis: 'fundTtm', year: null, years: 0 };
     }
     /* 美股按季度/月度派息，没有「年报方案 + 预案公告日」的财年结构；
        走财年口径会把年内未派完的季度系统性低估。统一按近 12 个月（除息日归属）年化。 */
     if (impl[0].source === 'us') {
-      var ut = trailingPerShare(plans, U.today());
+      var ut = trailingPerShare(plans, today);
       return { perShare: ut, total: ut, basis: 'usTtm', year: null, years: 0 };
     }
 
@@ -122,7 +160,7 @@ XJ.calc = (function () {
         var y = reportYear(p);
         return y >= fromYear && y <= latestYear;
       });
-      var total = U.sum(grp, perSharePretax);
+      var total = U.sum(grp, adj);
 
       return {
         perShare: total / use,
@@ -137,11 +175,11 @@ XJ.calc = (function () {
       };
     }
 
-    var ttm = trailingPerShare(plans, U.today());
+    var ttm = trailingPerShare(plans, today);
     if (ttm > 0) return { perShare: ttm, total: ttm, basis: 'ttm', year: null, years: 0 };
 
     var latest = impl.slice().sort(function (a, b2) { return a.reportDate < b2.reportDate ? 1 : -1; })[0];
-    var single = perSharePretax(latest);
+    var single = adj(latest);
     return { perShare: single, total: single, basis: 'single', year: reportYear(latest), years: 0 };
   }
 
@@ -164,15 +202,18 @@ XJ.calc = (function () {
    *                 （退化为 noticeDate → equityRecordDate → exDividendDate；全缺则不入选）
    *   annualPlans   该财年的年报方案条数
    */
-  function yieldFiscalSteps(plans) {
+  function yieldFiscalSteps(plans, asOfDate) {
     var byYear = {};
+    var splits = asOfDate ? splitEventsOf(plans) : null;
     (plans || []).forEach(function (p) {
-      if (!p || /取消/.test(p.assignProgress) || p.source === 'fund' || p.source === 'us') return;
+      if (!p || isCancelledPlan(p) || p.source === 'fund' || p.source === 'us') return;
+      /* 未量化非年报预披露（如「现金分红不超过净利润50%」）不能毒化整个财年 */
+      if (!isAnnualReport(p) && /预披露/.test(p.assignProgress || '') && p.amountUnknown) return;
       var y = reportYear(p);
       if (!y) return;
       if (!byYear[y]) byYear[y] = { sum: 0, annual: [], unknown: false };
       if (p.amountUnknown || U.num(p.pretaxBonusPer10) === null) byYear[y].unknown = true;
-      byYear[y].sum += perSharePretax(p);
+      byYear[y].sum += asOfDate ? splitAdjustedPerShare(p, splits, asOfDate) : perSharePretax(p);
       if (isAnnualReport(p)) byYear[y].annual.push(p);
     });
 
@@ -203,17 +244,23 @@ XJ.calc = (function () {
       var versions = (p.fiscalHistory || []).concat([p]);
       versions.forEach(function (v) {
         var date = v.fiscalEffective || v.planNoticeDate || v.noticeDate || v.equityRecordDate || v.exDividendDate;
-        if (date) notices.push({ date: date, key: key, plan: v });
+        if (date) notices.push({ date: date, key: key, plan: v, isSplit: false });
       });
+      if (p && !isCancelledPlan(p) && U.n0(p.bonusItPer10) > 0 && p.exDividendDate) {
+        notices.push({ date: p.exDividendDate, key: key, plan: p, isSplit: true });
+      }
     });
-    notices.sort(function (a, b) { return a.date.localeCompare(b.date); });
+    notices.sort(function (a, b) {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return (a.isSplit ? 1 : 0) - (b.isSplit ? 1 : 0);
+    });
     var known = {}, out = [];
     notices.forEach(function (n, index) {
       known[n.key] = n.plan;
       if (index + 1 < notices.length && notices[index + 1].date === n.date) return;
-      var years = yieldFiscalSteps(Object.values(known));
+      var years = yieldFiscalSteps(Object.values(known), n.date);
       var last = years[years.length - 1], prev = out[out.length - 1];
-      if (last && (!prev || prev.year !== last.year || prev.perShare !== last.perShare)) {
+      if (last && (!prev || prev.year !== last.year || prev.perShare === null || Math.abs(prev.perShare - last.perShare) > 1e-12)) {
         out.push({ year: last.year, perShare: last.perShare, effectiveFrom: n.date });
       } else if (!last && prev && prev.perShare !== null) {
         out.push({ year: null, perShare: null, effectiveFrom: n.date });
@@ -1049,7 +1096,7 @@ XJ.calc = (function () {
     bySymbol.forEach(function (accounts, symbol) {
       var plans = plansOf(state, symbol);
       plans.forEach(function (p) {
-        if (/取消/.test(p.assignProgress || '')) return;
+        if (isCancelledPlan(p)) return;
         var qty = 0, currentQty = 0, hasUncertain = false, estimatedQty = false;
         accounts.forEach(function (txs) {
           currentQty += position(txs, today).qty;
@@ -2111,7 +2158,7 @@ XJ.calc = (function () {
 
     hs.forEach(function (h) {
       plansOf(state, h.symbol).forEach(function (p) {
-        if (/取消/.test(p.assignProgress || '')) return;
+        if (isCancelledPlan(p)) return;
         var ps = perSharePretax(p);
         if (ps <= 0) return;
 
@@ -2254,7 +2301,7 @@ XJ.calc = (function () {
     var history = [], latestReport = new Map();
     plans.forEach(function (p) {
       var date = payoutDate(p);
-      if (!p.isImplemented || /取消/.test(p.assignProgress || '') || p.amountUnknown ||
+      if (!p.isImplemented || isCancelledPlan(p) || p.amountUnknown ||
           !(perSharePretax(p) > 0) || !date || date <= cutoff || date > today) return;
       var key = forecastReportKey(p, -U.yearOf(date));
       if (key && (!latestReport.has(key) || p.reportDate > latestReport.get(key))) latestReport.set(key, p.reportDate);
@@ -2340,7 +2387,7 @@ XJ.calc = (function () {
       plans.sort(function (a, b) { return (a.pay.date || '9999').localeCompare(b.pay.date || '9999'); });
       plans.forEach(function (entry) {
         var p = entry.plan, pay = entry.pay, ps = perSharePretax(p);
-        var cancelled = /取消/.test(p.assignProgress || '');
+        var cancelled = isCancelledPlan(p);
         if (cancelled || (!p.amountUnknown && U.num(p.pretaxBonusPer10) === 0)) {
           matchForecastSlot(slots, p, pay.date);
           return;
@@ -2543,7 +2590,7 @@ XJ.calc = (function () {
       var txs = txOf(state, record.accountId, record.symbol);
       var eligible = dividendEligibility(txs, plan, today);
       var pay = payoutDate(plan), ps = perSharePretax(plan);
-      var invalid = /取消/.test(plan.assignProgress || '') || !plan.isImplemented ||
+      var invalid = isCancelledPlan(plan) || !plan.isImplemented ||
         (eligible.qty !== null && eligible.qty <= 0) || !txs.length ||
         (pay && pay > today) || (!plan.amountUnknown && ps <= 0);
       if (invalid) { changed++; return false; }
@@ -2571,7 +2618,7 @@ XJ.calc = (function () {
 
     for (var i = 0; i < keys.length; i++) {
       var p = state.plans[keys[i]];
-      if (!p || !p.isImplemented || /取消/.test(p.assignProgress || '') || p.amountUnknown) continue;
+      if (!p || !p.isImplemented || isCancelledPlan(p) || p.amountUnknown) continue;
       var payDate = payoutDate(p);
       if (!payDate || payDate > today) continue;
       var ps = perSharePretax(p);
