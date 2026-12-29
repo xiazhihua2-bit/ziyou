@@ -1130,7 +1130,9 @@ section('【13】港股分红（东财 HKF10）· 美股分红（东财 USF10）
 
   eq('港股 · 中期分配报告期 = 06-30', F.hkReportDate('2026', '中期分配'), '2026-06-30');
   eq('港股 · 一季度分配报告期 = 03-31', F.hkReportDate('2026', '一季度分配'), '2026-03-31');
+  eq('港股 · 二季度分配报告期 = 06-30', F.hkReportDate('2026', '二季度分配'), '2026-06-30');
   eq('港股 · 三季度分配报告期 = 09-30', F.hkReportDate('2026', '三季度分配'), '2026-09-30');
+  eq('港股 · 四季度分配报告期 = 12-31', F.hkReportDate('2025', '四季度分配'), '2025-12-31');
 
   eq('港股 · 「未派发或宣派股息」被过滤',
     F.parseHkRow(Object.assign({}, hkRow, { IS_BFP: '1', EX_DIVIDEND_DATE: null, DIVIDEND_DATE: null, PLAN_EXPLAIN: '未派发或宣派股息' }), 'hk00700'), null);
@@ -1196,6 +1198,51 @@ section('【13】港股分红（东财 HKF10）· 美股分红（东财 USF10）
       return e.symbol === 'usAAPL' && e.type === 'payout';
     }).length, 1);
   eq('美股 · 排序时预测分红不影响其他标的', C.holdings(usHs, 'acc_1')[0].predictedDividend > 0, true);
+
+  /* 港股 · yieldNow / yieldPercentile（含季度派息港股不提前覆盖上年财年） */
+  const qHkPlans = [
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2026-02-10 00:00:00',
+      REPORT_TYPE: '四季度分配', EX_DIVIDEND_DATE: '2026/03/12', DIVIDEND_DATE: '2026/04/30',
+      YEAR: '2025', PLAN_EXPLAIN: '每股派美元0.45元(相当于港币3.52元)', IS_BFP: '0',
+    }, 'hk00005'),
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2025-04-15 00:00:00',
+      REPORT_TYPE: '一季度分配', EX_DIVIDEND_DATE: '2025/05/08', DIVIDEND_DATE: '2025/06/20',
+      YEAR: '2025', PLAN_EXPLAIN: '每股派美元0.1元(相当于港币0.78元)', IS_BFP: '0',
+    }, 'hk00005'),
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2025-07-18 00:00:00',
+      REPORT_TYPE: '二季度分配', EX_DIVIDEND_DATE: '2025/08/14', DIVIDEND_DATE: '2025/09/26',
+      YEAR: '2025', PLAN_EXPLAIN: '每股派美元0.1元(相当于港币0.78元)', IS_BFP: '0',
+    }, 'hk00005'),
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2025-10-16 00:00:00',
+      REPORT_TYPE: '三季度分配', EX_DIVIDEND_DATE: '2025/11/06', DIVIDEND_DATE: '2025/12/18',
+      YEAR: '2025', PLAN_EXPLAIN: '每股派美元0.1元(相当于港币0.78元)', IS_BFP: '0',
+    }, 'hk00005'),
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2026-05-05 00:00:00',
+      REPORT_TYPE: '一季度分配', EX_DIVIDEND_DATE: '2026/05/14', DIVIDEND_DATE: '2026/06/26',
+      YEAR: '2026', PLAN_EXPLAIN: '每股派美元0.1元(相当于港币0.78元)', IS_BFP: '0',
+    }, 'hk00005'),
+    F.parseHkRow({
+      SECURITY_CODE: '00005', NOTICE_DATE: '2026-08-04 00:00:00',
+      REPORT_TYPE: '二季度分配', EX_DIVIDEND_DATE: '2026/08/13', DIVIDEND_DATE: '2026/09/25',
+      YEAR: '2026', PLAN_EXPLAIN: '每股派美元0.1元(相当于港币0.78元)', IS_BFP: '0',
+    }, 'hk00005'),
+  ];
+  close('港股季度派息 · yieldNow 仍取完整 FY2025（不被 2026 二季度提前替代）',
+    C.yieldNow(qHkPlans, 100, '2026-10-01'), (3.52 + 0.78 * 3) / 100 * 100, 1e-9);
+  const hkCloses = [];
+  for (let i = 0; i < 200; i++) {
+    const dt = new Date(Date.UTC(2026, 2, 12 + i));
+    hkCloses.push([dt.toISOString().slice(0, 10), 80 + i * 0.2]);
+  }
+  const hkPct = C.yieldPercentile(qHkPlans, hkCloses, { years: 3, today: '2026-10-01', price: 100 });
+  eq('港股 · yieldPercentile 正常计算', !!(hkPct && !hkPct.insufficient && hkPct.year === 2025), true);
+  close('港股 · yieldPercentile cur 与 yieldNow 一致',
+    hkPct.cur, C.yieldNow(qHkPlans, 100, '2026-10-01'), 1e-9);
 }
 
 /* ---- 6.13b 美股分红纯函数：文案解析 / 方案同形 / 真实派息日 / 汇率展示 ---- */
@@ -3444,6 +3491,14 @@ section('【31】股息率曲线：财年分子 · 预案公告日生效 · 含�
   eq('ETF 支持', XJ.market.supportsYieldCurve('sh510880'), true);
   eq('★ 场外基金 不支持（分红不定期、没有财年派现概念）', XJ.market.supportsYieldCurve('of110022'), false);
   eq('★ 美股 不支持（按季度/月派息，无年报预案公告日这个财年切换锚点）', XJ.market.supportsYieldCurve('usAAPL'), false);
+  eq('自选息率/分位 · A股 支持', XJ.market.supportsWatchlistYield('sh600036'), true);
+  eq('自选息率/分位 · 深市 支持', XJ.market.supportsWatchlistYield('sz000858'), true);
+  eq('自选息率/分位 · 北交所 支持', XJ.market.supportsWatchlistYield('bj830001'), true);
+  eq('自选息率/分位 · 港股 支持', XJ.market.supportsWatchlistYield('hk00700'), true);
+  eq('自选息率/分位 · ETF 不支持', XJ.market.supportsWatchlistYield('sh510880'), false);
+  eq('自选息率/分位 · 场外基金 不支持', XJ.market.supportsWatchlistYield('of110022'), false);
+  eq('自选息率/分位 · 美股 不支持', XJ.market.supportsWatchlistYield('usAAPL'), false);
+  eq('自选息率/分位 · 日股 不支持', XJ.market.supportsWatchlistYield('jp8058'), false);
 }
 
 /* ---- 6.32 当日净资产的口径一致性（含无分时标的 / 多币种）---- */
