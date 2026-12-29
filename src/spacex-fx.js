@@ -162,34 +162,43 @@ XJ.spacex = (function () {
 
   /* ---------------- 高频深空轨道背景（星链 / 星舰 / 猎鹰9 / 卫星） ---------------- */
   function mountBackdrop() {
-    if (document.getElementById('sx-space-bg')) return;
-    var el = document.createElement('div');
-    el.id = 'sx-space-bg';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML =
-      '<div class="sx-bg-grid"></div>' +
-      '<div class="sx-bg-stars"></div>' +
-      '<div class="sx-bg-limb"></div>' +
+    if (!document.getElementById('sx-space-bg')) {
+      var el = document.createElement('div');
+      el.id = 'sx-space-bg';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML =
+        '<div class="sx-bg-grid"></div>' +
+        '<div class="sx-bg-stars"></div>' +
+        '<div class="sx-bg-limb"></div>';
+      var app = document.getElementById('app');
+      if (app && app.parentNode) app.parentNode.insertBefore(el, app);
+      else document.body.insertBefore(el, document.body.firstChild);
+    }
+    if (document.getElementById('sx-space-fg')) return;
+    var fg = document.createElement('div');
+    fg.id = 'sx-space-fg';
+    fg.setAttribute('aria-hidden', 'true');
+    fg.innerHTML =
       '<svg class="sx-bg-orbit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">' +
       '<defs>' +
       /* 5 条跨全屏的轨道弧线 */
       '<path id="sx-orb-1" d="M-160 220 Q 720 -60 1600 280"/>' +
       '<path id="sx-orb-2" d="M-180 620 Q 680 120 1620 420"/>' +
       '<path id="sx-orb-3" d="M-140 860 C 320 560, 960 240, 1580 60"/>' +
-      '<path id="sx-orb-4" d="M1600 720 Q 760 240 -180 380"/>' +
+      '<path id="sx-orb-4" d="M1600 800 Q 740 520 -180 680"/>' +
       '<path id="sx-orb-5" d="M-120 140 Q 720 460 1560 760"/>' +
       '<linearGradient id="sxBgPlume" x1="1" x2="0" y1="0" y2="0">' +
-      '<stop offset="0%" stop-color="currentColor" stop-opacity="0.9"/>' +
-      '<stop offset="45%" stop-color="#38BDF8" stop-opacity="0.55"/>' +
+      '<stop offset="0%" stop-color="currentColor" stop-opacity="0.95"/>' +
+      '<stop offset="45%" stop-color="#38BDF8" stop-opacity="0.68"/>' +
       '<stop offset="100%" stop-color="currentColor" stop-opacity="0"/>' +
       '</linearGradient>' +
       '</defs>' +
 
       /* 轨道参考发丝线 */
       '<g fill="none" stroke="currentColor" stroke-width="0.8">' +
-      '<use href="#sx-orb-1" opacity="0.16" stroke-dasharray="6 8"/>' +
-      '<use href="#sx-orb-2" opacity="0.12"/>' +
-      '<use href="#sx-orb-3" opacity="0.14" stroke-dasharray="3 6"/>' +
+      '<use href="#sx-orb-1" opacity="0.14" stroke-dasharray="6 8"/>' +
+      '<use href="#sx-orb-2" opacity="0.11"/>' +
+      '<use href="#sx-orb-3" opacity="0.13" stroke-dasharray="3 6"/>' +
       '<use href="#sx-orb-4" opacity="0.10"/>' +
       '<use href="#sx-orb-5" opacity="0.11" stroke-dasharray="4 10"/>' +
       '</g>' +
@@ -244,9 +253,7 @@ XJ.spacex = (function () {
       '<animateMotion dur="12.5s" begin="-8.4s" repeatCount="indefinite" rotate="auto"><mpath href="#sx-orb-4"/></animateMotion>' +
       '</g>' +
       '</svg>';
-    var app = document.getElementById('app');
-    if (app && app.parentNode) app.parentNode.insertBefore(el, app);
-    else document.body.insertBefore(el, document.body.firstChild);
+    document.body.appendChild(fg);
   }
 
   /* ---------------- 全屏 SpaceX 发射直播级助推器回收（星链 + 卫星 + AI GNC） ---------------- */
