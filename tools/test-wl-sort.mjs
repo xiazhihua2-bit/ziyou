@@ -215,7 +215,7 @@ section('② 空值 / NaN / 样本不足 / 非 A股 · 恒置底');
 const mixed = items.concat([
   { itemId: 'x1', symbol: 'sh600099' },   // 没有分红方案 → 两指标都无值
   { itemId: 'x2', symbol: 'sh510300' },   // ETF → 无值
-  { itemId: 'x3', symbol: 'hk00700' },    // 港股 → 无值
+  { itemId: 'x3', symbol: 'hk00700' },    // 港股（无分红方案）→ 无值
   { itemId: 'x4', symbol: 'usAAPL' },     // 美股 → 无值
   { itemId: 'x5', symbol: 'bj830001' },   // 有方案但无日线 → 分位无值（股息率仍有值）
 ]);
@@ -251,6 +251,40 @@ eq('2.9 ★ NaN / Infinity 不参与排序（valid 判定）',
     state: { plans: {}, yieldHistory: {}, symbols: {}, quoteCache: {} },
     win: 3, price: () => NaN,
   }).length, 2);
+
+/* 有完整分红与日线的港股参与排序；ETF / 美股即使有方案也返回 null */
+{
+  const hkState = {
+    plans: {
+      p_hk00941: Object.assign(plan('hk00941', 40), { source: 'hk', currency: 'HKD' }),
+      p_sh510300: plan('sh510300', 10),
+      p_usAAPL: plan('usAAPL', 10),
+    },
+    yieldHistory: {
+      hk00941: { at: REF_TODAY, day: hist(0) },
+      sh510300: { at: REF_TODAY, day: hist(0) },
+      usAAPL: { at: REF_TODAY, day: hist(0) },
+    },
+    symbols: {
+      hk00941: { symbol: 'hk00941', name: '中国移动', type: 'STOCK' },
+      sh510300: { symbol: 'sh510300', name: '沪深300ETF', type: 'ETF' },
+      usAAPL: { symbol: 'usAAPL', name: '苹果', type: 'STOCK' },
+    },
+    quoteCache: {},
+  };
+  const hkCtx = { state: hkState, win: 3, price: (sym) => (sym === 'hk00941' ? 10 : 10) };
+  const hkM = S.metricsOf(hkCtx, 'hk00941');
+  eq('2.10 ★ 港股有方案与日线 → metricsOf 产出有效 yld/pct',
+    [typeof hkM.yld === 'number' && hkM.yld > 0, typeof hkM.pct === 'number' && hkM.pct >= 0 && hkM.pct <= 100],
+    [true, true]);
+  eq('2.11 ★ ETF 即使有方案也返回 null', S.metricsOf(hkCtx, 'sh510300'), { yld: null, pct: null });
+  eq('2.12 ★ 美股即使有方案也返回 null', S.metricsOf(hkCtx, 'usAAPL'), { yld: null, pct: null });
+  const hkList = [{ symbol: 'sh510300' }, { symbol: 'usAAPL' }, { symbol: 'hk00941' }];
+  driveTo(S, 'wlg_hk_mix', 'yld', 'desc');
+  eq('2.13 ★ 港股排在前面，ETF/美股置底',
+    symsOf(S.sortItems(hkList, 'wlg_hk_mix', hkCtx)),
+    ['hk00941', 'sh510300', 'usAAPL']);
+}
 
 /* ---------------- ③ 新建分组自带入口且可排 ---------------- */
 section('③ 新建分组自动拥有入口与独立状态');
