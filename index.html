@@ -921,11 +921,28 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .wl-price.wl-down{ background:var(--down); }
 .wl-price.wl-flat{ background:var(--fill); color:var(--text-2); }
 .wl-chg{ font-size:10.5px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wl-acts{
+  flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; margin-left:-4px;
+}
+.wl-grp-btn{
+  position:relative; flex:0 0 auto; width:22px; height:22px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--fill); color:var(--text-3);
+}
+.wl-grp-btn.multi{ background:var(--blue-soft); color:var(--blue); }
+.wl-gcnt{
+  position:absolute; top:-3px; right:-3px; min-width:12px; height:12px; padding:0 3px;
+  border-radius:999px; background:var(--blue); color:#fff;
+  font-style:normal; font-size:8px; font-weight:700; line-height:12px; text-align:center;
+  font-variant-numeric:tabular-nums;
+}
 .wl-del{
   flex:0 0 auto; width:22px; height:22px; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
   background:var(--fill); color:var(--text-3); margin-left:-4px;
 }
+.wl-acts .wl-del{ margin-left:0; }
 
 /* 列表表头 · 排序（每个分组同一套，按 groupId 存状态）
    点表头文字即排序：无 → 降序 → 升序 → 无。选中态用实底 pill + 箭头，
@@ -9612,14 +9629,52 @@ XJ.fetcher = (function () {
    * 与 klineCache 分开存：那套是完整 OHLC、只留 120 根、给 BOLL/KDJ 用；
    * 把两套量级混在一起会让技术信号白白背上一堆数据。
    */
-  /** 东财日线不复权收盘价兜底（仅腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
+  /** 东财日频估值分析表不复权收盘价兜底（A 股首选兜底，同 host 于分红方案 RPT_SHAREBONUS_DET） */
+  function fetchEmCnCloses(sym, limit) {
+    var code = XJ.model.codeOf(sym);
+    if (!code) return Promise.resolve([]);
+    var cbName = 'xjemc_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_VALUEANALYSIS_DET&columns=TRADE_DATE,CLOSE_PRICE' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=' + (limit || 2500) +
+      '&sortColumns=TRADE_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var pts = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.TRADE_DATE);
+        var c = U.num(r && r.CLOSE_PRICE);
+        if (d && c !== null && c > 0) pts.push([d, c]);
+      }
+      pts.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      return pts;
+    }).catch(function () { return []; });
+  }
+
+  /** 东财日线不复权收盘价兜底（仅非 A 股腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
   function fetchEmKlineCloses(sym, limit) {
     var secid = XJ.market.secidOf(sym);
     if (!secid) return Promise.resolve([]);
     var cbName = 'xjemk_' + (++cbSeq) + '_' + Date.now().toString(36);
     var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=' + encodeURIComponent(secid) +
       '&fields1=f1,f2&fields2=f51,f53&klt=101&fqt=0&end=20500101&lmt=' + (limit || 2700) +
-      '&source=WEB&client=WEB&callback=' + cbName;
+      '&source=WEB&client=WEB&cb=' + cbName;
     return new Promise(function (resolve) {
       var settled = false;
       var timer = setTimeout(function () { finish([]); }, 8000);
@@ -9667,10 +9722,20 @@ XJ.fetcher = (function () {
       if (i >= list.length) return Promise.resolve(out);
       var sym = list[i++];
       var code = codes[sym];
-      /* 先取近 8 年窗口；若为空则重试一次无起止过滤，再为空才退回东财兜底。
-         近 8 年仍拿不到时绝不继续取老窗口，避免写入只有 2015–2018 的残缺序列导致分位为 0 天。 */
+      var isCnStock = XJ.market.assetType(sym) === 'stock';
+      /* 先取近 8 年窗口；A 股若少于 120 根（如被限流/超时/北交所仅返回 1 根）立即改走东财 RPT_VALUEANALYSIS_DET，
+         非 A 股仍重试无起止过滤后兜底东财 kline。近 8 年拿不到时绝不继续取老窗口。 */
       return fetchKlineBars(sym, 'day', wins[0].count, code, wins[0].beg, wins[0].end).then(function (bars) {
-        if (bars && bars.length >= 2) return { source: 'qq', rows: bars.map(function (b) { return [b.d, b.c]; }) };
+        var qqRows = (bars || []).map(function (b) { return [b.d, b.c]; });
+        if (isCnStock) {
+          if (qqRows.length >= 120) return { source: 'qq', rows: qqRows };
+          return fetchEmCnCloses(sym, 2500).then(function (emRows) {
+            emRows = emRows || [];
+            if (emRows.length > qqRows.length) return { source: 'em', rows: emRows };
+            return { source: 'qq', rows: qqRows };
+          });
+        }
+        if (qqRows.length >= 2) return { source: 'qq', rows: qqRows };
         return new Promise(function (r) { setTimeout(r, 250); }).then(function () {
           return fetchKlineBars(sym, 'day', wins[0].count, code, '', '');
         }).then(function (bars2) {
@@ -9881,6 +9946,7 @@ XJ.fetcher = (function () {
     fetchHkSecurityInfo: fetchHkSecurityInfo,
     fetchCnValuation: fetchCnValuation,
     fetchHkValuation: fetchHkValuation,
+    fetchEmCnCloses: fetchEmCnCloses,
     fetchCompanyDomains: fetchCompanyDomains,
     fetchMinutes: fetchMinutes,
     parseMinute: parseMinute,
@@ -15689,7 +15755,20 @@ XJ.store = (function () {
     wlItems: function (groupId) {
       XJ.model.ensureWatchlist(this.state);
       var items = this.state.watchlist.items || [];
-      if (!groupId || groupId === 'all') return items.slice();
+      if (!groupId || groupId === 'all') {
+        var sorted = items.slice().sort(function (a, b) {
+          return String(a.addedAt || '').localeCompare(String(b.addedAt || ''));
+        });
+        var seen = {};
+        var out = [];
+        for (var i = 0; i < sorted.length; i++) {
+          var it = sorted[i];
+          if (!it || !it.symbol || seen[it.symbol]) continue;
+          seen[it.symbol] = true;
+          out.push(it);
+        }
+        return out;
+      }
       if (groupId === 'holding') {
         var hs = XJ.calc.holdings(this.state, this.acc());
         return hs.map(function (h) { return { itemId: 'hold:' + h.symbol, groupId: 'holding', symbol: h.symbol, holding: true }; });
@@ -15706,6 +15785,19 @@ XJ.store = (function () {
     wlGroupOf: function (symbol) {
       var it = (this.state.watchlist.items || []).filter(function (x) { return x.symbol === symbol; })[0];
       return it ? it.groupId : null;
+    },
+
+    /** 该 symbol 所在的全部自分组 ID（去重，按加入顺序） */
+    wlGroupsOf: function (symbol) {
+      XJ.model.ensureWatchlist(this.state);
+      var seen = {};
+      var out = [];
+      (this.state.watchlist.items || []).forEach(function (it) {
+        if (!it || it.symbol !== symbol || !it.groupId || seen[it.groupId]) return;
+        seen[it.groupId] = true;
+        out.push(it.groupId);
+      });
+      return out;
     },
 
     /** 加自选：同组同代码唯一；顺手建 symbols 记录（联想名），行情刷新会自动补全 */
@@ -15729,6 +15821,22 @@ XJ.store = (function () {
       this.commit(function (s) {
         XJ.model.ensureWatchlist(s);
         s.watchlist.items = s.watchlist.items.filter(function (it) { return it.itemId !== itemId; });
+      });
+    },
+
+    wlRemoveFromGroup: function (groupId, symbol) {
+      this.commit(function (s) {
+        XJ.model.ensureWatchlist(s);
+        s.watchlist.items = s.watchlist.items.filter(function (it) {
+          return !(it.groupId === groupId && it.symbol === symbol);
+        });
+      });
+    },
+
+    wlRemoveAll: function (symbol) {
+      this.commit(function (s) {
+        XJ.model.ensureWatchlist(s);
+        s.watchlist.items = s.watchlist.items.filter(function (it) { return it.symbol !== symbol; });
       });
     },
 
@@ -21575,6 +21683,8 @@ XJ.views.watchlist = (function () {
     var chgTxt = chg === null ? '' :
       (chg >= 0 ? '+' : '') + U.money(chg, 2) + (pct === null ? '' : '  ' + U.signPct(pct));
     var spark = reuseSpark ? null : sparkOf(sym);
+    var curGroup = st.ui.wlGroup || 'all';
+    var grpCount = st.wlGroupsOf ? st.wlGroupsOf(sym).length : (st.wlHas(sym) ? 1 : 0);
     return '<div class="card wl-row" data-sym="' + U.esc(sym) + '" data-act="wlOpenSymbol">' +
       '<div class="wl-av">' + UI.avatar(name, sym, 40, C.logoFor(sym)) + '</div>' +
       /* 名称 / 代码 / 息·分位 三行：390px 下「代码 + 息 + 分位」挤不进一行（实测差 ~44px），
@@ -21588,8 +21698,15 @@ XJ.views.watchlist = (function () {
       '<b class="wl-price wl-' + (dir || 'flat') + '">' + price + '</b>' +
       '<div class="wl-chg ' + (dir === 'up' ? 'c-up' : dir === 'down' ? 'c-down' : '') + '">' + chgTxt + '</div>' +
       '</div>' +
+      '<div class="wl-acts">' +
+      '<button class="wl-grp-btn' + (grpCount > 1 ? ' multi' : '') + '" data-act="wlStar" data-sym="' + U.esc(sym) +
+      '" data-name="' + U.esc(name) + '" title="' + (grpCount ? '已加入 ' + grpCount + ' 个分组' : '加入自选分组') +
+      '" aria-label="管理分组">' + UI.icon('tag', 11) +
+      (grpCount > 1 ? '<em class="wl-gcnt">' + grpCount + '</em>' : '') + '</button>' +
       (it.holding ? '' : '<button class="wl-del" data-act="wlRemoveItem" data-item="' + U.esc(it.itemId) +
-        '" aria-label="从自选移除">' + UI.icon('close', 12) + '</button>') +
+        '" data-sym="' + U.esc(sym) + '" data-g="' + U.esc(curGroup) +
+        '" aria-label="' + (curGroup === 'all' ? '从自选移除' : '移出当前分组') + '">' + UI.icon('close', 12) + '</button>') +
+      '</div>' +
       '</div>';
   }
 
@@ -23061,7 +23178,7 @@ XJ.views.symbol = (function () {
       return open + head('—',
         '<button class="ghost-btn" data-act="refreshOne" data-symbol="' + U.esc(symbol) + '">刷新</button>') +
         '<div class="tiny" style="line-height:1.7">' +
-        (st.ui.busy || st.ui.symLoading === symbol ? '正在获取历史收盘价…' : '还没有历史收盘价。点右上「刷新」拉取后即可绘制曲线。') +
+        (st.ui.busy || st.ui.symLoading === symbol || st.ui.valLoading === symbol ? '正在获取历史收盘价…' : '还没有历史收盘价。点右上「刷新」拉取后即可绘制曲线。') +
         '</div></div>';
     }
 
@@ -23679,7 +23796,10 @@ XJ.views.symbol = (function () {
     html += '</div>';
 
     /* ⑫ 操作 */
+    var wlCnt = st.wlGroupsOf ? st.wlGroupsOf(symbol).length : (st.wlHas && st.wlHas(symbol) ? 1 : 0);
     html += '<button class="btn-block" data-act="addTxFor" data-symbol="' + U.esc(symbol) + '">记一笔交易</button>';
+    html += '<button class="btn-block ghost" data-act="wlStar" data-sym="' + U.esc(symbol) + '" data-name="' + U.esc(name) + '">' +
+      (wlCnt ? '自选分组（已加入 ' + wlCnt + ' 个）' : '加入自选分组') + '</button>';
     html += '<button class="btn-block ghost" data-act="openPositionEditor" data-symbol="' + U.esc(symbol) + '">⚙ 编辑持仓</button>';
     html += '<button class="btn-block ghost" data-act="refreshOne" data-symbol="' + U.esc(symbol) + '">同步该标的数据</button>';
 
@@ -24828,7 +24948,23 @@ XJ.views.symbol = (function () {
       });
     } else {
       p = XJ.fetcher.fetchCnValuation(sym).then(function (rows) {
-        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows || [] };
+        rows = rows || [];
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows };
+        var closePairs = [];
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i] && rows[i][0] && rows[i][3] !== null && rows[i][3] > 0) {
+            closePairs.push([rows[i][0], rows[i][3]]);
+          }
+        }
+        if (closePairs.length >= 2) {
+          if (!S.state.yieldHistory) S.state.yieldHistory = {};
+          var curDay = (S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day) || [];
+          if (curDay.length < 2 || (curDay.length < 120 && closePairs.length > curDay.length)) {
+            S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: XJ.model.normCloseSeries(closePairs) };
+            XJ.storage.save(S.state);
+            if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+          }
+        }
         return S.ui.valuationCache[sym];
       });
     }
@@ -25292,6 +25428,8 @@ XJ.views.symbol = (function () {
     if (id && ctx.starSym) {
       S.wlAdd(id, ctx.starSym, ctx.starName);
       if (XJ.views.search) XJ.views.search.refreshList();
+      ensureSymbolAssets(ctx.starSym);
+      ensurePctData(ctx.starSym);
     }
     S.setUI({ wlSheetCtx: null });
     UI.closeSheet();
@@ -25357,26 +25495,43 @@ XJ.views.symbol = (function () {
   });
 
   UI.on('wlRemoveItem', function (node) {
-    S.wlRemove(node.getAttribute('data-item'));
-    UI.toast('已从自选移除');
+    var itemId = node.getAttribute('data-item');
+    var sym = node.getAttribute('data-sym') || '';
+    var g = node.getAttribute('data-g') || '';
+    if (g === 'all' && sym) {
+      S.wlRemoveAll(sym);
+      UI.toast('已从自选移除');
+      return;
+    }
+    S.wlRemove(itemId);
+    UI.toast(sym && S.wlHas(sym) ? '已移出当前分组' : '已从自选移除');
   });
 
-  /* 图五：搜索结果点星 → 分组选择 sheet（单选 + 新建 + 移除）。
-     fromHist = popstate 还原栈上 sheet 时重开，不再压栈 */
-  function openStarGroupSheet(sym, name, fromHist) {
+  /* 自选分组选择 sheet（支持多选 toggle + 新建 + 全部移除）。
+     fromHist = popstate 还原栈上 sheet，不再压栈 */
+  function starGroupSheetHtml(sym, name) {
     var groups = S.wlGroups();
-    var cur = S.wlGroupOf(sym);
-    var html = '<div class="wl-ggrid">' + groups.map(function (g) {
-      return '<button class="wl-gcell' + (cur === g.groupId ? ' active' : '') +
-        '" data-act="wlStarPick" data-sym="' + U.esc(sym) + '" data-name="' + U.esc(name) +
-        '" data-g="' + U.esc(g.groupId) + '">' + U.esc(g.name) + (cur === g.groupId ? ' ✓' : '') + '</button>';
-    }).join('') +
+    var picked = S.wlGroupsOf(sym);
+    var tip = picked.length
+      ? '已加入 ' + picked.length + ' 个分组，点击可多选或取消'
+      : '点击分组即可加入（支持多选）';
+    return '<div class="tiny" style="margin-bottom:10px">' + U.esc(tip) + '</div>' +
+      '<div class="wl-ggrid">' + groups.map(function (g) {
+        var on = picked.indexOf(g.groupId) >= 0;
+        return '<button class="wl-gcell' + (on ? ' active' : '') +
+          '" data-act="wlStarPick" data-sym="' + U.esc(sym) + '" data-name="' + U.esc(name) +
+          '" data-g="' + U.esc(g.groupId) + '">' + U.esc(g.name) + (on ? ' ✓' : '') + '</button>';
+      }).join('') +
       '<button class="wl-gcell wl-gnew" data-act="wlGroupCreate" data-star-sym="' + U.esc(sym) +
       '" data-star-name="' + U.esc(name) + '">＋ 新建分组</button>' +
       '</div>' +
-      (cur ? '<button class="btn-block danger" data-act="wlStarRemove" data-sym="' + U.esc(sym) + '">从自选移除</button>' : '');
+      '<button class="btn-block" data-act="closeSheet" style="margin-top:12px">完成</button>' +
+      (picked.length ? '<button class="btn-block danger" data-act="wlStarRemove" data-sym="' + U.esc(sym) + '">从全部自选移除</button>' : '');
+  }
+  function openStarGroupSheet(sym, name, fromHist) {
     UI.openSheet({
-      title: '加入自选 · ' + name, html: html,
+      title: '自选分组 · ' + (name || sym),
+      html: '<div id="wl-star-sheet-body">' + starGroupSheetHtml(sym, name) + '</div>',
       hist: fromHist ? null : 'wlGroup', histArg: { sym: sym, name: name },
     });
   }
@@ -25388,28 +25543,28 @@ XJ.views.symbol = (function () {
     var sym = node.getAttribute('data-sym');
     var name = node.getAttribute('data-name');
     var g = node.getAttribute('data-g');
-    var cur = S.wlGroupOf(sym);
-    if (cur === g) { UI.closeSheet(); return; }
-    if (cur) {
-      var old = (S.state.watchlist.items || []).filter(function (x) { return x.symbol === sym; })[0];
-      if (old) S.wlMove(old.itemId, g);
+    var gName = (S.wlGroups().filter(function (x) { return x.groupId === g; })[0] || {}).name || '';
+    var already = S.wlGroupsOf(sym).indexOf(g) >= 0;
+    if (already) {
+      S.wlRemoveFromGroup(g, sym);
+      UI.toast('已移出「' + gName + '」');
     } else {
       S.wlAdd(g, sym, name);
+      UI.toast('已加入「' + gName + '」');
+      /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
+      ensureSymbolAssets(sym);
+      /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
+      ensurePctData(sym);
     }
-    UI.closeSheet();
-    var gName = (S.wlGroups().filter(function (x) { return x.groupId === g; })[0] || {}).name || '';
-    UI.toast('已加入「' + gName + '」');
     if (XJ.views.search) XJ.views.search.refreshList();
-    /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
-    ensureSymbolAssets(sym);
-    /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
-    ensurePctData(sym);
+    var host = document.getElementById('wl-star-sheet-body');
+    if (host) host.innerHTML = starGroupSheetHtml(sym, name);
+    else openStarGroupSheet(sym, name, true);
   });
 
   UI.on('wlStarRemove', function (node) {
     var sym = node.getAttribute('data-sym');
-    var it = (S.state.watchlist.items || []).filter(function (x) { return x.symbol === sym; })[0];
-    if (it) S.wlRemove(it.itemId);
+    if (sym) S.wlRemoveAll(sym);
     UI.closeSheet();
     UI.toast('已从自选移除');
     if (XJ.views.search) XJ.views.search.refreshList();
