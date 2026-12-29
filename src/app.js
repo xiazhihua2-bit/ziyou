@@ -1136,7 +1136,23 @@
       });
     } else {
       p = XJ.fetcher.fetchCnValuation(sym).then(function (rows) {
-        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows || [] };
+        rows = rows || [];
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows };
+        var closePairs = [];
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i] && rows[i][0] && rows[i][3] !== null && rows[i][3] > 0) {
+            closePairs.push([rows[i][0], rows[i][3]]);
+          }
+        }
+        if (closePairs.length >= 2) {
+          if (!S.state.yieldHistory) S.state.yieldHistory = {};
+          var curDay = (S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day) || [];
+          if (curDay.length < 2 || (curDay.length < 120 && closePairs.length > curDay.length)) {
+            S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: XJ.model.normCloseSeries(closePairs) };
+            XJ.storage.save(S.state);
+            if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+          }
+        }
         return S.ui.valuationCache[sym];
       });
     }
@@ -1600,6 +1616,8 @@
     if (id && ctx.starSym) {
       S.wlAdd(id, ctx.starSym, ctx.starName);
       if (XJ.views.search) XJ.views.search.refreshList();
+      ensureSymbolAssets(ctx.starSym);
+      ensurePctData(ctx.starSym);
     }
     S.setUI({ wlSheetCtx: null });
     UI.closeSheet();
@@ -1665,26 +1683,43 @@
   });
 
   UI.on('wlRemoveItem', function (node) {
-    S.wlRemove(node.getAttribute('data-item'));
-    UI.toast('已从自选移除');
+    var itemId = node.getAttribute('data-item');
+    var sym = node.getAttribute('data-sym') || '';
+    var g = node.getAttribute('data-g') || '';
+    if (g === 'all' && sym) {
+      S.wlRemoveAll(sym);
+      UI.toast('已从自选移除');
+      return;
+    }
+    S.wlRemove(itemId);
+    UI.toast(sym && S.wlHas(sym) ? '已移出当前分组' : '已从自选移除');
   });
 
-  /* 图五：搜索结果点星 → 分组选择 sheet（单选 + 新建 + 移除）。
-     fromHist = popstate 还原栈上 sheet 时重开，不再压栈 */
-  function openStarGroupSheet(sym, name, fromHist) {
+  /* 自选分组选择 sheet（支持多选 toggle + 新建 + 全部移除）。
+     fromHist = popstate 还原栈上 sheet，不再压栈 */
+  function starGroupSheetHtml(sym, name) {
     var groups = S.wlGroups();
-    var cur = S.wlGroupOf(sym);
-    var html = '<div class="wl-ggrid">' + groups.map(function (g) {
-      return '<button class="wl-gcell' + (cur === g.groupId ? ' active' : '') +
-        '" data-act="wlStarPick" data-sym="' + U.esc(sym) + '" data-name="' + U.esc(name) +
-        '" data-g="' + U.esc(g.groupId) + '">' + U.esc(g.name) + (cur === g.groupId ? ' ✓' : '') + '</button>';
-    }).join('') +
+    var picked = S.wlGroupsOf(sym);
+    var tip = picked.length
+      ? '已加入 ' + picked.length + ' 个分组，点击可多选或取消'
+      : '点击分组即可加入（支持多选）';
+    return '<div class="tiny" style="margin-bottom:10px">' + U.esc(tip) + '</div>' +
+      '<div class="wl-ggrid">' + groups.map(function (g) {
+        var on = picked.indexOf(g.groupId) >= 0;
+        return '<button class="wl-gcell' + (on ? ' active' : '') +
+          '" data-act="wlStarPick" data-sym="' + U.esc(sym) + '" data-name="' + U.esc(name) +
+          '" data-g="' + U.esc(g.groupId) + '">' + U.esc(g.name) + (on ? ' ✓' : '') + '</button>';
+      }).join('') +
       '<button class="wl-gcell wl-gnew" data-act="wlGroupCreate" data-star-sym="' + U.esc(sym) +
       '" data-star-name="' + U.esc(name) + '">＋ 新建分组</button>' +
       '</div>' +
-      (cur ? '<button class="btn-block danger" data-act="wlStarRemove" data-sym="' + U.esc(sym) + '">从自选移除</button>' : '');
+      '<button class="btn-block" data-act="closeSheet" style="margin-top:12px">完成</button>' +
+      (picked.length ? '<button class="btn-block danger" data-act="wlStarRemove" data-sym="' + U.esc(sym) + '">从全部自选移除</button>' : '');
+  }
+  function openStarGroupSheet(sym, name, fromHist) {
     UI.openSheet({
-      title: '加入自选 · ' + name, html: html,
+      title: '自选分组 · ' + (name || sym),
+      html: '<div id="wl-star-sheet-body">' + starGroupSheetHtml(sym, name) + '</div>',
       hist: fromHist ? null : 'wlGroup', histArg: { sym: sym, name: name },
     });
   }
@@ -1696,28 +1731,28 @@
     var sym = node.getAttribute('data-sym');
     var name = node.getAttribute('data-name');
     var g = node.getAttribute('data-g');
-    var cur = S.wlGroupOf(sym);
-    if (cur === g) { UI.closeSheet(); return; }
-    if (cur) {
-      var old = (S.state.watchlist.items || []).filter(function (x) { return x.symbol === sym; })[0];
-      if (old) S.wlMove(old.itemId, g);
+    var gName = (S.wlGroups().filter(function (x) { return x.groupId === g; })[0] || {}).name || '';
+    var already = S.wlGroupsOf(sym).indexOf(g) >= 0;
+    if (already) {
+      S.wlRemoveFromGroup(g, sym);
+      UI.toast('已移出「' + gName + '」');
     } else {
       S.wlAdd(g, sym, name);
+      UI.toast('已加入「' + gName + '」');
+      /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
+      ensureSymbolAssets(sym);
+      /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
+      ensurePctData(sym);
     }
-    UI.closeSheet();
-    var gName = (S.wlGroups().filter(function (x) { return x.groupId === g; })[0] || {}).name || '';
-    UI.toast('已加入「' + gName + '」');
     if (XJ.views.search) XJ.views.search.refreshList();
-    /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
-    ensureSymbolAssets(sym);
-    /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
-    ensurePctData(sym);
+    var host = document.getElementById('wl-star-sheet-body');
+    if (host) host.innerHTML = starGroupSheetHtml(sym, name);
+    else openStarGroupSheet(sym, name, true);
   });
 
   UI.on('wlStarRemove', function (node) {
     var sym = node.getAttribute('data-sym');
-    var it = (S.state.watchlist.items || []).filter(function (x) { return x.symbol === sym; })[0];
-    if (it) S.wlRemove(it.itemId);
+    if (sym) S.wlRemoveAll(sym);
     UI.closeSheet();
     UI.toast('已从自选移除');
     if (XJ.views.search) XJ.views.search.refreshList();
