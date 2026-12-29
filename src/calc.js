@@ -379,6 +379,15 @@ XJ.calc = (function () {
     return s.perShare / p * 100;
   }
 
+  /** 取标的用于股息率分位/曲线的不复权收盘价序列：优先 yieldHistory，缺失时退回 priceHistory */
+  function yieldClosesOf(state, sym) {
+    var yh = state && state.yieldHistory && state.yieldHistory[sym];
+    if (yh && Array.isArray(yh.day) && yh.day.length >= 2) return yh.day;
+    var ph = state && state.priceHistory && state.priceHistory[sym];
+    if (ph && Array.isArray(ph.points) && ph.points.length >= 2) return ph.points;
+    return null;
+  }
+
   /**
    * 股息率分位：当前股息率在「窗口内全部交易日」中的位置，0–100。
    *
@@ -3877,6 +3886,7 @@ XJ.calc = (function () {
     yieldYearAverages: yieldYearAverages,
     yieldAverageSeries: yieldAverageSeries,
     yieldPercentile: yieldPercentile,
+    yieldClosesOf: yieldClosesOf,
     yieldNow: yieldNow,
     shiftYearsBack: shiftYearsBack,
     YIELD_AVG_FROM: YIELD_AVG_FROM,
