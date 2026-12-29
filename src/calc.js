@@ -12,6 +12,19 @@ XJ.calc = (function () {
   /* ---------------- 基础 ---------------- */
 
   function perSharePretax(plan) { return U.n0(plan.pretaxBonusPer10) / 10; }
+  function hkTaxRate(state, symbol) {
+    return (XJ.market && XJ.market.hkTaxRateOf)
+      ? XJ.market.hkTaxRateOf(symbol, state && state.symbols && state.symbols[symbol])
+      : 0;
+  }
+  function hkNetFactor(state, symbol) {
+    var tax = hkTaxRate(state, symbol);
+    return (tax > 0 && tax < 1) ? (1 - tax) : 1;
+  }
+  /** 生效的每股分红：港股按港股通红利税率（红筹 28% / 其余 20%）折算为税后，其它市场保持税前 */
+  function perShareEffective(plan, state) {
+    return Math.round(perSharePretax(plan) * hkNetFactor(state, plan && plan.symbol) * 1e6) / 1e6;
+  }
   function perShareAfterTax(plan) {
     if (plan.afterTaxPer10 !== null && plan.afterTaxPer10 !== undefined) return U.n0(plan.afterTaxPer10) / 10;
     return perSharePretax(plan);
@@ -800,8 +813,12 @@ XJ.calc = (function () {
       var name = (q && q.name) || meta.name || XJ.model.codeOf(sym);
 
       var plans = plansOf(state, sym);
-      var ttm = trailingPerShare(plans, today);
+      var tax = hkTaxRate(state, sym);
+      var net = hkNetFactor(state, sym);
+      var ttm = trailingPerShare(plans, today) * net;
       var annual = annualBasePerShare(plans, meta.dividendBasis);
+      annual.perShare *= net;
+      annual.total *= net;
 
       var marketValue = price ? pos.qty * price : null;
       var costValue = pos.qty * pos.avgCost;           // 摊薄口径下可能为负
@@ -812,7 +829,10 @@ XJ.calc = (function () {
       var yldPerShare = annual.perShare > 0 ? annual.perShare : ttm;
       var dividendYield = (price && price > 0 && yldPerShare > 0) ? yldPerShare / price * 100 : null;
 
-      if (XJ.market.dividendSource(sym) === 'cn' || XJ.market.dividendSource(sym) === 'hk') dividendYield = yieldNow(plans, price, today);
+      if (XJ.market.dividendSource(sym) === 'cn' || XJ.market.dividendSource(sym) === 'hk') {
+        var yn = yieldNow(plans, price, today);
+        dividendYield = yn === null ? null : yn * net;
+      }
       var predictedDividend = pos.qty * annual.perShare;
 
       /* 成本息率：成本为负（已回本）时不显示百分比 */
@@ -890,6 +910,7 @@ XJ.calc = (function () {
         predictedDividendCny: rate === null ? null : predictedDividend * rate,
         perShareTTM: ttm,
         dividendYield: dividendYield,
+        hkTaxRate: tax,
         annualPerShare: annual.perShare,
         annualBasis: annual.basis,
         annualBasisYear: annual.year,
@@ -1046,7 +1067,7 @@ XJ.calc = (function () {
       });
       shareMs += qty * (at - cursor);
       var meta = (state.symbols || {})[sym] || {};
-      var perShare = Math.max(0, annualBasePerShare(plansOf(state, sym), meta.dividendBasis).perShare || 0);
+      var perShare = Math.max(0, annualBasePerShare(plansOf(state, sym), meta.dividendBasis).perShare || 0) * hkNetFactor(state, sym);
       if (!perShare || (!shareMs && !qty)) return;
       var fx = fxRate(XJ.market.currency(sym), (state.settings && state.settings.fx) || {});
       if (fx === null) { missingFx = true; return; }
@@ -1077,7 +1098,7 @@ XJ.calc = (function () {
     if (!plan) return true;
     var eligible = dividendEligibility(txOf(state, record.accountId, record.symbol), plan, U.today());
     return eligible.estimated || eligible.qty !== record.qtyAtRecord ||
-      Math.abs(record.amount - Math.round(eligible.qty * perSharePretax(plan) * 100) / 100) > 0.001 ||
+      Math.abs(record.amount - Math.round(eligible.qty * perShareEffective(plan, state) * 100) / 100) > 0.001 ||
       record.exDividendDate !== payoutDate(plan);
   }
 
@@ -1106,7 +1127,7 @@ XJ.calc = (function () {
           estimatedQty = estimatedQty || eligibility.estimated;
         });
         if (!qty && !hasUncertain) return;
-        var ps = perSharePretax(p);
+        var ps = perShareEffective(p, state);
         if (!(ps > 0)) return;
         var amount = hasUncertain ? null : qty * ps;
 
@@ -1134,6 +1155,7 @@ XJ.calc = (function () {
             reportDate: p.reportDate,
             reportType: p.reportType,
             perShare: ps,
+            hkTaxRate: hkTaxRate(state, symbol),
             perShareProfile: p.implPlanProfile,
             qty: hasUncertain ? null : qty,
             needsReview: hasUncertain,
@@ -2159,7 +2181,7 @@ XJ.calc = (function () {
     hs.forEach(function (h) {
       plansOf(state, h.symbol).forEach(function (p) {
         if (isCancelledPlan(p)) return;
-        var ps = perSharePretax(p);
+        var ps = perShareEffective(p, state);
         if (ps <= 0) return;
 
         var hasEx = !!p.exDividendDate;
@@ -2177,6 +2199,7 @@ XJ.calc = (function () {
         var g = bySym[h.symbol] || (bySym[h.symbol] = {
           symbol: h.symbol, name: h.name, code: h.code,
           qty: h.qty, currency: h.currency, assetType: h.assetType, kindLabel: h.kindLabel,
+          hkTaxRate: hkTaxRate(state, h.symbol),
           amount: 0, per10: 0, exDate: null, reportType: '',
           undatedCount: 0, datedAmount: 0, undatedAmount: 0, events: [],
         });
@@ -2190,7 +2213,7 @@ XJ.calc = (function () {
           g.undatedCount++;
           g.undatedAmount += amt;
         }
-        if (!g.per10) { g.per10 = U.n0(p.pretaxBonusPer10); g.reportType = p.reportType || ''; }
+        if (!g.per10) { g.per10 = Math.round(ps * 10 * 10000) / 10000; g.reportType = p.reportType || ''; }
         g.events.push({
           date: p.exDividendDate || null, perShare: ps, amount: amt,
           name: h.name, symbol: h.symbol, reportType: p.reportType,
@@ -2297,15 +2320,16 @@ XJ.calc = (function () {
     return year + '-' + U.pad2(month) + '-' + U.pad2(day);
   }
 
-  function forecastHistory(plans, receipts, cutoff, today) {
+  function forecastHistory(plans, receipts, cutoff, today, state) {
     var history = [], latestReport = new Map();
     plans.forEach(function (p) {
       var date = payoutDate(p);
+      var ps = perShareEffective(p, state);
       if (!p.isImplemented || isCancelledPlan(p) || p.amountUnknown ||
-          !(perSharePretax(p) > 0) || !date || date <= cutoff || date > today) return;
+          !(ps > 0) || !date || date <= cutoff || date > today) return;
       var key = forecastReportKey(p, -U.yearOf(date));
       if (key && (!latestReport.has(key) || p.reportDate > latestReport.get(key))) latestReport.set(key, p.reportDate);
-      history.push({ date: date, plan: p, key: key, source: 'history', perShare: perSharePretax(p) });
+      history.push({ date: date, plan: p, key: key, source: 'history', perShare: ps });
     });
     if (history.length) {
       return history.filter(function (entry) { return !entry.key || entry.plan.reportDate === latestReport.get(entry.key); });
@@ -2368,7 +2392,7 @@ XJ.calc = (function () {
       });
       var currentQty = U.sum(positions, function (entry) { return entry.qty; });
       var slots = [];
-      forecastHistory(group.plans, group.receipts, cutoff, today).forEach(function (entry) {
+      forecastHistory(group.plans, group.receipts, cutoff, today, state).forEach(function (entry) {
         // 邻年也参与匹配，让跨年改期的公告能替换原月份的预测。
         for (var y = year - 1; y <= year + 1; y++) {
           slots.push({ date: forecastDateInYear(entry.date, y), history: entry,
@@ -2386,7 +2410,7 @@ XJ.calc = (function () {
       // 先匹配有日期的方案，再用历史月份推算待定的方案。
       plans.sort(function (a, b) { return (a.pay.date || '9999').localeCompare(b.pay.date || '9999'); });
       plans.forEach(function (entry) {
-        var p = entry.plan, pay = entry.pay, ps = perSharePretax(p);
+        var p = entry.plan, pay = entry.pay, ps = perShareEffective(p, state);
         var cancelled = isCancelledPlan(p);
         if (cancelled || (!p.amountUnknown && U.num(p.pretaxBonusPer10) === 0)) {
           matchForecastSlot(slots, p, pay.date);
@@ -2589,7 +2613,7 @@ XJ.calc = (function () {
       if (!plan) return true;
       var txs = txOf(state, record.accountId, record.symbol);
       var eligible = dividendEligibility(txs, plan, today);
-      var pay = payoutDate(plan), ps = perSharePretax(plan);
+      var pay = payoutDate(plan), ps = perShareEffective(plan, state);
       var invalid = isCancelledPlan(plan) || !plan.isImplemented ||
         (eligible.qty !== null && eligible.qty <= 0) || !txs.length ||
         (pay && pay > today) || (!plan.amountUnknown && ps <= 0);
@@ -2621,7 +2645,7 @@ XJ.calc = (function () {
       if (!p || !p.isImplemented || isCancelledPlan(p) || p.amountUnknown) continue;
       var payDate = payoutDate(p);
       if (!payDate || payDate > today) continue;
-      var ps = perSharePretax(p);
+      var ps = perShareEffective(p, state);
       if (ps <= 0) continue;
 
       for (var a = 0; a < state.accounts.length; a++) {
@@ -4056,6 +4080,9 @@ XJ.calc = (function () {
     minuteOf: minuteOf,
     minuteMapFor: minuteMapFor,
     perSharePretax: perSharePretax,
+    perShareEffective: perShareEffective,
+    hkTaxRate: hkTaxRate,
+    hkNetFactor: hkNetFactor,
     perShareAfterTax: perShareAfterTax,
     payoutDate: payoutDate,
     dividendAmounts: dividendAmounts,
