@@ -259,10 +259,12 @@ const PROBE = `(async () => {
   out.badge = badge ? { txt: badge.textContent, cls: badge.className, title: badge.getAttribute('title') } : null;
   var hkBadge = document.querySelector('.hc-main[data-symbol="hk00941"] .hc-pct');
   var hkYld = document.querySelector('.hc-main[data-symbol="hk00941"] [data-anim-key="hk00941:yld"]');
+  var hkDiv = document.querySelector('.hc-main[data-symbol="hk00941"] [data-anim-key="hk00941:div"]');
   out.hkCard = hkBadge ? {
     txt: hkBadge.textContent,
     cls: hkBadge.className,
     yld: hkYld ? hkYld.textContent.replace(/\\s+/g, ' ').trim() : null,
+    div: hkDiv ? hkDiv.textContent.replace(/\\s+/g, ' ').trim() : null,
   } : null;
 
   /* 检验 #sx-space-fg 前景轨道飞行层（位于卡片与模块之上、click-through） */
@@ -467,9 +469,9 @@ try {
     else bad('切 1 年异常 ' + JSON.stringify({ win: out.win1, on: out.segOn1, num: out.pctNum1 }));
     if (out.badge && /^\d+%?$/.test(out.badge.txt || '')) ok('★ 持仓卡徽标 = ' + out.badge.txt + '（' + out.badge.cls + '）');
     else bad('持仓卡徽标异常 ' + JSON.stringify(out.badge));
-    if (out.hkCard && /^\d+%?$/.test(out.hkCard.txt || '') && /\d+\.\d+%/.test(out.hkCard.yld || ''))
-      ok('★ 港股持仓卡徽标 = ' + out.hkCard.txt + '，股价息 = ' + out.hkCard.yld);
-    else bad('港股持仓卡徽标异常 ' + JSON.stringify(out.hkCard));
+    if (out.hkCard && /^\d+%?$/.test(out.hkCard.txt || '') && /4\.53%/.test(out.hkCard.yld || '') && /1,656\.00/.test(out.hkCard.div || ''))
+      ok('★ 港股红筹持仓卡（扣 28% 税）：徽标=' + out.hkCard.txt + '，股价息=' + out.hkCard.yld + '，预测分红=' + out.hkCard.div);
+    else bad('港股持仓卡徽标/扣税异常 ' + JSON.stringify(out.hkCard));
 
     const fg = out.spaceFg || {};
     if (fg.exists && fg.pointerEvents === 'none' && Number(fg.zIndex) === 250 && fg.hasOrbit && fg.rockets >= 2 && fg.trains >= 2 && fg.sats >= 3)
