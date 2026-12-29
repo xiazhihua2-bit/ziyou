@@ -559,6 +559,113 @@ XJ.fetcher = (function () {
     };
   }
 
+  /** 拉取港股证券资料（H股/非H股 20% vs 红筹股 28% 股息税判定） */
+  function fetchHkSecurityInfo(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjhks_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_HKF10_INFO_SECURITYINFO&columns=SECURITY_CODE,SECURITY_TYPE,SECURITY_TYPE_CODE' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageSize=1&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res);
+      var row = rows && rows[0];
+      return row ? XJ.market.parseHkTaxRate(row) : null;
+    }).catch(function () { return null; });
+  }
+
+  /** 拉取 A 股历史日频估值（RPT_VALUEANALYSIS_DET：PE_TTM / PB_MRQ） */
+  function fetchCnValuation(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjcnv_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_VALUEANALYSIS_DET&columns=TRADE_DATE,CLOSE_PRICE,PE_TTM,PB_MRQ' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=2500&sortColumns=TRADE_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.TRADE_DATE);
+        if (!d) continue;
+        out.push([d, U.num(r.PE_TTM), U.num(r.PB_MRQ), U.num(r.CLOSE_PRICE)]);
+      }
+      out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      return out;
+    }).catch(function () { return []; });
+  }
+
+  /** 拉取港股历史主要财务指标（RPT_HKF10_FN_MAININDICATOR：EPS_TTM / BPS / PE_TTM / PB_TTM） */
+  function fetchHkValuation(symbol) {
+    var code = XJ.model.codeOf(symbol);
+    var cbName = 'xjhkv_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = HK_PLAN_URL +
+      '?reportName=RPT_HKF10_FN_MAININDICATOR&columns=REPORT_DATE,CURRENCY,EPS_TTM,BPS,PE_TTM,PB_TTM' +
+      '&filter=' + encodeURIComponent('(SECURITY_CODE="' + code + '")') +
+      '&pageNumber=1&pageSize=60&sortColumns=REPORT_DATE&sortTypes=-1' +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish(null); }, PLAN_TIMEOUT);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(res) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(res);
+      }
+      window[cbName] = function (res) { finish(res || null); };
+      loadScript(url, null, PLAN_TIMEOUT, function () { finish(null); });
+    }).then(function (res) {
+      var rows = dividendRows(res) || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var d = d10(r && r.REPORT_DATE);
+        if (!d) continue;
+        out.push({
+          reportDate: d,
+          currency: r.CURRENCY || '',
+          epsTtm: U.num(r.EPS_TTM),
+          bps: U.num(r.BPS),
+          peTtm: U.num(r.PE_TTM),
+          pbTtm: U.num(r.PB_TTM),
+        });
+      }
+      out.sort(function (a, b) { return a.reportDate < b.reportDate ? -1 : a.reportDate > b.reportDate ? 1 : 0; });
+      return out;
+    }).catch(function () { return []; });
+  }
+
   function fetchHkPlans(symbol, distinguishFailure) {
     var code = XJ.model.codeOf(symbol);
     var cbName = 'xjhk_' + (++cbSeq) + '_' + Date.now().toString(36);
@@ -848,12 +955,19 @@ XJ.fetcher = (function () {
     /* 美股必须带上交易所后缀（腾讯行情 f[2] 给的就是 AAPL.OQ / BABA.N），
        用裸代码只能拿到 1~2 根 K 线，画不出历史曲线。 */
     var code = codeOverride ? XJ.market.marketOf(sym) + codeOverride : sym;
-    var url = KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640,&_var=' + varName;
+    /* 优先走 kline/kline（避免 fqkline/get 触发腾讯 WAF 501）；取空再退回 fqkline/get。 */
+    var primaryUrl = IDX_KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640&_var=' + varName;
+    var fallbackUrl = KLINE_URL + code + ',day,' + (beg || '') + ',' + (end || '') + ',640,&_var=' + varName;
     return new Promise(function (resolve) {
-      loadScript(url, null, PLAN_TIMEOUT, function () {
+      loadScript(primaryUrl, null, PLAN_TIMEOUT, function () {
         var pts = parseKline(window[varName], code);
         try { delete window[varName]; } catch (e) { window[varName] = undefined; }
-        resolve(pts);
+        if (pts.length) return resolve(pts);
+        loadScript(fallbackUrl, null, PLAN_TIMEOUT, function () {
+          var pts2 = parseKline(window[varName], code);
+          try { delete window[varName]; } catch (e) { window[varName] = undefined; }
+          resolve(pts2);
+        });
       });
     });
   }
@@ -1397,13 +1511,20 @@ XJ.fetcher = (function () {
     var varName = 'xjkb_' + (++cbSeq) + '_' + Date.now().toString(36);
     var code = codeOverride ? XJ.market.marketOf(sym) + codeOverride : sym;
     var p = period === 'week' ? 'week' : (period === 'month' ? 'month' : 'day');
-    var url = KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
+    var primaryUrl = IDX_KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
+      (count || 60) + '&_var=' + varName;
+    var fallbackUrl = KLINE_URL + code + ',' + p + ',' + (beg || '') + ',' + (end || '') + ',' +
       (count || 60) + ',&_var=' + varName;
     return new Promise(function (resolve) {
-      loadScript(url, null, PLAN_TIMEOUT, function () {
+      loadScript(primaryUrl, null, PLAN_TIMEOUT, function () {
         var bars = parseKlineBars(window[varName], code);
         try { delete window[varName]; } catch (e) { window[varName] = undefined; }
-        resolve(bars);
+        if (bars.length) return resolve(bars);
+        loadScript(fallbackUrl, null, PLAN_TIMEOUT, function () {
+          var bars2 = parseKlineBars(window[varName], code);
+          try { delete window[varName]; } catch (e) { window[varName] = undefined; }
+          resolve(bars2);
+        });
       });
     }).catch(function () { return []; });
   }
@@ -1722,6 +1843,9 @@ XJ.fetcher = (function () {
     fetchAllPlans: fetchAllPlans,
     fetchHkPlans: fetchHkPlans,
     fetchAllHkPlans: fetchAllHkPlans,
+    fetchHkSecurityInfo: fetchHkSecurityInfo,
+    fetchCnValuation: fetchCnValuation,
+    fetchHkValuation: fetchHkValuation,
     fetchCompanyDomains: fetchCompanyDomains,
     fetchMinutes: fetchMinutes,
     parseMinute: parseMinute,
