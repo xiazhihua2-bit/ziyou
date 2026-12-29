@@ -107,7 +107,7 @@ XJ.views.symbol = (function () {
       return open + head('—',
         '<button class="ghost-btn" data-act="refreshOne" data-symbol="' + U.esc(symbol) + '">刷新</button>') +
         '<div class="tiny" style="line-height:1.7">' +
-        (st.ui.busy || st.ui.symLoading === symbol ? '正在获取历史收盘价…' : '还没有历史收盘价。点右上「刷新」拉取后即可绘制曲线。') +
+        (st.ui.busy || st.ui.symLoading === symbol || st.ui.valLoading === symbol ? '正在获取历史收盘价…' : '还没有历史收盘价。点右上「刷新」拉取后即可绘制曲线。') +
         '</div></div>';
     }
 
@@ -725,7 +725,10 @@ XJ.views.symbol = (function () {
     html += '</div>';
 
     /* ⑫ 操作 */
+    var wlCnt = st.wlGroupsOf ? st.wlGroupsOf(symbol).length : (st.wlHas && st.wlHas(symbol) ? 1 : 0);
     html += '<button class="btn-block" data-act="addTxFor" data-symbol="' + U.esc(symbol) + '">记一笔交易</button>';
+    html += '<button class="btn-block ghost" data-act="wlStar" data-sym="' + U.esc(symbol) + '" data-name="' + U.esc(name) + '">' +
+      (wlCnt ? '自选分组（已加入 ' + wlCnt + ' 个）' : '加入自选分组') + '</button>';
     html += '<button class="btn-block ghost" data-act="openPositionEditor" data-symbol="' + U.esc(symbol) + '">⚙ 编辑持仓</button>';
     html += '<button class="btn-block ghost" data-act="refreshOne" data-symbol="' + U.esc(symbol) + '">同步该标的数据</button>';
 
