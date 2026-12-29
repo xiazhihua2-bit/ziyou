@@ -4596,6 +4596,21 @@ section('【45】年度总览 · 2027 年起按月预测到账');
   eq('计算预测不生成到账记录', s.received.length, 3);
 }
 
+section('46 · 自选多分组 + A股 RPT_VALUEANALYSIS_DET 兜底接口');
+{
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'src/store.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+  const fetcherSrc = fs.readFileSync(path.join(ROOT, 'src/fetcher.js'), 'utf8');
+  eq('store.js 暴露 wlGroupsOf', storeSrc.includes('wlGroupsOf: function'), true);
+  eq('store.js 暴露 wlRemoveFromGroup', storeSrc.includes('wlRemoveFromGroup: function'), true);
+  eq('store.js 暴露 wlRemoveAll', storeSrc.includes('wlRemoveAll: function'), true);
+  eq('store.js all 虚拟组按 symbol 去重', /if \(!groupId \|\| groupId === 'all'\)[\s\S]*seen\[it\.symbol\]/.test(storeSrc), true);
+  eq('app.js wlStarPick 支持多选 toggle', appSrc.includes('S.wlRemoveFromGroup(g, sym)') && appSrc.includes('openStarGroupSheet(sym, name, true)'), true);
+  eq('app.js ensureSymbolValuation 用估值收盘价补齐 yieldHistory', appSrc.includes('closePairs') && appSrc.includes('S.state.yieldHistory[sym]'), true);
+  eq('fetcher.js fetchYieldHistory 对 A 股使用 RPT_VALUEANALYSIS_DET 兜底', fetcherSrc.includes('fetchEmCnCloses') && fetcherSrc.includes('RPT_VALUEANALYSIS_DET'), true);
+  eq('XJ.fetcher.fetchEmCnCloses 已导出', typeof XJ.fetcher.fetchEmCnCloses, 'function');
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
