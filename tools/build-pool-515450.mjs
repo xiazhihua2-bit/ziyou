@@ -18,6 +18,7 @@
  * ========================================================================== */
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -117,38 +118,129 @@ async function holdings() {
 }
 
 /* ---------------- 2. 财年派现（等效 plans，喂给 calc.yieldFiscalSteps） ---------------- */
+const CANCEL_RE = /取消|否决|停止实施|暂缓/;
+function parseBonusItPer10(profile) {
+  const s = String(profile || '');
+  const ms = s.match(/送\s*([\d.]+)/);
+  const mt = s.match(/转(?:增)?\s*([\d.]+)/);
+  const sum = (ms ? num(ms[1]) || 0 : 0) + (mt ? num(mt[1]) || 0 : 0);
+  return sum > 0 ? Math.round(sum * 1e6) / 1e6 : 0;
+}
+function parsePretaxPer10(profile) {
+  const s = String(profile || '');
+  const m10 = s.match(/10[^派]*派\s*([\d.]+)/);
+  if (m10) return num(m10[1]);
+  const m1 = s.match(/每股[^派]*派\s*([\d.]+)/);
+  if (m1) { const v = num(m1[1]); return v === null ? null : Math.round(v * 10 * 1e6) / 1e6; }
+  return null;
+}
+
 async function plansOf(code) {
-  const url = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_SHAREBONUS_DET&columns=ALL' +
+  const detUrl = 'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_SHAREBONUS_DET&columns=ALL' +
     `&filter=${encodeURIComponent(`(SECURITY_CODE="${code}")`)}` +
     '&sortColumns=REPORT_DATE&sortTypes=-1&pageSize=100&pageNumber=1&source=WEB&client=WEB';
-  const s = await text(url);
+  const mkt = /^[56]/.test(code) ? 'SH' : (/^[89]/.test(code) ? 'BJ' : 'SZ');
+  const f10Url = 'https://datacenter.eastmoney.com/securities/api/data/v1/get?reportName=RPT_F10_DIVIDEND_MAIN&columns=ALL' +
+    `&filter=${encodeURIComponent(`(SECUCODE="${code}.${mkt}")(IS_UNASSIGN="0")`)}` +
+    '&sortColumns=NOTICE_DATE&sortTypes=-1&pageSize=100&pageNumber=1';
+
+  const [sDet, sF10] = await Promise.all([text(detUrl), text(f10Url).catch(() => '')]);
   let data;
-  try { data = JSON.parse(s); } catch (e) { throw new Error('分红接口返回非 JSON'); }
+  try { data = JSON.parse(sDet); } catch (e) { throw new Error('分红接口返回非 JSON'); }
   const rows = (data && data.result && data.result.data) || [];
+  let f10Rows = [];
+  try {
+    const fData = JSON.parse(sF10);
+    f10Rows = (fData && fData.result && fData.result.data) || [];
+  } catch (e) { /* F10 仅作特别分配补源，解析失败不阻断 */ }
+
   const byYear = {};
+  const ensureYear = (y) => (byYear[y] || (byYear[y] = { sum: 0, annual: [], items: [], hasSplit: false }));
+
   for (const r of rows) {
     const d = day(r.REPORT_DATE);
     const y = parseInt(d.slice(0, 4), 10);
     if (!y || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const prog = String(r.ASSIGN_PROGRESS || '');
+    if (CANCEL_RE.test(prog)) continue;
+    const profile = String(r.IMPL_PLAN_PROFILE || '');
     const bonus = num(r.PRETAX_BONUS_RMB);
-    if (!byYear[y]) byYear[y] = { sum: 0, annual: [] };
-    if (bonus && bonus > 0) byYear[y].sum += bonus;
-    if (d.slice(5, 7) === '12') {
-      const notice = day(r.PLAN_NOTICE_DATE) || day(r.NOTICE_DATE) ||
-        day(r.EQUITY_RECORD_DATE) || day(r.EX_DIVIDEND_DATE);
-      byYear[y].annual.push(notice);
+    const isAnnual = d.slice(5, 7) === '12';
+    if (!isAnnual && /预披露/.test(prog) && bonus === null) continue;
+    let bi = num(r.BONUS_IT_RATIO);
+    if (!(bi > 0)) bi = (num(r.BONUS_RATIO) || 0) + (num(r.IT_RATIO) || 0);
+    if (!(bi > 0)) bi = parseBonusItPer10(profile);
+    const g = ensureYear(y);
+    const notice = day(r.PLAN_NOTICE_DATE) || day(r.NOTICE_DATE) ||
+      day(r.EQUITY_RECORD_DATE) || day(r.EX_DIVIDEND_DATE);
+    const ex = day(r.EX_DIVIDEND_DATE);
+    if (bonus && bonus > 0) g.sum += bonus;
+    if (bi > 0) g.hasSplit = true;
+    if (isAnnual) g.annual.push(notice);
+    if ((bonus && bonus > 0) || bi > 0) {
+      g.items.push({
+        reportDate: d,
+        pretaxBonusPer10: bonus && bonus > 0 ? Math.round(bonus * 10000) / 10000 : 0,
+        planNoticeDate: notice,
+        ...(ex ? { exDividendDate: ex } : {}),
+        ...(bi > 0 ? { bonusItPer10: bi } : {}),
+      });
     }
   }
+
+  for (const r of f10Rows) {
+    const rt = day(r.REPORT_TIME);
+    const rdText = String(r.REPORT_DATE || '');
+    if (rt || !/特别/.test(rdText)) continue;
+    const prog = String(r.ASSIGN_PROGRESS || '');
+    if (CANCEL_RE.test(prog)) continue;
+    const ym = rdText.match(/(\d{4})/);
+    if (!ym) continue;
+    const y = parseInt(ym[1], 10);
+    const profile = String(r.IMPL_PLAN_PROFILE || r.NEW_PROFILE || '');
+    const bonus = parsePretaxPer10(profile);
+    const bi = parseBonusItPer10(profile);
+    if (!(bonus > 0) && !(bi > 0)) continue;
+    const notice = [day(r.DAT_YAGGR), day(r.GMDECISION_NOTICE_DATE), day(r.NOTICE_DATE)]
+      .filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0] || '';
+    const ex = day(r.EX_DIVIDEND_DATE) || day(r.PAY_CASH_DATE);
+    const g = ensureYear(y);
+    if (bonus && bonus > 0) g.sum += bonus;
+    if (bi > 0) g.hasSplit = true;
+    const anchor = ex || day(r.EQUITY_RECORD_DATE) || notice;
+    let rep = `${y}-06-30`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(anchor)) {
+      const ay = anchor.slice(0, 4);
+      rep = ay === String(y) ? anchor : (ay > String(y) ? `${y}-12-30` : `${y}-01-01`);
+    }
+    g.items.push({
+      reportDate: rep,
+      reportType: '特别分配',
+      pretaxBonusPer10: bonus && bonus > 0 ? Math.round(bonus * 10000) / 10000 : 0,
+      planNoticeDate: notice,
+      ...(ex ? { exDividendDate: ex } : {}),
+      ...(bi > 0 ? { bonusItPer10: bi } : {}),
+    });
+  }
+
   const plans = [];
   Object.keys(byYear).sort().forEach((y) => {
     const g = byYear[y];
     const dates = g.annual.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
     if (!dates.length || !(g.sum > 0)) return;      // 无年报方案 / 该财年没派现 → 不入选
-    plans.push({
-      reportDate: `${y}-12-31`,
-      pretaxBonusPer10: Math.round(g.sum * 10000) / 10000,
-      planNoticeDate: dates[0],                    // 最早年报公告日 = effectiveFrom
-    });
+    if (g.hasSplit) {
+      /* 含送转股的财年保留分项（含 exDividendDate / bonusItPer10），与主引擎 calc.fiscalTimeline 同源折算 */
+      g.items.forEach((it) => {
+        if (it.reportDate.slice(5, 7) === '12' && it.reportType !== '特别分配') it.planNoticeDate = dates[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(it.planNoticeDate || '')) plans.push(it);
+      });
+    } else {
+      plans.push({
+        reportDate: `${y}-12-31`,
+        pretaxBonusPer10: Math.round(g.sum * 10000) / 10000,
+        planNoticeDate: dates[0],                    // 最早年报公告日 = effectiveFrom
+      });
+    }
   });
   return { plans, raw: rows };
 }
@@ -216,23 +308,47 @@ function packPrices(dates, closes) {
 }
 
 async function main() {
-  console.log(`[pool] 基金 ${FUND} · 报告期 ${AS_OF} · 取数日 ${TODAY}`);
-  const hs = await holdings();
-  console.log(`[pool] 成分股 ${hs.length} 只`);
+  const plansOnly = process.argv.includes('--plans-only');
+  const force = process.argv.includes('--force');
   const previous = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pool-515450-raw.json'), 'utf8'));
-  const fields = x => [x.symbol, x.name, x.weight, x.shares, x.value];
-  if (previous.asOf === AS_OF && previous.disclosedCount === disclosedCount &&
-      JSON.stringify(previous.items.map(fields)) === JSON.stringify(hs.map(fields))) {
-    console.log('本期持仓未变化'); return;
+
+  let outAsOf = AS_OF, outUpdated = TODAY, hs, dates, closes, logos;
+  if (plansOnly) {
+    outAsOf = previous.asOf;
+    outUpdated = previous.fetchedOn;
+    disclosedCount = previous.disclosedCount;
+    dates = previous.dates;
+    hs = previous.items.map((x) => ({
+      code: x.code, symbol: x.symbol, name: x.name, weight: x.weight, shares: x.shares, value: x.value,
+    }));
+    closes = previous.items.map((x) => x.closes);
+    const sb = { XJ: {}, atob: (b) => Buffer.from(b, 'base64').toString('binary') };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/pool-515450.js'), 'utf8'), sb);
+    const oldItems = (sb.XJ.pool515450 && sb.XJ.pool515450.items()) || [];
+    const logoBySym = new Map(oldItems.map((it) => [it.s, it.logo]));
+    logos = previous.items.map((x) => ({ url: x.logoUrl, data: logoBySym.get(x.symbol) || '' }));
+    if (logos.some((l) => !/^data:image\/png;base64,/.test(l.data || ''))) {
+      throw new Error('--plans-only: 既有官方 logo 不完整，拒绝写出降级快照');
+    }
+    console.log(`[pool] --plans-only · 复用 ${outAsOf} 持仓 ${hs.length} 只 / ${dates.length} 交易日 / 既有官方 logo`);
+  } else {
+    console.log(`[pool] 基金 ${FUND} · 报告期 ${AS_OF} · 取数日 ${TODAY}`);
+    hs = await holdings();
+    console.log(`[pool] 成分股 ${hs.length} 只`);
+    const fields = x => [x.symbol, x.name, x.weight, x.shares, x.value];
+    if (!force && previous.asOf === AS_OF && previous.disclosedCount === disclosedCount &&
+        JSON.stringify(previous.items.map(fields)) === JSON.stringify(hs.map(fields))) {
+      console.log('本期持仓未变化'); return;
+    }
+    closes = await mapLimit(hs, 6, (h) => closesOf(h.code));
+    logos = await mapLimit(hs, 5, async (h) => {
+      let r = await logoOf(h.code);
+      if (!r) { await sleep(300); r = await logoOf(h.code); }   // 换源重试一轮
+      return r;
+    });
   }
 
   const plans = await mapLimit(hs, 6, (h) => plansOf(h.code));
-  const closes = await mapLimit(hs, 6, (h) => closesOf(h.code));
-  const logos = await mapLimit(hs, 5, async (h) => {
-    let r = await logoOf(h.code);
-    if (!r) { await sleep(300); r = await logoOf(h.code); }   // 换源重试一轮
-    return r;
-  });
 
   const missingLogo = [], missingData = [];
   hs.forEach((h, i) => {
@@ -249,10 +365,12 @@ async function main() {
     throw new Error('行情/分红数据缺失');
   }
 
-  // 全局交易日历（并集），对齐每只票的价格序列
-  const dateSet = new Set();
-  closes.forEach((cs) => (cs || []).forEach((r) => dateSet.add(r[0])));
-  const dates = [...dateSet].sort();
+  if (!plansOnly) {
+    // 全局交易日历（并集），对齐每只票的价格序列
+    const dateSet = new Set();
+    closes.forEach((cs) => (cs || []).forEach((r) => dateSet.add(r[0])));
+    dates = [...dateSet].sort();
+  }
   console.log(`[pool] 交易日 ${dates.length} 天（${dates[0]} ~ ${dates[dates.length - 1]}）`);
 
   const items = hs.map((h, i) => ({
@@ -267,12 +385,12 @@ async function main() {
   const shortDays = dates.map((d) => d.replace(/-/g, '')).join(',');
   const js = `/* ==================== 515450 股票池静态快照（生成物，勿手改） ====================
  * 由 tools/build-pool-515450.mjs 生成；原始明细见 tools/pool-515450-raw.json。
- * 成分股 = 天天基金 ${AS_OF} 季度披露持仓按权重取前 50（本期披露 ${disclosedCount}）；
+ * 成分股 = 天天基金 ${outAsOf} 季度披露持仓按权重取前 50（本期披露 ${disclosedCount}）；
  * 收盘价为不复权真实收盘（与项目 fetchKline / 分位口径同源）。
  * 官方 logo 为构建期内嵌的 data URI，全数校验；行渲染不生成任何文字头像层。
  */
 XJ.pool515450 = (function () {
-  var AS_OF = '${AS_OF}';
+  var AS_OF = '${outAsOf}';
   var FUND = '${FUND}';
   var DAYS = '${shortDays}'.split(',');
   var ITEMS = ${JSON.stringify(items)};
@@ -296,14 +414,14 @@ XJ.pool515450 = (function () {
   }
   function items() { return ITEMS; }
   function symbols() { return ITEMS.map(function (x) { return x.s; }); }
-  return { AS_OF: AS_OF, UPDATED: '${TODAY}', DISCLOSED: ${disclosedCount}, FUND: FUND, DAYS: DAYS, ITEMS: ITEMS,
+  return { AS_OF: AS_OF, UPDATED: '${outUpdated}', DISCLOSED: ${disclosedCount}, FUND: FUND, DAYS: DAYS, ITEMS: ITEMS,
     items: items, symbols: symbols, closesOf: closesOf };
 })();
 `;
   fs.writeFileSync(path.join(ROOT, 'src/pool-515450.js'), js, 'utf8');
 
   const raw = {
-    fund: FUND, asOf: AS_OF, disclosedCount, fetchedOn: TODAY, dates,
+    fund: FUND, asOf: outAsOf, disclosedCount, fetchedOn: outUpdated, dates,
     items: hs.map((h, i) => ({
       code: h.code, symbol: h.symbol, name: h.name, weight: h.weight,
       shares: h.shares, value: h.value,
