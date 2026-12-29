@@ -876,7 +876,7 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   background:var(--blue-soft); border-radius:4px; padding:1px 4px;
   margin-left:4px; vertical-align:1px;
 }
-/* 股息率 + 分位（只做 A股）：跟在代码后面，现价一跳就重算。
+/* 股息率 + 分位（A股 / 港股）：跟在代码后面，现价一跳就重算。
    三者都不许换行 —— 一旦「息 5.10%」被挤断成两行，整行高度就会跳，列表看起来是坏的。 */
 .wl-yld{ font-style:normal; display:inline-flex; align-items:center; gap:4px; margin-left:6px; flex:0 0 auto; white-space:nowrap; }
 .wl-yld-t{ font-style:normal; font-size:10.5px; color:var(--text-3); font-variant-numeric:tabular-nums; white-space:nowrap; }
