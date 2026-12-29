@@ -1091,10 +1091,10 @@
     });
   }
 
-  /* ---------------- 自选 A股 的「息 / 分位」数据 ----------------
+  /* ---------------- 自选 A股 / 港股 的「息 / 分位」数据 ----------------
    * 分位要两样东西：分红方案（分子）+ 十年日线收盘（分布）。这两样只由 refreshAll（仅持仓）
-   * 填充，所以自选里非持仓的 A股 必须按需补。串行、失败后隔一段时间可再试、进视口才发起。
-   * 只做 A股：ETF / 港股 / 美股 / 日股 / 场外一律不请求（用户定调）。 */
+   * 填充，所以自选里非持仓的 A股 / 港股 必须按需补。串行、失败后隔一段时间可再试、进视口才发起。
+   * 只做 A股 / 港股：ETF / 美股 / 日股 / 场外一律不请求（用户定调）。 */
   var pctQueue = [];
   var pctBusy = false;
   var PCT_FRESH_DAYS = 7;
@@ -1118,7 +1118,7 @@
 
   function ensurePctData(sym) {
     if (!S.state || !sym) return;
-    if (XJ.market.assetType(sym) !== 'stock') return;              // 只有 A股（含北交所）
+    if (!XJ.market.supportsWatchlistYield(sym)) return;              // A股（含北交所）+ 港股
     if (S.activeSymbols().indexOf(sym) >= 0) return;               // 持仓已由 ensureYieldHistory 覆盖
     if (pctDataReady(sym)) return;
     if ((pctAttempts[sym] || 0) >= PCT_MAX_TRIES) return;
@@ -1596,7 +1596,7 @@
     if (XJ.views.search) XJ.views.search.refreshList();
     /* 自选（非持仓）标的此前从不走图标解析 → 加自选后立即补官方 logo */
     ensureSymbolAssets(sym);
-    /* 新加自选的 A股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
+    /* 新加自选的 A股 / 港股：立刻排队补分位（进视口那一刻常常还没数据，这里先踢一脚） */
     ensurePctData(sym);
   });
 
@@ -5032,7 +5032,7 @@
     navTo({ subPage: 'symbol', subArg: sym, floatOpen: false });
     window.scrollTo(0, 0);
     ensureSymbolDividends(sym);
-    ensurePctData(sym);            // A股自选标的：顺带补齐分位要的十年收盘（非 A股 内部直接返回）
+    ensurePctData(sym);            // A股 / 港股自选标的：顺带补齐分位要的十年收盘（其他市场内部直接返回）
     /* 老自选股的档案里可能一直没有 logo（当年没有解析入口）→ 打开详情时补一次 */
     ensureLogosFor([sym]);
   }
