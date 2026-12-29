@@ -421,7 +421,11 @@ XJ.views.symbol = (function () {
       steps.slice().reverse().map(function (s) {
         return '<details><summary><b>' + s.year + '</b><i><em style="width:' +
           (max ? s.perShare / max * 100 : 0) + '%"></em></i><strong>' + U.money(s.perShare, 4) + '</strong></summary>' +
-          plans.filter(function (p) { return Number(p.reportDate.slice(0, 4)) === s.year && !/取消/.test(p.assignProgress); }).map(function (p) {
+          plans.filter(function (p) {
+            return Number(p.reportDate.slice(0, 4)) === s.year &&
+              !/取消|否决|停止实施|暂缓/.test(p.assignProgress || '') &&
+              !(p.amountUnknown && /预披露/.test(p.assignProgress || ''));
+          }).map(function (p) {
             return '<p class="tiny">' + U.esc(p.reportType || p.reportDate) + ' · ' + U.money(p.pretaxBonusPer10 / 10, 4) +
               ' /股 · ' + U.esc(p.assignProgress || '状态待核实') + ' · 公告 ' + U.esc(p.planNoticeDate || p.noticeDate || '待补') + '</p>';
           }).join('') + '</details>';
