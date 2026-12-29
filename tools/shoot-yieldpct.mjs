@@ -1,4 +1,4 @@
-/* 股息率分位 / 自选实时息率 CDP 验收：\n * ① 自选 A股行 = 「息 x.xx% + 分位 N」，ETF/港股/美股不显示；\n * ② 详情页分位区块（大数字 / 3·5·10 年切换 / 区间 / 样本）；\n * ③ 持仓卡「股价息」格的分位徽标。\n * 断网跑：数据全部来自种子，不依赖行情源。\n * 用法： node tools/shoot-yieldpct.mjs\n */
+/* 股息率分位 / 自选实时息率 CDP 验收：\n * ① 自选 A股/港股行 = 「息 x.xx% + 分位 N」，ETF/美股不显示；\n * ② 详情页分位区块（大数字 / 3·5·10 年切换 / 区间 / 样本）；\n * ③ 持仓卡「股价息」格的分位徽标（含港股持仓卡）。\n * 断网跑：数据全部来自种子，不依赖行情源。\n * 用法： node tools/shoot-yieldpct.mjs\n */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -42,17 +42,44 @@ for (let i = 699; i >= 0; i--) {
   closes2.push([iso(d), Math.round(price * 100) / 100]);
 }
 
+const closesHk = [];
+for (let i = 699; i >= 0; i--) {
+  const d = new Date(today.getTime() - i * 86400000);
+  const price = 380 + 30 * Math.sin(i / 40);
+  closesHk.push([iso(d), Math.round(price * 100) / 100]);
+}
+
+const closesHkHold = [];
+for (let i = 699; i >= 0; i--) {
+  const d = new Date(today.getTime() - i * 86400000);
+  const price = 78 + 6 * Math.sin(i / 40);
+  closesHkHold.push([iso(d), Math.round(price * 100) / 100]);
+}
+
+const hkPlan = (sym, reportDate, perShare, notice, payout) => ({
+  planId: sym + '_' + reportDate, symbol: sym, reportDate,
+  reportType: '年度分配',
+  pretaxBonusPer10: perShare * 10, afterTaxPer10: null,
+  implPlanProfile: '每股派港币' + perShare + '元',
+  planNoticeDate: notice, noticeDate: notice, equityRecordDate: null,
+  exDividendDate: notice, payoutDate: payout,
+  assignProgress: '实施分配', progressRank: 100, isImplemented: true,
+  currency: 'HKD', source: 'hk',
+});
+
 const seed = {
   version: 6, createdAt: '2026-01-01T00:00:00Z',
   accounts: [{ accountId: 'acc_1', name: '主账户', type: 'BROKER', sortOrder: 1, createdAt: '2026-01-01T00:00:00Z' }],
   symbols: {
     sh601398: symRec('sh601398', '工商银行'), sh600036: symRec('sh600036', '招商银行'),
-    sh510880: symRec('sh510880', '红利ETF'), hk00700: symRec('hk00700', '腾讯控股'), usAAPL: symRec('usAAPL', '苹果'),
+    sh510880: symRec('sh510880', '红利ETF'), hk00700: symRec('hk00700', '腾讯控股'),
+    hk00941: symRec('hk00941', '中国移动'), usAAPL: symRec('usAAPL', '苹果'),
     /* 601288：有方案、没有日线 → 验「取数失败不锁死 + 冷却后可重试」；301999：只有 30 天日线 → 验「样本不足」 */
     sh601288: symRec('sh601288', '农业银行'), sz301999: symRec('sz301999', '次新股'),
   },
   transactions: [
     { txId: 'tx_1', accountId: 'acc_1', symbol: 'sh600036', action: 'BUY', date: '2024-01-10', quantity: 2000, price: 33, fee: 5, note: '', createdAt: '2024-01-10T00:00:00Z' },
+    { txId: 'tx_2', accountId: 'acc_1', symbol: 'hk00941', action: 'BUY', date: '2024-01-15', quantity: 500, price: 70, fee: 5, note: '', createdAt: '2024-01-15T00:00:00Z' },
   ],
   /* state.plans 是按 planId 索引的对象（不是按 symbol），plansOf 靠 p.symbol 过滤 */
   plans: {
@@ -60,6 +87,10 @@ const seed = {
     sh601398_b: plan('sh601398', '2025-12-31', 30, '2026-06-20', false),
     sh600036_a: plan('sh600036', '2024-12-31', 20, '2025-07-10'),
     sh600036_b: plan('sh600036', '2025-12-31', 22, '2026-07-10', false),
+    hk00700_a: hkPlan('hk00700', '2024-12-31', 4.5, '2025-03-19', '2025-05-30'),
+    hk00700_b: hkPlan('hk00700', '2025-12-31', 5.3, '2026-03-18', '2026-06-01'),
+    hk00941_a: hkPlan('hk00941', '2024-12-31', 4.8, '2025-03-20', '2025-06-25'),
+    hk00941_b: hkPlan('hk00941', '2025-12-31', 5.0, '2026-03-26', '2026-06-24'),
     sh601288_a: plan('sh601288', '2024-12-31', 25, '2025-06-15'),
     sh601288_b: plan('sh601288', '2025-12-31', 26, '2026-06-15', false),
     sz301999_a: plan('sz301999', '2024-12-31', 10, '2025-06-01'),
@@ -68,7 +99,7 @@ const seed = {
   received: [],
   expenses: [{ expenseId: 'e1', key: 'MEALS', label: '三餐', icon: '🍱', monthlyAmount: 600, enabled: true, sortOrder: 1, category: 'essential' }],
   projection: { configId: 'proj_default', monthlyInvest: 5000, years: 10, reinvestRatio: 1, divGrowthRate: 0, startAssets: null },
-  settings: { id: 'app_settings', quoteRefreshMs: 60000, defaultAccountId: 'acc_1', onboarded: true },
+  settings: { id: 'app_settings', quoteRefreshMs: 60000, defaultAccountId: 'acc_1', onboarded: true, fx: { HKD: 0.92, USD: 7.2 } },
   watchlist: {
     groups: [{ groupId: 'wlg_cn', name: 'A股', sortOrder: 1, createdAt: '2026-01-01T00:00:00Z' }],
     items: [
@@ -85,6 +116,7 @@ const seed = {
     sh600036: { symbol: 'sh600036', price: 41.2, prevClose: 40.8, change: 0.4, changePct: 0.98, at: '2026-11-04T07:00:00Z' },
     sh510880: { symbol: 'sh510880', price: 1.234, prevClose: 1.23, change: 0.004, changePct: 0.33, at: '2026-11-04T07:00:00Z' },
     hk00700: { symbol: 'hk00700', price: 380, prevClose: 378, change: 2, changePct: 0.53, at: '2026-11-04T07:00:00Z' },
+    hk00941: { symbol: 'hk00941', price: 79.5, prevClose: 79, change: 0.5, changePct: 0.63, at: '2026-11-04T07:00:00Z' },
     usAAPL: { symbol: 'usAAPL', price: 220, prevClose: 219, change: 1, changePct: 0.46, at: '2026-11-04T07:00:00Z' },
     sh601288: { symbol: 'sh601288', price: 5.05, prevClose: 5.0, change: 0.05, changePct: 1.0, at: '2026-11-04T07:00:00Z' },
     sz301999: { symbol: 'sz301999', price: 18.8, prevClose: 18.6, change: 0.2, changePct: 1.08, at: '2026-11-04T07:00:00Z' },
@@ -93,6 +125,8 @@ const seed = {
   yieldHistory: {
     sh601398: { v: 2, at: todayStr, day: closes },
     sh600036: { v: 2, at: todayStr, day: closes2 },
+    hk00700: { v: 2, at: todayStr, day: closesHk },
+    hk00941: { v: 2, at: todayStr, day: closesHkHold },
     /* 只有 30 个交易日 → 分位样本不足 */
     sz301999: { v: 2, at: todayStr, day: closes.slice(-30) },
   },
@@ -171,8 +205,15 @@ const PROBE = `(async () => {
   /* 回持仓页看卡片徽标 */
   XJ.store.setUI({ tab: 'overview', subPage: null });
   await sleep(500);
-  var badge = document.querySelector('.hc-pct');
+  var badge = document.querySelector('.hc-main[data-symbol="sh600036"] .hc-pct');
   out.badge = badge ? { txt: badge.textContent, cls: badge.className, title: badge.getAttribute('title') } : null;
+  var hkBadge = document.querySelector('.hc-main[data-symbol="hk00941"] .hc-pct');
+  var hkYld = document.querySelector('.hc-main[data-symbol="hk00941"] [data-anim-key="hk00941:yld"]');
+  out.hkCard = hkBadge ? {
+    txt: hkBadge.textContent,
+    cls: hkBadge.className,
+    yld: hkYld ? hkYld.textContent.replace(/\\s+/g, ' ').trim() : null,
+  } : null;
 
   /* —— 新增 1：样本不足要写出来，不能留空 —— */
   XJ.store.setUI({ tab: 'watchlist', subPage: null });
@@ -308,9 +349,12 @@ try {
     const us = rows.find((x) => x.sym === 'usAAPL') || {};
     if (cn.pct && /息\s*\d+\.\d+%/.test(cn.text || '')) ok('★ A股自选行：' + cn.text);
     else bad('A股自选行异常 ' + JSON.stringify(cn));
-    if (!etf.pct && !hk.pct && !us.pct && !(etf.text || '') && !(hk.text || '') && !(us.text || ''))
-      ok('★ 非 A股（ETF/港股/美股）不显示息与分位');
-    else bad('非 A股串味 ' + JSON.stringify([etf, hk, us]));
+    if (hk.hasYld && hk.pct && /息\s*\d+\.\d+%/.test(hk.text || '') && /分位\s*\d+/.test(hk.text || ''))
+      ok('★ 港股自选行：' + hk.text);
+    else bad('港股自选行异常 ' + JSON.stringify(hk));
+    if (!etf.pct && !us.pct && !(etf.text || '') && !(us.text || ''))
+      ok('★ 非 A股/港股（ETF/美股）不显示息与分位');
+    else bad('ETF/美股串味 ' + JSON.stringify([etf, us]));
 
     if (out.pctBox && /^\d+%$/.test(out.pctNum || '')) ok('★ 详情页分位大数字 = ' + out.pctNum);
     else bad('详情页分位区块异常 ' + JSON.stringify({ box: out.pctBox, num: out.pctNum }));
@@ -322,6 +366,9 @@ try {
     else bad('切 1 年异常 ' + JSON.stringify({ win: out.win1, on: out.segOn1, num: out.pctNum1 }));
     if (out.badge && /^\d+%?$/.test(out.badge.txt || '')) ok('★ 持仓卡徽标 = ' + out.badge.txt + '（' + out.badge.cls + '）');
     else bad('持仓卡徽标异常 ' + JSON.stringify(out.badge));
+    if (out.hkCard && /^\d+%?$/.test(out.hkCard.txt || '') && /\d+\.\d+%/.test(out.hkCard.yld || ''))
+      ok('★ 港股持仓卡徽标 = ' + out.hkCard.txt + '，股价息 = ' + out.hkCard.yld);
+    else bad('港股持仓卡徽标异常 ' + JSON.stringify(out.hkCard));
 
     /* 新增三项 */
     const logoAsk = out.logoAsk || [];
