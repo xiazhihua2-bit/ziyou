@@ -252,6 +252,28 @@ XJ.market = (function () {
     var t = assetType(symbol);
     return t === 'stock' || t === 'hk';
   }
+  /** 解析东财港股证券资料（RPT_HKF10_INFO_SECURITYINFO）中的港股通股息税率：
+   *  红筹股 28%（10% 企业所得税 + 20% 个人所得税 = 28%）；H股与非H股 20%。 */
+  function parseHkTaxRate(row) {
+    if (!row || typeof row !== 'object') return null;
+    var secType = String(row.SECURITY_TYPE || '').trim();
+    var code = String(row.SECURITY_TYPE_CODE || '').trim();
+    var isRedChip = secType === '红筹股' || code === '058001003003';
+    return {
+      hkSecType: secType || (isRedChip ? '红筹股' : ''),
+      hkTaxRate: isRedChip ? 0.28 : 0.20,
+    };
+  }
+  /** 返回该标的在自选卡上应扣除的港股通红利税率（红筹 0.28、其余港股 0.20、非港股 0） */
+  function hkTaxRateOf(symbol, symRec) {
+    if (assetType(symbol) !== 'hk') return 0;
+    if (symRec && typeof symRec.hkTaxRate === 'number' && isFinite(symRec.hkTaxRate) &&
+      symRec.hkTaxRate > 0 && symRec.hkTaxRate < 1) {
+      return symRec.hkTaxRate;
+    }
+    if (symRec && symRec.hkSecType === '红筹股') return 0.28;
+    return 0.20;
+  }
   /** 分红数据源的中文说明（用于界面提示） */
   function dividendSourceLabel(symbol) {
     return ({
@@ -570,6 +592,8 @@ XJ.market = (function () {
       amount: isJp ? U.num(f[45]) : U.num(f[37]),
       turnover: U.num(f[38]),
       pe: U.num(f[39]),
+      peTtm: isCn ? U.num(f[39]) : (mk === 'hk' ? U.num(f[57]) : null),
+      pb: isCn ? U.num(f[46]) : (mk === 'hk' ? U.num(f[58]) : null),
       floatCap: isJp ? null : U.num(f[44]),      // 亿（当地货币）
       totalCap: isJp ? null : U.num(f[45]),
       // 只有 A 股有涨跌停制度；港股/美股的 [47]/[48] 是别的含义，不可复用
@@ -650,6 +674,7 @@ XJ.market = (function () {
     isQuoteable: isQuoteable, dividendSource: dividendSource, quoteChangePct: quoteChangePct,
     supportsDividend: supportsDividend, supportsYieldCurve: supportsYieldCurve,
     supportsWatchlistYield: supportsWatchlistYield,
+    parseHkTaxRate: parseHkTaxRate, hkTaxRateOf: hkTaxRateOf,
     dividendSourceLabel: dividendSourceLabel,
     secucodeOf: secucodeOf, logoUrl: logoUrl, logoVerdict: logoVerdict,
     rootDomain: rootDomain, cleanDomain: cleanDomain,
