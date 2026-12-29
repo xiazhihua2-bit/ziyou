@@ -325,6 +325,88 @@ XJ.views.symbol = (function () {
       '</div></div>';
   }
 
+  function valuationCard(symbol, st, h) {
+    if (!XJ.market.supportsWatchlistYield(symbol)) return '';
+    var isHk = XJ.market.assetType(symbol) === 'hk';
+    var valWin = (function () {
+      var uw = U.num(st.ui && st.ui.valPctWin);
+      if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(uw) >= 0) return uw;
+      var sw = st.state.settings && U.num(st.state.settings.yieldPctWin);
+      return XJ.calc.YIELD_PCT_WINDOWS.indexOf(sw) >= 0 ? sw : XJ.calc.YIELD_PCT_DEFAULT;
+    })();
+    var seg = '<div class="yj-pct-seg">' + XJ.calc.YIELD_PCT_WINDOWS.map(function (w) {
+      return '<button class="yj-pct-btn' + (w === valWin ? ' on' : '') + '"' +
+        ' data-act="setValPctWin" data-y="' + w + '">近' + w + '年</button>';
+    }).join('') + '</div>';
+    var head = '<div class="card-head" style="margin-bottom:10px">' +
+      '<h2>PE / PB 历史分位</h2>' +
+      C.qmark('PE（市盈率 TTM）/ PB（市净率）在所选时间窗口内全部交易日中的历史分位。' +
+        '0% 表示窗口内最低估值（最便宜），100% 表示最高估值（最贵）。') +
+      '<div class="spacer"></div>' +
+      '<button class="ghost-btn" data-act="refreshValuation" data-symbol="' + U.esc(symbol) + '">刷新</button></div>';
+
+    var vCache = st.ui && st.ui.valuationCache && st.ui.valuationCache[symbol];
+    if (!vCache) {
+      return '<div class="card val-card" style="margin-bottom:12px">' + head +
+        '<div class="tiny" style="line-height:1.7">' +
+        (st.ui && st.ui.valLoading === symbol ? '正在获取历史 PE / PB 估值数据…' : '暂无估值历史数据，点右上「刷新」获取。') +
+        '</div></div>';
+    }
+
+    var liveQuote = (st.state.quoteCache && st.state.quoteCache[symbol]) || null;
+    var livePrice = (h && h.price) || (liveQuote && liveQuote.price) || null;
+    var rows = vCache.type === 'hkFin'
+      ? XJ.calc.hkValuationSeries(vCache.fin || [], XJ.calc.yieldClosesOf(st.state, symbol) || [],
+        { livePrice: livePrice, livePb: liveQuote && liveQuote.pb })
+      : (vCache.rows || []);
+
+    var peRes = XJ.calc.valuationPercentile(rows, 'pe',
+      { years: valWin, today: U.today(), price: livePrice, liveVal: liveQuote && liveQuote.peTtm });
+    var pbRes = XJ.calc.valuationPercentile(rows, 'pb',
+      { years: valWin, today: U.today(), price: livePrice, liveVal: liveQuote && liveQuote.pb });
+
+    function itemHtml(label, res) {
+      var curTxt = res && typeof res.cur === 'number' && isFinite(res.cur) ? res.cur.toFixed(2) : '—';
+      if (!res) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">暂无历史数据</div></div>';
+      }
+      if (res.negative) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">当前为负值（亏损），不计分位</div></div>';
+      }
+      if (res.insufficient) {
+        return '<div class="val-item"><div class="val-hd"><span class="val-lbl">' + label + '</span>' +
+          '<span class="val-cur">' + curTxt + '</span></div>' +
+          '<div class="tiny" style="margin-top:8px">近' + valWin + '年只有 ' + res.days +
+          ' 个交易日（不足 ' + XJ.calc.YIELD_PCT_MIN_DAYS + ' 天），样本不足</div></div>';
+      }
+      var pctR = Math.round(res.pct);
+      var tone = pctR <= 20 ? ' low' : (pctR >= 80 ? ' high' : '');
+      return '<div class="val-item">' +
+        '<div class="val-hd"><span class="val-lbl">' + label + '</span><span class="val-cur">' + curTxt + '</span></div>' +
+        '<div class="val-num' + tone + '">' + pctR + '<span>%</span></div>' +
+        '<div class="yj-pct-bar"><i style="width:' + pctR + '%"></i><u style="left:' + pctR + '%"></u></div>' +
+        '<div class="val-line">' + (res.onClose ? '收盘 ' : '现价 ') + '高于近 ' + valWin + ' 年 <b>' + pctR + '%</b> 交易日</div>' +
+        '<div class="val-range">区间 ' + res.min.toFixed(2) + '（' + res.minDate + '）～ ' +
+        res.max.toFixed(2) + '（' + res.maxDate + '）· ' + res.days + ' 天</div></div>';
+    }
+
+    return '<div class="card val-card" style="margin-bottom:12px">' + head +
+      '<div class="yj-pct-hd" style="margin-bottom:10px"><span class="yj-pct-t">统计窗口</span><div class="spacer"></div>' + seg + '</div>' +
+      '<div class="val-grid">' +
+      itemHtml('PE (TTM)', peRes) +
+      itemHtml(isHk ? 'PB (TTM)' : 'PB (MRQ)', pbRes) +
+      '</div>' +
+      '<div class="tiny" style="margin-top:10px;line-height:1.65">' +
+      (isHk
+        ? '港股历史估值由东财港股主要指标（EPS_TTM / BPS）对齐不复权日线推算，并按当前报价自动折算财报币种；'
+        : 'A股历史估值来自东财日频估值分析表（PE_TTM / PB_MRQ）；') +
+      '0% 为窗口内最低估值，100% 为最高估值。仅供参考，不构成投资建议。</div></div>';
+  }
+
   function fiscalBars(symbol, plans, price) {
     var title = '<section class="card fiscal-bars"><h2>年度每股分红</h2>';
     var source = XJ.market.dividendSource(symbol);
@@ -436,6 +518,7 @@ XJ.views.symbol = (function () {
        无持仓也照常渲染：这是标的的基本面属性，与是否持有无关。 */
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
+    html += valuationCard(symbol, st, h);
 
     if (h) {
       /* ③④⑤ 双息率 */
