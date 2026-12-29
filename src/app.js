@@ -831,7 +831,20 @@
    * 「冷却 20 分钟后可重试」—— 按天锁死会让一次限流把当天曲线/分位全废掉。
    */
   var yieldBusy = false;
-  var YIELD_RETRY_MS = 20 * 60 * 1000;
+  var YIELD_RETRY_MS = 60 * 1000;
+  var yieldAttempts = {};
+  function scheduleYieldRetry(syms) {
+    if (typeof setTimeout !== 'function') return;
+    var left = (syms || []).filter(function (s) {
+      var rec = S.state && S.state.yieldHistory && S.state.yieldHistory[s];
+      return !(rec && rec.v === 2 && rec.day && rec.day.length >= 2) && (yieldAttempts[s] || 0) < PCT_MAX_TRIES;
+    });
+    if (!left.length) return;
+    setTimeout(function () {
+      if (!S.state || yieldBusy) return;
+      ensureYieldHistory(false);
+    }, YIELD_RETRY_MS + 2000);
+  }
   function ensureYieldHistory(force) {
     if (yieldBusy || !S.state) return Promise.resolve(0);
     var syms = S.activeSymbols().filter(function (s) { return XJ.market.supportsYieldCurve(s); });
@@ -839,21 +852,37 @@
     var today = U.today();
     if (!S.ui.yieldTriedAt) S.ui.yieldTriedAt = {};
     if (!S.state.yieldHistory) S.state.yieldHistory = {};
+    var seeded = 0;
     var need = syms.filter(function (sym) {
       var rec = S.state.yieldHistory[sym];
+      if (!force && (!rec || rec.v !== 2 || !rec.day || rec.day.length < 2)) {
+        var ph = S.state.priceHistory && S.state.priceHistory[sym];
+        if (ph && ph.deep === 2 && ph.at === today && Array.isArray(ph.points) && ph.points.length >= 2) {
+          S.state.yieldHistory[sym] = { v: 2, at: today, day: ph.points.slice() };
+          seeded++;
+          return false;
+        }
+      }
       if (force) return true;
       /* v=2 起改成「最近十年日线」（分两个窗口取），旧的双粒度缓存一律重取。
-         没数据时按时间戳冷却重试：失败不再锁死到第二天（取数源偶发限流很常见）。 */
+         没数据时按时间戳冷却重试：失败不再锁死（取数源偶发限流很常见）。 */
       if (!rec || rec.v !== 2 || !rec.day || rec.day.length < 2) {
+        if ((yieldAttempts[sym] || 0) >= PCT_MAX_TRIES) return false;
         var tried = U.n0(S.ui.yieldTriedAt[sym]);
         return !tried || Date.now() - tried >= YIELD_RETRY_MS;
       }
       return rec.at !== today;
     });
-    if (!need.length) return Promise.resolve(0);
+    if (!need.length) {
+      if (seeded) S.commitNow(null);
+      return Promise.resolve(seeded);
+    }
 
     yieldBusy = true;
-    need.forEach(function (sym) { S.ui.yieldTriedAt[sym] = Date.now(); });
+    need.forEach(function (sym) {
+      S.ui.yieldTriedAt[sym] = Date.now();
+      yieldAttempts[sym] = (yieldAttempts[sym] || 0) + 1;
+    });
 
     var codes = {};
     need.forEach(function (sym) {
@@ -861,8 +890,15 @@
       if (rec && rec.quoteCode) codes[sym] = rec.quoteCode;
     });
 
-    return XJ.fetcher.fetchYieldHistory(need, { codes: codes }).then(function (map) {
-      var got = 0;
+    return XJ.fetcher.fetchYieldHistory(need, {
+      codes: codes,
+      onItem: function (sym, pack) {
+        if (!pack || !pack.day || pack.day.length < 2) return;
+        S.state.yieldHistory[sym] = { v: 2, at: today, day: pack.day };
+        if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+      },
+    }).then(function (map) {
+      var got = seeded;
       Object.keys(map).forEach(function (sym) {
         var pack = map[sym];
         if (!pack || !pack.day || pack.day.length < 2) return;
@@ -871,11 +907,13 @@
       });
       yieldBusy = false;
       S.commitNow(null);
+      scheduleYieldRetry(need);
       return got;
     }).catch(function () {
       yieldBusy = false;
       S.notify();
-      return 0;
+      scheduleYieldRetry(need);
+      return seeded;
     });
   }
 
@@ -1018,13 +1056,13 @@
     S.state.plans[p.planId] = p;
   }
 
-  function pullPlansFor(sym) {
+  function pullPlansFor(sym, silent) {
     if (!XJ.market.dividendSource(sym)) return Promise.resolve([]);
     return XJ.fetcher.fetchDividends([sym]).then(function (res) {
       var plans = (res && res.plans && res.plans[sym]) || [];
       plans.forEach(function (p) { storePlan(p); });
       C.applyAutoReceived(S.state);
-      S.commitNow(null);
+      if (!silent) S.commitNow(null);
       return plans;
     }).catch(function () { return []; });
   }
@@ -1060,13 +1098,15 @@
     if (!S.state || !sym) return;
     if (!XJ.market.dividendSource(sym)) return;
     if (divPending[sym]) return;
-    if (C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); })) return;
+    var plansFreshToday = C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
+    var hasYieldHist = !!(S.state.yieldHistory && S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day && S.state.yieldHistory[sym].day.length >= 2);
+    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist)) return;
     divPending[sym] = 1;
     S.setUI({ symLoading: sym });
     var ycodes = {};
     var yrec = S.state.symbols[sym];
     if (yrec && yrec.quoteCode) ycodes[sym] = yrec.quoteCode;
-    var yPr = XJ.market.supportsYieldCurve(sym)
+    var yPr = (XJ.market.supportsYieldCurve(sym) && !hasYieldHist)
       ? XJ.fetcher.fetchYieldHistory([sym], { codes: ycodes }).then(function (map) {
         var pack = map && map[sym];
         if (pack && pack.day && pack.day.length >= 2) {
@@ -1078,7 +1118,7 @@
       XJ.fetcher.fetchQuotes([sym]).then(function (q) {
         if (S.mergeQuotes(q)) S.commitNow(null);
       }).catch(function () { }),
-      pullPlansFor(sym),
+      plansFreshToday ? Promise.resolve([]) : pullPlansFor(sym),
       yPr,
     ]).then(function () {
       C.applyAutoReceived(S.state);
@@ -1100,7 +1140,7 @@
   var PCT_FRESH_DAYS = 7;
   /* 失败不再「当天锁死」：以前是发起请求前就写 pctTriedAt=今天，任何一次限流/超时都会让
      这只票当天再也没有分位（用户看到的「有些股票没有分位」）。改成时间戳冷却，过期自动重试。 */
-  var PCT_RETRY_MS = 20 * 60 * 1000;
+  var PCT_RETRY_MS = 60 * 1000;
   var PCT_MAX_TRIES = 5;          // 单次会话最多尝试几次，防死循环重试
   var pctAttempts = {};
 
@@ -1119,7 +1159,7 @@
   function ensurePctData(sym) {
     if (!S.state || !sym) return;
     if (!XJ.market.supportsWatchlistYield(sym)) return;              // A股（含北交所）+ 港股
-    if (S.activeSymbols().indexOf(sym) >= 0) return;               // 持仓已由 ensureYieldHistory 覆盖
+    if (yieldBusy && S.activeSymbols().indexOf(sym) >= 0) return;    // 持仓正由 ensureYieldHistory 批量拉取中
     if (pctDataReady(sym)) return;
     if ((pctAttempts[sym] || 0) >= PCT_MAX_TRIES) return;
     if (S.ui.pctTriedAt && S.ui.pctTriedAt[sym] &&
@@ -1134,14 +1174,20 @@
     var sym = pctQueue.shift();
     pctBusy = true;
     S.ui.pctTriedAt = S.ui.pctTriedAt || {};
-    S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 20 分钟后允许重试
+    S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 60 秒后允许重试
+    if (!S.state.yieldHistory) S.state.yieldHistory = {};
     var needPlans = !(C.plansOf(S.state, sym) || []).length;
     var needHist = pctAge(sym) > PCT_FRESH_DAYS ||
       !(((S.state.yieldHistory || {})[sym] || {}).day || []).length;
     pctAttempts[sym] = (pctAttempts[sym] || 0) + 1;
-    var chain = needPlans ? pullPlansFor(sym) : Promise.resolve(null);
+    var chain = needPlans ? pullPlansFor(sym, true) : Promise.resolve(null);
     chain.then(function () {
       if (!needHist) return null;
+      var ph = S.state.priceHistory && S.state.priceHistory[sym];
+      if (ph && ph.deep === 2 && ph.at === U.today() && Array.isArray(ph.points) && ph.points.length >= 2) {
+        S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: ph.points.slice() };
+        return null;
+      }
       var codes = {};
       var rec = S.state.symbols[sym];
       if (rec && rec.quoteCode) codes[sym] = rec.quoteCode;
@@ -1159,10 +1205,16 @@
       XJ.storage.save(S.state);
       /* 就地填 DOM（不整页重绘，滚动不跳）—— 与分时迷你线同一套做法 */
       if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
-      /* 正停在这只票的详情页：整页重算一次，分位块才会从「样本不足/暂无」切到真实数字 */
-      if (S.ui.subPage === 'symbol' && S.ui.subArg === sym) S.notify();
+      /* 正停在这只票的详情页，或停在持仓总览页且它是持仓：重绘一次让分位徽标立刻出现 */
+      var onSym = S.ui.subPage === 'symbol' && S.ui.subArg === sym;
+      var onOverviewHold = S.ui.tab === 'overview' && !S.ui.subPage && S.activeSymbols().indexOf(sym) >= 0;
+      if (onSym || onOverviewHold) S.notify();
     }).catch(function () {
-      /* 失败不置 success 状态：20 分钟后若这行还缺数据，再自动补一次（有次数上限） */
+      /* 方案若已拿到也先落盘并填息率，随后按冷却重试补日线 */
+      if (needPlans && (C.plansOf(S.state, sym) || []).length) {
+        XJ.storage.save(S.state);
+        if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+      }
       schedulePctRetry(sym);
     }).then(function () {
       pctBusy = false;
