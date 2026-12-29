@@ -56,6 +56,13 @@ for (let i = 699; i >= 0; i--) {
   closesHkHold.push([iso(d), Math.round(price * 100) / 100]);
 }
 
+const closesHkRed = [];
+for (let i = 699; i >= 0; i--) {
+  const d = new Date(today.getTime() - i * 86400000);
+  const price = 18 + 2 * Math.sin(i / 40);
+  closesHkRed.push([iso(d), Math.round(price * 100) / 100]);
+}
+
 const hkPlan = (sym, reportDate, perShare, notice, payout) => ({
   planId: sym + '_' + reportDate, symbol: sym, reportDate,
   reportType: '年度分配',
@@ -72,8 +79,11 @@ const seed = {
   accounts: [{ accountId: 'acc_1', name: '主账户', type: 'BROKER', sortOrder: 1, createdAt: '2026-01-01T00:00:00Z' }],
   symbols: {
     sh601398: symRec('sh601398', '工商银行'), sh600036: symRec('sh600036', '招商银行'),
-    sh510880: symRec('sh510880', '红利ETF'), hk00700: symRec('hk00700', '腾讯控股'),
-    hk00941: symRec('hk00941', '中国移动'), usAAPL: symRec('usAAPL', '苹果'),
+    sh510880: symRec('sh510880', '红利ETF'),
+    hk00700: Object.assign(symRec('hk00700', '腾讯控股'), { hkSecType: '非H股', hkTaxRate: 0.20 }),
+    hk00883: Object.assign(symRec('hk00883', '中国海洋石油'), { hkSecType: '红筹股', hkTaxRate: 0.28 }),
+    hk00941: Object.assign(symRec('hk00941', '中国移动'), { hkSecType: '红筹股', hkTaxRate: 0.28 }),
+    usAAPL: symRec('usAAPL', '苹果'),
     /* 601288：有方案、没有日线 → 验「取数失败不锁死 + 冷却后可重试」；301999：只有 30 天日线 → 验「样本不足」 */
     sh601288: symRec('sh601288', '农业银行'), sz301999: symRec('sz301999', '次新股'),
   },
@@ -89,6 +99,8 @@ const seed = {
     sh600036_b: plan('sh600036', '2025-12-31', 22, '2026-07-10', false),
     hk00700_a: hkPlan('hk00700', '2024-12-31', 4.5, '2025-03-19', '2025-05-30'),
     hk00700_b: hkPlan('hk00700', '2025-12-31', 5.3, '2026-03-18', '2026-06-01'),
+    hk00883_a: hkPlan('hk00883', '2024-12-31', 1.4, '2025-03-27', '2025-07-11'),
+    hk00883_b: hkPlan('hk00883', '2025-12-31', 1.28, '2026-03-26', '2026-07-10'),
     hk00941_a: hkPlan('hk00941', '2024-12-31', 4.8, '2025-03-20', '2025-06-25'),
     hk00941_b: hkPlan('hk00941', '2025-12-31', 5.0, '2026-03-26', '2026-06-24'),
     sh601288_a: plan('sh601288', '2024-12-31', 25, '2025-06-15'),
@@ -106,6 +118,7 @@ const seed = {
       { itemId: 'wli_1', groupId: 'wlg_cn', symbol: 'sh601398', addedAt: '2026-01-02T00:00:00Z' },
       { itemId: 'wli_2', groupId: 'wlg_cn', symbol: 'sh510880', addedAt: '2026-01-03T00:00:00Z' },
       { itemId: 'wli_3', groupId: 'wlg_cn', symbol: 'hk00700', addedAt: '2026-01-04T00:00:00Z' },
+      { itemId: 'wli_3b', groupId: 'wlg_cn', symbol: 'hk00883', addedAt: '2026-01-04T12:00:00Z' },
       { itemId: 'wli_4', groupId: 'wlg_cn', symbol: 'usAAPL', addedAt: '2026-01-05T00:00:00Z' },
       { itemId: 'wli_5', groupId: 'wlg_cn', symbol: 'sh601288', addedAt: '2026-01-06T00:00:00Z' },
       { itemId: 'wli_6', groupId: 'wlg_cn', symbol: 'sz301999', addedAt: '2026-01-07T00:00:00Z' },
@@ -115,8 +128,9 @@ const seed = {
     sh601398: { symbol: 'sh601398', price: 6.12, prevClose: 6.05, change: 0.07, changePct: 1.16, at: '2026-11-04T07:00:00Z' },
     sh600036: { symbol: 'sh600036', price: 41.2, prevClose: 40.8, change: 0.4, changePct: 0.98, at: '2026-11-04T07:00:00Z' },
     sh510880: { symbol: 'sh510880', price: 1.234, prevClose: 1.23, change: 0.004, changePct: 0.33, at: '2026-11-04T07:00:00Z' },
-    hk00700: { symbol: 'hk00700', price: 380, prevClose: 378, change: 2, changePct: 0.53, at: '2026-11-04T07:00:00Z' },
-    hk00941: { symbol: 'hk00941', price: 79.5, prevClose: 79, change: 0.5, changePct: 0.63, at: '2026-11-04T07:00:00Z' },
+    hk00700: { symbol: 'hk00700', price: 380, prevClose: 378, change: 2, changePct: 0.53, peTtm: 12.72, pb: 2.24, at: '2026-11-04T07:00:00Z' },
+    hk00883: { symbol: 'hk00883', price: 18.5, prevClose: 18.2, change: 0.3, changePct: 1.65, peTtm: 6.47, pb: 1.06, at: '2026-11-04T07:00:00Z' },
+    hk00941: { symbol: 'hk00941', price: 79.5, prevClose: 79, change: 0.5, changePct: 0.63, peTtm: 11.34, pb: 1.03, at: '2026-11-04T07:00:00Z' },
     usAAPL: { symbol: 'usAAPL', price: 220, prevClose: 219, change: 1, changePct: 0.46, at: '2026-11-04T07:00:00Z' },
     sh601288: { symbol: 'sh601288', price: 5.05, prevClose: 5.0, change: 0.05, changePct: 1.0, at: '2026-11-04T07:00:00Z' },
     sz301999: { symbol: 'sz301999', price: 18.8, prevClose: 18.6, change: 0.2, changePct: 1.08, at: '2026-11-04T07:00:00Z' },
@@ -126,6 +140,7 @@ const seed = {
     sh601398: { v: 2, at: todayStr, day: closes },
     sh600036: { v: 2, at: todayStr, day: closes2 },
     hk00700: { v: 2, at: todayStr, day: closesHk },
+    hk00883: { v: 2, at: todayStr, day: closesHkRed },
     hk00941: { v: 2, at: todayStr, day: closesHkHold },
     /* 只有 30 个交易日 → 分位样本不足 */
     sz301999: { v: 2, at: todayStr, day: closes.slice(-30) },
@@ -156,6 +171,7 @@ const PROBE = `(async () => {
     var y = r.querySelector('.wl-yld');
     return {
       sym: r.getAttribute('data-sym'),
+      code: (r.querySelector('.wl-code') || {}).textContent || null,
       text: y ? y.textContent.replace(/\\s+/g, ' ').trim() : null,
       hasYld: !!y,
       pct: !!(y && y.querySelector('.wl-pct')),
@@ -165,10 +181,35 @@ const PROBE = `(async () => {
   });
   out.win = XJ.store.state.settings.yieldPctWin;
 
+  /* 预先写入 A股 & 港股 PE/PB 估值缓存（断网环境），验证详情页 PE/PB 分位卡片 */
+  var valDaily = [];
+  var refNow = Date.now();
+  for (var vi = 500; vi >= 0; vi--) {
+    var vd = new Date(refNow - vi * 86400000);
+    var vds = vd.getFullYear() + '-' + ('0' + (vd.getMonth() + 1)).slice(-2) + '-' + ('0' + vd.getDate()).slice(-2);
+    valDaily.push([vds, 5.5 + 1.5 * Math.sin(vi / 35), 0.55 + 0.15 * Math.sin(vi / 35), 6.0 + 0.6 * Math.sin(vi / 35)]);
+  }
+  XJ.store.ui.valuationCache = {
+    sh601398: { at: XJ.util.today(), type: 'daily', rows: valDaily },
+    hk00700: {
+      at: XJ.util.today(), type: 'hkFin',
+      fin: [
+        { reportDate: '2024-12-31', currency: 'HKD', epsTtm: 22, bps: 115, peTtm: 14, pbTtm: 2.6 },
+        { reportDate: '2025-12-31', currency: 'HKD', epsTtm: 25, bps: 128, peTtm: 13, pbTtm: 2.4 },
+        { reportDate: '2026-09-30', currency: 'HKD', epsTtm: 26, bps: 133, peTtm: 12.7, pbTtm: 2.24 },
+      ],
+    },
+  };
+
   /* 点进 A股行 → 详情页分位区块 */
   var row = body.querySelector('.wl-row[data-sym="sh601398"]');
   if (row) row.click();
   await sleep(700);
+  var valCardCn = document.querySelector('.val-card');
+  out.cnVal = valCardCn ? {
+    nums: Array.prototype.slice.call(valCardCn.querySelectorAll('.val-num')).map(function (el) { return el.textContent; }),
+    labels: Array.prototype.slice.call(valCardCn.querySelectorAll('.val-lbl')).map(function (el) { return el.textContent; }),
+  } : null;
   var pctBox = document.querySelector('.yj-pct');
   out.pctBox = !!pctBox;
   if (pctBox) {
@@ -202,6 +243,15 @@ const PROBE = `(async () => {
   out.pctNum1 = box1 ? (box1.querySelector('.yj-pct-num') || {}).textContent : null;
   out.segOn1 = box1 ? (box1.querySelector('.yj-pct-btn.on') || {}).textContent : null;
   out.line1 = box1 ? (box1.querySelector('.yj-pct-line') || {}).textContent : null;
+
+  /* 打开港股详情页，验证 PE/PB 历史分位卡片 */
+  XJ.app.openSymbolPage('hk00700');
+  await sleep(500);
+  var valCardHk = document.querySelector('.val-card');
+  out.hkVal = valCardHk ? {
+    nums: Array.prototype.slice.call(valCardHk.querySelectorAll('.val-num')).map(function (el) { return el.textContent; }),
+    labels: Array.prototype.slice.call(valCardHk.querySelectorAll('.val-lbl')).map(function (el) { return el.textContent; }),
+  } : null;
   /* 回持仓页看卡片徽标 */
   XJ.store.setUI({ tab: 'overview', subPage: null });
   await sleep(500);
@@ -384,15 +434,28 @@ try {
     const cn = rows.find((x) => x.sym === 'sh601398') || {};
     const etf = rows.find((x) => x.sym === 'sh510880') || {};
     const hk = rows.find((x) => x.sym === 'hk00700') || {};
+    const hkRed = rows.find((x) => x.sym === 'hk00883') || {};
     const us = rows.find((x) => x.sym === 'usAAPL') || {};
+    if (cn.code === 'SH601398' && hk.code === 'HK00700' && hkRed.code === 'HK00883' && etf.code === 'SH510880' && us.code === 'US AAPL')
+      ok('★ 自选卡片显示完整市场代码（SH601398 / HK00700 / HK00883 / SH510880 / US AAPL）');
+    else bad('自选卡片代码异常 ' + JSON.stringify([cn.code, hk.code, hkRed.code, etf.code, us.code]));
     if (cn.pct && /息\s*\d+\.\d+%/.test(cn.text || '')) ok('★ A股自选行：' + cn.text);
     else bad('A股自选行异常 ' + JSON.stringify(cn));
-    if (hk.hasYld && hk.pct && /息\s*\d+\.\d+%/.test(hk.text || '') && /分位\s*\d+/.test(hk.text || ''))
-      ok('★ 港股自选行：' + hk.text);
-    else bad('港股自选行异常 ' + JSON.stringify(hk));
+    if (hk.hasYld && hk.pct && /息\s*1\.12%/.test(hk.text || '') && /分位\s*\d+/.test(hk.text || ''))
+      ok('★ 港股非H股自选行（扣 20% 税）：' + hk.text);
+    else bad('港股非H股自选行异常 ' + JSON.stringify(hk));
+    if (hkRed.hasYld && hkRed.pct && /息\s*4\.98%/.test(hkRed.text || '') && /分位\s*\d+/.test(hkRed.text || ''))
+      ok('★ 港股红筹自选行（扣 28% 税）：' + hkRed.text);
+    else bad('港股红筹自选行异常 ' + JSON.stringify(hkRed));
     if (!etf.pct && !us.pct && !(etf.text || '') && !(us.text || ''))
       ok('★ 非 A股/港股（ETF/美股）不显示息与分位');
     else bad('ETF/美股串味 ' + JSON.stringify([etf, us]));
+    if (out.cnVal && out.cnVal.nums.length === 2 && out.cnVal.nums.every((s) => /^\d+%$/.test(s)))
+      ok('★ A股详情页 PE/PB 历史分位：' + out.cnVal.labels.map((l, i) => l + ' ' + out.cnVal.nums[i]).join(' · '));
+    else bad('A股详情页 PE/PB 异常 ' + JSON.stringify(out.cnVal));
+    if (out.hkVal && out.hkVal.nums.length === 2 && out.hkVal.nums.every((s) => /^\d+%$/.test(s)))
+      ok('★ 港股详情页 PE/PB 历史分位：' + out.hkVal.labels.map((l, i) => l + ' ' + out.hkVal.nums[i]).join(' · '));
+    else bad('港股详情页 PE/PB 异常 ' + JSON.stringify(out.hkVal));
 
     if (out.pctBox && /^\d+%$/.test(out.pctNum || '')) ok('★ 详情页分位大数字 = ' + out.pctNum);
     else bad('详情页分位区块异常 ' + JSON.stringify({ box: out.pctBox, num: out.pctNum }));
@@ -447,6 +510,7 @@ try {
   };
   await shoot("XJ.store.setUI({ tab: 'watchlist', subPage: null });", 'watchlist');
   await shoot("document.querySelector('.wl-row[data-sym=\"sh601398\"]').click();", 'symbol');
+  await shoot("XJ.app.openSymbolPage('hk00700');", 'symbol-hk');
   await shoot("XJ.store.setUI({ tab: 'overview', subPage: null });", 'overview1');
   await shoot("document.querySelector('.hc-grid') && document.querySelector('.hc-grid').scrollIntoView({block:'center',behavior:'instant'});", 'overview');
 
