@@ -1045,7 +1045,7 @@
       p.fiscalEffective = previous.fiscalEffective;
       if (previous.pretaxBonusPer10 !== p.pretaxBonusPer10 ||
           !!previous.amountUnknown !== !!p.amountUnknown ||
-          /取消/.test(previous.assignProgress) !== /取消/.test(p.assignProgress)) {
+          /取消|否决|停止实施|暂缓/.test(previous.assignProgress) !== /取消|否决|停止实施|暂缓/.test(p.assignProgress)) {
         var old = Object.assign({}, previous);
         delete old.fiscalHistory;
         p.fiscalHistory = (previous.fiscalHistory || []).concat([old]);
@@ -1164,12 +1164,21 @@
     });
   }
 
+  function cnPlansNeedUpgrade(sym) {
+    if (XJ.market.dividendSource(sym) !== 'cn') return false;
+    var plans = C.plansOf(S.state, sym) || [];
+    if (!plans.some(function (p) { return !!p.fetchedAt; })) return false;
+    var ver = (XJ.fetcher && XJ.fetcher.CN_PLAN_VER) || 2;
+    return !plans.some(function (p) { return U.n0(p.planVer) >= ver; });
+  }
+
   var divPending = {};
   function ensureSymbolDividends(sym) {
     if (!S.state || !sym) return;
     if (!XJ.market.dividendSource(sym)) return;
     if (divPending[sym]) return;
-    var plansFreshToday = C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
+    var plansFreshToday = !cnPlansNeedUpgrade(sym) &&
+      C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
     var hasYieldHist = !!(S.state.yieldHistory && S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day && S.state.yieldHistory[sym].day.length >= 2);
     var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
     if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist) && hasHkTax) return;
@@ -1227,7 +1236,7 @@
     var plans = C.plansOf(S.state, sym) || [];
     var cache = S.state.yieldHistory && S.state.yieldHistory[sym];
     var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
-    return plans.length > 0 && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS && hasHkTax;
+    return plans.length > 0 && !cnPlansNeedUpgrade(sym) && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS && hasHkTax;
   }
 
   function ensurePctData(sym) {
@@ -1250,7 +1259,7 @@
     S.ui.pctTriedAt = S.ui.pctTriedAt || {};
     S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 60 秒后允许重试
     if (!S.state.yieldHistory) S.state.yieldHistory = {};
-    var needPlans = !(C.plansOf(S.state, sym) || []).length;
+    var needPlans = !(C.plansOf(S.state, sym) || []).length || cnPlansNeedUpgrade(sym);
     var needHkTax = XJ.market.assetType(sym) === 'hk' && !(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
     var needHist = pctAge(sym) > PCT_FRESH_DAYS ||
       !(((S.state.yieldHistory || {})[sym] || {}).day || []).length;
