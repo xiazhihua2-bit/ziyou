@@ -93,9 +93,9 @@ XJ.wlSort = (function () {
     var price = ctx.price(sym);
     var yld = XJ.calc.yieldNow(plans, price, U.today());
     var pct = null;
-    var cache = st.yieldHistory && st.yieldHistory[sym];
-    if (cache && cache.day && cache.day.length >= 2) {
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: ctx.win, today: U.today(), price: price });
+    var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st, sym) : (st.yieldHistory && st.yieldHistory[sym] && st.yieldHistory[sym].day);
+    if (closes && closes.length >= 2) {
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: ctx.win, today: U.today(), price: price });
       /* 样本不足 / 无可用财年 → 视为缺失，排最后（与行上的「样本不足」一致） */
       if (r && !r.insufficient && typeof r.pct === 'number' && isFinite(r.pct)) pct = r.pct;
     }
