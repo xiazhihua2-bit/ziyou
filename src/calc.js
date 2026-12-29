@@ -389,6 +389,146 @@ XJ.calc = (function () {
   }
 
   /**
+   * 港股 PE / PB 历史序列构建。
+   * 将港股主要财务指标（EPS_TTM / BPS / PE_TTM / PB_TTM，按报告期升序）与不复权日线收盘价对齐，
+   * 并自动推算财报币种相对港股报价币种的折算系数 scale（例如人民币财报 ≈ 0.858，港元财报 ≈ 1.0）。
+   * @return [['YYYY-MM-DD', pe, pb, close], ...]（升序）
+   */
+  function hkValuationSeries(finRows, closes, opts) {
+    var fins = (finRows || []).filter(function (r) { return r && r.reportDate; }).slice()
+      .sort(function (a, b) { return a.reportDate < b.reportDate ? -1 : a.reportDate > b.reportDate ? 1 : 0; });
+    var list = closes || [];
+    if (!fins.length || !list.length) return [];
+
+    var o = opts || {};
+    var lastClose = null;
+    for (var lc = list.length - 1; lc >= 0; lc--) {
+      var cr = list[lc];
+      var cv = cr && cr.length >= 2 ? U.num(cr[1]) : null;
+      if (cv !== null && cv > 0) { lastClose = cv; break; }
+    }
+    var lastFin = fins[fins.length - 1];
+    var scale = 1;
+    if (U.num(o.livePb) > 0 && U.num(o.livePrice) > 0 && lastFin && U.num(lastFin.bps) > 0) {
+      scale = (U.num(o.livePb) * U.num(lastFin.bps)) / U.num(o.livePrice);
+    } else if (lastClose !== null && lastClose > 0) {
+      var found = false;
+      for (var i1 = fins.length - 1; i1 >= 0; i1--) {
+        var f1 = fins[i1];
+        if (U.num(f1.pbTtm) > 0 && U.num(f1.bps) > 0) {
+          scale = (U.num(f1.pbTtm) * U.num(f1.bps)) / lastClose;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        for (var i2 = fins.length - 1; i2 >= 0; i2--) {
+          var f2 = fins[i2];
+          if (U.num(f2.peTtm) > 0 && U.num(f2.epsTtm) > 0) {
+            scale = (U.num(f2.peTtm) * U.num(f2.epsTtm)) / lastClose;
+            break;
+          }
+        }
+      }
+    }
+    if (!isFinite(scale) || !(scale > 0)) scale = 1;
+
+    var out = [];
+    var fi = -1;
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i];
+      if (!row || row.length < 2) continue;
+      var d = String(row[0]).slice(0, 10);
+      var c = U.num(row[1]);
+      if (c === null || !(c > 0)) continue;
+      while (fi + 1 < fins.length && fins[fi + 1].reportDate <= d) fi++;
+      if (fi < 0) continue;
+      var f = fins[fi];
+      var eps = U.num(f.epsTtm);
+      var bps = U.num(f.bps);
+      var pe = (eps !== null && eps > 0) ? (c * scale) / eps : null;
+      var pb = (bps !== null && bps > 0) ? (c * scale) / bps : null;
+      out.push([d, pe, pb, c]);
+    }
+    return out;
+  }
+
+  /**
+   * 估值（PE / PB）历史分位：0% = 窗口内最低估值（最便宜），100% = 窗口内最高估值（最贵）。
+   * 中位秩：(低于 + 0.5 × 等于) / 样本数 × 100。
+   * @param rows [['YYYY-MM-DD', pe, pb, close], ...] 升序
+   * @param field 'pe' | 'pb'
+   * @param opts { years, today, price, liveVal }
+   */
+  function valuationPercentile(rows, field, opts) {
+    var o = opts || {};
+    var idx = field === 'pb' ? 2 : 1;
+    var years = U.num(o.years);
+    if (!years || YIELD_PCT_WINDOWS.indexOf(years) < 0) years = YIELD_PCT_DEFAULT;
+    var today = String(o.today || '').slice(0, 10);
+    var from = shiftYearsBack(today, years);
+    if (!from) return null;
+
+    var list = rows || [];
+    var vals = [];
+    var min = null, max = null, minDate = null, maxDate = null;
+    var lastVal = null, lastClose = null, lastDate = null;
+
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || r.length < 3) continue;
+      var d = String(r[0]).slice(0, 10);
+      if (d > today) break;
+      var v = U.num(r[idx]);
+      var c = r.length >= 4 ? U.num(r[3]) : null;
+      if (v !== null) {
+        lastVal = v;
+        lastDate = d;
+        if (c !== null && c > 0) lastClose = c;
+      }
+      if (d < from || v === null || !(v > 0)) continue;
+      vals.push(v);
+      if (min === null || v < min) { min = v; minDate = d; }
+      if (max === null || v > max) { max = v; maxDate = d; }
+    }
+
+    var liveVal = U.num(o.liveVal);
+    var price = U.num(o.price);
+    var cur = null, onClose = true;
+    if (liveVal !== null) {
+      cur = liveVal; onClose = false;
+    } else if (price !== null && price > 0 && lastClose !== null && lastClose > 0 && lastVal !== null && lastVal > 0) {
+      cur = lastVal * (price / lastClose); onClose = false;
+    } else if (lastVal !== null) {
+      cur = lastVal; onClose = true;
+    }
+
+    if (cur === null) return null;
+    if (!(cur > 0)) {
+      return { negative: true, cur: cur, days: vals.length, from: from, to: lastDate || today, onClose: onClose };
+    }
+    var days = vals.length;
+    if (days < YIELD_PCT_MIN_DAYS) {
+      return { insufficient: true, cur: cur, days: days, from: from, to: lastDate || today, onClose: onClose };
+    }
+
+    var below = 0, eq = 0;
+    for (var k = 0; k < days; k++) {
+      if (vals[k] < cur) below++;
+      else if (vals[k] === cur) eq++;
+    }
+    return {
+      pct: (below + eq / 2) / days * 100,
+      cur: cur,
+      days: days,
+      from: from,
+      to: lastDate || today,
+      min: min, max: max, minDate: minDate, maxDate: maxDate,
+      onClose: onClose,
+    };
+  }
+
+  /**
    * 股息率分位：当前股息率在「窗口内全部交易日」中的位置，0–100。
    *
    * 用户定义：100% = 当前股息率是历史最高（价格最便宜），0% = 历史最低（价格最贵）。
@@ -3887,6 +4027,8 @@ XJ.calc = (function () {
     yieldAverageSeries: yieldAverageSeries,
     yieldPercentile: yieldPercentile,
     yieldClosesOf: yieldClosesOf,
+    hkValuationSeries: hkValuationSeries,
+    valuationPercentile: valuationPercentile,
     yieldNow: yieldNow,
     shiftYearsBack: shiftYearsBack,
     YIELD_AVG_FROM: YIELD_AVG_FROM,
