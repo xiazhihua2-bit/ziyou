@@ -348,6 +348,8 @@ XJ.views.watchlist = (function () {
     var chgTxt = chg === null ? '' :
       (chg >= 0 ? '+' : '') + U.money(chg, 2) + (pct === null ? '' : '  ' + U.signPct(pct));
     var spark = reuseSpark ? null : sparkOf(sym);
+    var curGroup = st.ui.wlGroup || 'all';
+    var grpCount = st.wlGroupsOf ? st.wlGroupsOf(sym).length : (st.wlHas(sym) ? 1 : 0);
     return '<div class="card wl-row" data-sym="' + U.esc(sym) + '" data-act="wlOpenSymbol">' +
       '<div class="wl-av">' + UI.avatar(name, sym, 40, C.logoFor(sym)) + '</div>' +
       /* 名称 / 代码 / 息·分位 三行：390px 下「代码 + 息 + 分位」挤不进一行（实测差 ~44px），
@@ -361,8 +363,15 @@ XJ.views.watchlist = (function () {
       '<b class="wl-price wl-' + (dir || 'flat') + '">' + price + '</b>' +
       '<div class="wl-chg ' + (dir === 'up' ? 'c-up' : dir === 'down' ? 'c-down' : '') + '">' + chgTxt + '</div>' +
       '</div>' +
+      '<div class="wl-acts">' +
+      '<button class="wl-grp-btn' + (grpCount > 1 ? ' multi' : '') + '" data-act="wlStar" data-sym="' + U.esc(sym) +
+      '" data-name="' + U.esc(name) + '" title="' + (grpCount ? '已加入 ' + grpCount + ' 个分组' : '加入自选分组') +
+      '" aria-label="管理分组">' + UI.icon('tag', 11) +
+      (grpCount > 1 ? '<em class="wl-gcnt">' + grpCount + '</em>' : '') + '</button>' +
       (it.holding ? '' : '<button class="wl-del" data-act="wlRemoveItem" data-item="' + U.esc(it.itemId) +
-        '" aria-label="从自选移除">' + UI.icon('close', 12) + '</button>') +
+        '" data-sym="' + U.esc(sym) + '" data-g="' + U.esc(curGroup) +
+        '" aria-label="' + (curGroup === 'all' ? '从自选移除' : '移出当前分组') + '">' + UI.icon('close', 12) + '</button>') +
+      '</div>' +
       '</div>';
   }
 
