@@ -1083,6 +1083,7 @@
         S.commitNow(null);
       }).catch(function () { /* 曲线取数失败不影响下面的行情与分红同步 */ });
     }
+    if (XJ.market.supportsWatchlistYield(symbol)) ensureSymbolValuation(symbol, true);
     return refreshAll({ symbols: [symbol] });
   }
 
@@ -1093,6 +1094,60 @@
    * 去重：已有方案 / 在途请求直接跳过；日股等无分红源的市场不拉，详情页走警示卡。
    * 美股已接入 XJ.usdiv 自动同步，会正常走这里。
    */
+  function ensureHkTax(sym) {
+    if (!S.state || XJ.market.assetType(sym) !== 'hk') return Promise.resolve(null);
+    var cur = S.state.symbols[sym];
+    if (cur && typeof cur.hkTaxRate === 'number' && isFinite(cur.hkTaxRate)) return Promise.resolve(cur.hkTaxRate);
+    return XJ.fetcher.fetchHkSecurityInfo(sym).then(function (info) {
+      if (!info) return null;
+      var rec = S.state.symbols[sym] || M.symbolRecord(sym);
+      rec.hkSecType = info.hkSecType;
+      rec.hkTaxRate = info.hkTaxRate;
+      S.state.symbols[sym] = rec;
+      return rec.hkTaxRate;
+    }).catch(function () { return null; });
+  }
+
+  var valPending = {};
+  function ensureSymbolValuation(sym, force) {
+    if (!S.state || !sym || !XJ.market.supportsWatchlistYield(sym)) return Promise.resolve(null);
+    if (valPending[sym]) return valPending[sym];
+    S.ui.valuationCache = S.ui.valuationCache || {};
+    var hit = S.ui.valuationCache[sym];
+    if (!force && hit && hit.at === U.today()) return Promise.resolve(hit);
+    S.setUI({ valLoading: sym });
+    var p;
+    if (XJ.market.assetType(sym) === 'hk') {
+      var needCloses = force || !C.yieldClosesOf(S.state, sym);
+      var cPr = needCloses
+        ? XJ.fetcher.fetchYieldHistory([sym]).then(function (map) {
+          var pack = map && map[sym];
+          if (pack && pack.day && pack.day.length >= 2) {
+            if (!S.state.yieldHistory) S.state.yieldHistory = {};
+            S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: pack.day };
+            XJ.storage.save(S.state);
+          }
+        }).catch(function () { })
+        : Promise.resolve();
+      p = Promise.all([XJ.fetcher.fetchHkValuation(sym), cPr]).then(function (res) {
+        var fin = res[0] || [];
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'hkFin', fin: fin };
+        return S.ui.valuationCache[sym];
+      });
+    } else {
+      p = XJ.fetcher.fetchCnValuation(sym).then(function (rows) {
+        S.ui.valuationCache[sym] = { at: U.today(), type: 'daily', rows: rows || [] };
+        return S.ui.valuationCache[sym];
+      });
+    }
+    valPending[sym] = p;
+    return p.catch(function () { return null; }).then(function (out) {
+      delete valPending[sym];
+      S.setUI({ valLoading: null });
+      return out;
+    });
+  }
+
   var divPending = {};
   function ensureSymbolDividends(sym) {
     if (!S.state || !sym) return;
@@ -1100,7 +1155,8 @@
     if (divPending[sym]) return;
     var plansFreshToday = C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
     var hasYieldHist = !!(S.state.yieldHistory && S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day && S.state.yieldHistory[sym].day.length >= 2);
-    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist)) return;
+    var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
+    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist) && hasHkTax) return;
     divPending[sym] = 1;
     S.setUI({ symLoading: sym });
     var ycodes = {};
@@ -1119,6 +1175,7 @@
         if (S.mergeQuotes(q)) S.commitNow(null);
       }).catch(function () { }),
       plansFreshToday ? Promise.resolve([]) : pullPlansFor(sym),
+      hasHkTax ? Promise.resolve(null) : ensureHkTax(sym),
       yPr,
     ]).then(function () {
       C.applyAutoReceived(S.state);
@@ -1153,7 +1210,8 @@
   function pctDataReady(sym) {
     var plans = C.plansOf(S.state, sym) || [];
     var cache = S.state.yieldHistory && S.state.yieldHistory[sym];
-    return plans.length > 0 && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS;
+    var hasHkTax = XJ.market.assetType(sym) !== 'hk' || !!(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
+    return plans.length > 0 && !!(cache && cache.day && cache.day.length >= 2) && pctAge(sym) <= PCT_FRESH_DAYS && hasHkTax;
   }
 
   function ensurePctData(sym) {
@@ -1177,10 +1235,14 @@
     S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 60 秒后允许重试
     if (!S.state.yieldHistory) S.state.yieldHistory = {};
     var needPlans = !(C.plansOf(S.state, sym) || []).length;
+    var needHkTax = XJ.market.assetType(sym) === 'hk' && !(S.state.symbols[sym] && typeof S.state.symbols[sym].hkTaxRate === 'number');
     var needHist = pctAge(sym) > PCT_FRESH_DAYS ||
       !(((S.state.yieldHistory || {})[sym] || {}).day || []).length;
     pctAttempts[sym] = (pctAttempts[sym] || 0) + 1;
-    var chain = needPlans ? pullPlansFor(sym, true) : Promise.resolve(null);
+    var pre = [];
+    if (needPlans) pre.push(pullPlansFor(sym, true));
+    if (needHkTax) pre.push(ensureHkTax(sym));
+    var chain = pre.length ? Promise.all(pre) : Promise.resolve(null);
     chain.then(function () {
       if (!needHist) return null;
       var ph = S.state.priceHistory && S.state.priceHistory[sym];
@@ -2331,6 +2393,17 @@
     if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(v) < 0) return;
     if (S.state.settings && S.state.settings.yieldPctWin === v) return;
     S.commit(function (s) { s.settings.yieldPctWin = v; });
+  });
+
+  UI.on('setValPctWin', function (node) {
+    var v = U.num(node.getAttribute('data-y'));
+    if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(v) < 0) return;
+    S.setUI({ valPctWin: v });
+  });
+
+  UI.on('refreshValuation', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) ensureSymbolValuation(sym, true);
   });
 
   /* ---------------- 派息日弹窗 + 分红汇总 ----------------
@@ -5084,6 +5157,7 @@
     navTo({ subPage: 'symbol', subArg: sym, floatOpen: false });
     window.scrollTo(0, 0);
     ensureSymbolDividends(sym);
+    ensureSymbolValuation(sym, false);
     ensurePctData(sym);            // A股 / 港股自选标的：顺带补齐分位要的十年收盘（其他市场内部直接返回）
     /* 老自选股的档案里可能一直没有 logo（当年没有解析入口）→ 打开详情时补一次 */
     ensureLogosFor([sym]);
@@ -5093,6 +5167,7 @@
     ensureLogosFor: ensureLogosFor,
     ensureSymbolAssets: ensureSymbolAssets,
     ensureSymbolDividends: ensureSymbolDividends,
+    ensureSymbolValuation: ensureSymbolValuation,
     ensurePctData: ensurePctData,
     openSymbolPage: openSymbolPage,
     onSheetOpen: onSheetOpen,
