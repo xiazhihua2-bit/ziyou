@@ -3388,12 +3388,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   box-shadow:0 40px 90px rgba(0,0,0,.04);
   border-bottom:1px solid rgba(0,0,0,.06);
 }
-.sx-bg-orbit{
-  position:absolute; inset:0; width:100%; height:100%; opacity:.38;
+#sx-space-fg{
+  position:fixed; inset:0; z-index:250; pointer-events:none; overflow:hidden;
+  color:#E2F2FF;
 }
-:root[data-theme="light"] .sx-bg-orbit{ opacity:.24; }
-.sx-bg-rocket{ filter:drop-shadow(0 0 6px rgba(125,211,252,.55)); }
-.sx-sl-dot{ filter:drop-shadow(0 0 3px currentColor); }
+:root[data-theme="light"] #sx-space-fg{
+  color:#0369A1;
+}
+#sx-space-fg .sx-bg-orbit{
+  position:absolute; inset:0; width:100%; height:100%; opacity:.68;
+  pointer-events:none;
+}
+:root[data-theme="light"] #sx-space-fg .sx-bg-orbit{ opacity:.52; }
+.sx-bg-rocket{ filter:drop-shadow(0 0 7px rgba(56,189,248,.72)); }
+.sx-sl-dot{ filter:drop-shadow(0 0 4px rgba(125,211,252,.65)); }
+.sx-bg-sat{ filter:drop-shadow(0 0 4px rgba(125,211,252,.55)); }
+:root[data-theme="light"] .sx-bg-rocket{ filter:drop-shadow(0 0 4px rgba(2,132,199,.36)); }
+:root[data-theme="light"] .sx-sl-dot,
+:root[data-theme="light"] .sx-bg-sat{ filter:drop-shadow(0 0 3px rgba(2,132,199,.30)); }
 .sx-beacon{ animation:sxLiveBlink 1.3s ease-in-out infinite; }
 .card{ background:rgba(10,10,12,.86); }
 :root[data-theme="light"] .card{ background:rgba(255,255,255,.90); }
@@ -9431,6 +9443,41 @@ XJ.fetcher = (function () {
    * 与 klineCache 分开存：那套是完整 OHLC、只留 120 根、给 BOLL/KDJ 用；
    * 把两套量级混在一起会让技术信号白白背上一堆数据。
    */
+  /** 东财日线不复权收盘价兜底（仅腾讯 fqkline 近 8 年窗口取空时调用，失败静默返回 []） */
+  function fetchEmKlineCloses(sym, limit) {
+    var secid = XJ.market.secidOf(sym);
+    if (!secid) return Promise.resolve([]);
+    var cbName = 'xjemk_' + (++cbSeq) + '_' + Date.now().toString(36);
+    var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=' + encodeURIComponent(secid) +
+      '&fields1=f1,f2&fields2=f51,f53&klt=101&fqt=0&end=20500101&lmt=' + (limit || 2700) +
+      '&source=WEB&client=WEB&callback=' + cbName;
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () { finish([]); }, 8000);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      }
+      function finish(rows) {
+        if (settled) return;
+        settled = true; cleanup(); resolve(rows);
+      }
+      window[cbName] = function (res) {
+        var kl = (res && res.data && Array.isArray(res.data.klines)) ? res.data.klines : [];
+        var pts = [];
+        for (var k = 0; k < kl.length; k++) {
+          var parts = String(kl[k] || '').split(',');
+          if (parts.length < 2) continue;
+          var d = String(parts[0]).slice(0, 10);
+          var c = U.num(parts[1]);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && c !== null && c > 0) pts.push([d, c]);
+        }
+        finish(pts);
+      };
+      loadScript(url, null, 8000, function (ok) { if (!ok) finish([]); });
+    }).catch(function () { return []; });
+  }
+
   var YIELD_SPAN_DAYS = [0, 2920, 4020];   // 今天 / 8 年前 / 11 年前，切成两段
   var YIELD_MAX_BARS = 2700;               // ≈10.7 年日线，再往上裁
   function fetchYieldHistory(symbols, opts) {
@@ -9450,21 +9497,39 @@ XJ.fetcher = (function () {
     function step() {
       if (i >= list.length) return Promise.resolve(out);
       var sym = list[i++];
-      var rows = [];
-      var w = 0;
-      /* 窗口逐个串行取，窗口之间也留间隔，避免被限流 */
-      function nextWindow() {
-        if (w >= wins.length) return Promise.resolve();
-        var win = wins[w++];
-        return fetchKlineBars(sym, 'day', win.count, codes[sym], win.beg, win.end).then(function (bars) {
-          (bars || []).forEach(function (b) { rows.push([b.d, b.c]); });
-          return new Promise(function (r) { setTimeout(r, 120); }).then(nextWindow);
+      var code = codes[sym];
+      /* 先取近 8 年窗口；若为空则重试一次无起止过滤，再为空才退回东财兜底。
+         近 8 年仍拿不到时绝不继续取老窗口，避免写入只有 2015–2018 的残缺序列导致分位为 0 天。 */
+      return fetchKlineBars(sym, 'day', wins[0].count, code, wins[0].beg, wins[0].end).then(function (bars) {
+        if (bars && bars.length >= 2) return { source: 'qq', rows: bars.map(function (b) { return [b.d, b.c]; }) };
+        return new Promise(function (r) { setTimeout(r, 250); }).then(function () {
+          return fetchKlineBars(sym, 'day', wins[0].count, code, '', '');
+        }).then(function (bars2) {
+          if (bars2 && bars2.length >= 2) return { source: 'qq', rows: bars2.map(function (b) { return [b.d, b.c]; }) };
+          return fetchEmKlineCloses(sym, YIELD_MAX_BARS).then(function (emRows) {
+            return { source: 'em', rows: emRows || [] };
+          });
         });
-      }
-      return nextWindow().then(function () {
+      }).then(function (res) {
+        if (!res.rows || res.rows.length < 2) return null;
+        if (res.source !== 'qq') return res.rows;
+        return new Promise(function (r) { setTimeout(r, 120); }).then(function () {
+          return fetchKlineBars(sym, 'day', wins[1].count, code, wins[1].beg, wins[1].end);
+        }).then(function (oldBars) {
+          var rows = res.rows.slice();
+          (oldBars || []).forEach(function (b) { rows.push([b.d, b.c]); });
+          return rows;
+        });
+      }).then(function (rows) {
+        if (!rows || rows.length < 2) return null;
         var pts = XJ.model.normCloseSeries(rows);
         if (pts.length > YIELD_MAX_BARS) pts = pts.slice(-YIELD_MAX_BARS);
-        if (pts.length >= 2) out[sym] = { day: pts };
+        if (pts.length >= 2) {
+          out[sym] = { day: pts };
+          if (typeof opts.onItem === 'function') {
+            try { opts.onItem(sym, out[sym]); } catch (e) { /* ignore callback errors */ }
+          }
+        }
         return null;
       }).then(function () {
         if (onHistoryTick) onHistoryTick(i, list.length, sym);
@@ -11435,6 +11500,15 @@ XJ.calc = (function () {
     var p = U.num(price);
     if (p === null || !(p > 0)) return null;
     return s.perShare / p * 100;
+  }
+
+  /** 取标的用于股息率分位/曲线的不复权收盘价序列：优先 yieldHistory，缺失时退回 priceHistory */
+  function yieldClosesOf(state, sym) {
+    var yh = state && state.yieldHistory && state.yieldHistory[sym];
+    if (yh && Array.isArray(yh.day) && yh.day.length >= 2) return yh.day;
+    var ph = state && state.priceHistory && state.priceHistory[sym];
+    if (ph && Array.isArray(ph.points) && ph.points.length >= 2) return ph.points;
+    return null;
   }
 
   /**
@@ -14935,6 +15009,7 @@ XJ.calc = (function () {
     yieldYearAverages: yieldYearAverages,
     yieldAverageSeries: yieldAverageSeries,
     yieldPercentile: yieldPercentile,
+    yieldClosesOf: yieldClosesOf,
     yieldNow: yieldNow,
     shiftYearsBack: shiftYearsBack,
     YIELD_AVG_FROM: YIELD_AVG_FROM,
@@ -16843,34 +16918,43 @@ XJ.spacex = (function () {
 
   /* ---------------- 高频深空轨道背景（星链 / 星舰 / 猎鹰9 / 卫星） ---------------- */
   function mountBackdrop() {
-    if (document.getElementById('sx-space-bg')) return;
-    var el = document.createElement('div');
-    el.id = 'sx-space-bg';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML =
-      '<div class="sx-bg-grid"></div>' +
-      '<div class="sx-bg-stars"></div>' +
-      '<div class="sx-bg-limb"></div>' +
+    if (!document.getElementById('sx-space-bg')) {
+      var el = document.createElement('div');
+      el.id = 'sx-space-bg';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML =
+        '<div class="sx-bg-grid"></div>' +
+        '<div class="sx-bg-stars"></div>' +
+        '<div class="sx-bg-limb"></div>';
+      var app = document.getElementById('app');
+      if (app && app.parentNode) app.parentNode.insertBefore(el, app);
+      else document.body.insertBefore(el, document.body.firstChild);
+    }
+    if (document.getElementById('sx-space-fg')) return;
+    var fg = document.createElement('div');
+    fg.id = 'sx-space-fg';
+    fg.setAttribute('aria-hidden', 'true');
+    fg.innerHTML =
       '<svg class="sx-bg-orbit" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">' +
       '<defs>' +
       /* 5 条跨全屏的轨道弧线 */
       '<path id="sx-orb-1" d="M-160 220 Q 720 -60 1600 280"/>' +
       '<path id="sx-orb-2" d="M-180 620 Q 680 120 1620 420"/>' +
       '<path id="sx-orb-3" d="M-140 860 C 320 560, 960 240, 1580 60"/>' +
-      '<path id="sx-orb-4" d="M1600 720 Q 760 240 -180 380"/>' +
+      '<path id="sx-orb-4" d="M1600 800 Q 740 520 -180 680"/>' +
       '<path id="sx-orb-5" d="M-120 140 Q 720 460 1560 760"/>' +
       '<linearGradient id="sxBgPlume" x1="1" x2="0" y1="0" y2="0">' +
-      '<stop offset="0%" stop-color="currentColor" stop-opacity="0.9"/>' +
-      '<stop offset="45%" stop-color="#38BDF8" stop-opacity="0.55"/>' +
+      '<stop offset="0%" stop-color="currentColor" stop-opacity="0.95"/>' +
+      '<stop offset="45%" stop-color="#38BDF8" stop-opacity="0.68"/>' +
       '<stop offset="100%" stop-color="currentColor" stop-opacity="0"/>' +
       '</linearGradient>' +
       '</defs>' +
 
       /* 轨道参考发丝线 */
       '<g fill="none" stroke="currentColor" stroke-width="0.8">' +
-      '<use href="#sx-orb-1" opacity="0.16" stroke-dasharray="6 8"/>' +
-      '<use href="#sx-orb-2" opacity="0.12"/>' +
-      '<use href="#sx-orb-3" opacity="0.14" stroke-dasharray="3 6"/>' +
+      '<use href="#sx-orb-1" opacity="0.14" stroke-dasharray="6 8"/>' +
+      '<use href="#sx-orb-2" opacity="0.11"/>' +
+      '<use href="#sx-orb-3" opacity="0.13" stroke-dasharray="3 6"/>' +
       '<use href="#sx-orb-4" opacity="0.10"/>' +
       '<use href="#sx-orb-5" opacity="0.11" stroke-dasharray="4 10"/>' +
       '</g>' +
@@ -16925,9 +17009,7 @@ XJ.spacex = (function () {
       '<animateMotion dur="12.5s" begin="-8.4s" repeatCount="indefinite" rotate="auto"><mpath href="#sx-orb-4"/></animateMotion>' +
       '</g>' +
       '</svg>';
-    var app = document.getElementById('app');
-    if (app && app.parentNode) app.parentNode.insertBefore(el, app);
-    else document.body.insertBefore(el, document.body.firstChild);
+    document.body.appendChild(fg);
   }
 
   /* ---------------- 全屏 SpaceX 发射直播级助推器回收（星链 + 卫星 + AI GNC） ---------------- */
@@ -17848,9 +17930,18 @@ XJ.views.overview = (function () {
       .map(function (h) { return h.symbol; });
     if (syms.length) XJ.app.ensureLogosFor(syms);
   }
+  function ensureHoldingYieldData() {
+    if (!XJ.app || !XJ.app.ensurePctData || !XJ.store || !XJ.store.state) return;
+    XJ.store.activeSymbols().forEach(function (sym) {
+      if (!XJ.market.supportsWatchlistYield(sym)) return;
+      if (XJ.calc.yieldClosesOf(XJ.store.state, sym)) return;
+      XJ.app.ensurePctData(sym);
+    });
+  }
   function bind() {
     unbind();
     ensureHoldingLogos();
+    ensureHoldingYieldData();
     var card = document.querySelector('.earnings-card');
     if (!card) return;
     earningNode = document.getElementById('earning-number');
@@ -18167,12 +18258,16 @@ XJ.views.overview = (function () {
        口径提示写进 title —— 它和左边那个「股价息」的分子不是同一个（那边只算已实施、按财年基准平均）。 */
     var pctBadge = (function () {
       var plans = XJ.calc.plansOf(XJ.store.state, h.symbol) || [];
-      var cache = XJ.store.state.yieldHistory && XJ.store.state.yieldHistory[h.symbol];
-      if (!plans.length || !cache || !cache.day) return '';
+      var closes = XJ.calc.yieldClosesOf(XJ.store.state, h.symbol);
+      if (!plans.length || !closes) return '';
       var w = U.num(XJ.store.state.settings && XJ.store.state.settings.yieldPctWin);
       if (XJ.calc.YIELD_PCT_WINDOWS.indexOf(w) < 0) w = XJ.calc.YIELD_PCT_DEFAULT;
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: w, today: U.today(), price: h.price });
-      if (!r || r.insufficient) return '';
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: w, today: U.today(), price: h.price });
+      if (!r) return '';
+      if (r.insufficient) {
+        return '<i class="hc-pct lo" title="近 ' + w + ' 年只有 ' + r.days +
+          ' 个交易日（不足 120 天），样本还不够算分位">样本不足</i>';
+      }
       var v = Math.round(r.pct);
       return '<i class="hc-pct' + (v >= 80 ? ' hi' : (v <= 20 ? ' lo' : '')) + '"' +
         ' title="股息率分位：按本财年派现（含预案）÷ 实时价，高于近 ' + w + ' 年 ' + v +
@@ -18227,7 +18322,7 @@ XJ.views.overview = (function () {
       '<div class="hc-cell"><div class="k">持仓</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':qty">' + U.qtyText(h.qty) + '股</div></div>' +
       '<div class="hc-cell"><div class="k">预测分红</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':div">' + XJ.usdiv.moneyText(state, h.symbol, h.predictedDividend) + '</div></div>' +
       '<div class="hc-cell"><div class="k">成本</div><div class="v' + (h.avgCost < 0 ? ' c-div' : '') + '" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':cost">' + U.money(h.avgCost, 4) + '</div></div>' +
-      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld">' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + pctBadge + '</div></div>' +
+      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div"><span data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld">' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + '</span>' + pctBadge + '</div></div>' +
       '</div>' +
       '</button>' +
       '<button class="hc-del" data-act="deleteHolding" data-symbol="' + U.esc(h.symbol) + '" ' +
@@ -20393,9 +20488,9 @@ XJ.wlSort = (function () {
     var price = ctx.price(sym);
     var yld = XJ.calc.yieldNow(plans, price, U.today());
     var pct = null;
-    var cache = st.yieldHistory && st.yieldHistory[sym];
-    if (cache && cache.day && cache.day.length >= 2) {
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: ctx.win, today: U.today(), price: price });
+    var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st, sym) : (st.yieldHistory && st.yieldHistory[sym] && st.yieldHistory[sym].day);
+    if (closes && closes.length >= 2) {
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: ctx.win, today: U.today(), price: price });
       /* 样本不足 / 无可用财年 → 视为缺失，排最后（与行上的「样本不足」一致） */
       if (r && !r.insufficient && typeof r.pct === 'number' && isFinite(r.pct)) pct = r.pct;
     }
@@ -20908,10 +21003,10 @@ XJ.views.watchlist = (function () {
     var out = '';
     var y = XJ.calc.yieldNow(plans, price, U.today());
     if (y !== null) out += '<em class="wl-yld-t">息 ' + U.pct(y) + '</em>';
-    var cache = st.state.yieldHistory && st.state.yieldHistory[sym];
+    var closes = XJ.calc.yieldClosesOf(st.state, sym);
     var w = pctWinOf(st);
-    if (cache && cache.day && cache.day.length >= 2) {
-      var r = XJ.calc.yieldPercentile(plans, cache.day, { years: w, today: U.today(), price: price });
+    if (closes && closes.length >= 2) {
+      var r = XJ.calc.yieldPercentile(plans, closes, { years: w, today: U.today(), price: price });
       if (r && r.insufficient) {
         /* 次新股/上市不足半年的样本太少：明确写出来，别让用户以为是坏了 */
         out += '<u class="wl-pct lo" title="近 ' + w + ' 年只有 ' + r.days +
@@ -20933,9 +21028,10 @@ XJ.views.watchlist = (function () {
 
   /** 数据到齐后就地填这一行（app.ensurePctData 完成后调用，不整页重绘） */
   function fillYield(sym) {
-    var el = document.querySelector('.wl-yld[data-yld="' + sym + '"]');
-    if (!el) return;
-    el.innerHTML = yieldInner(XJ.store, sym);
+    var nodes = document.querySelectorAll('.wl-yld[data-yld="' + sym + '"]');
+    if (!nodes.length) return;
+    var html = yieldInner(XJ.store, sym);
+    for (var i = 0; i < nodes.length; i++) nodes[i].innerHTML = html;
   }
 
   /* ---------------- 30 秒实时节拍（只在自选页、只在开市时） ----------------
@@ -21069,16 +21165,18 @@ XJ.views.watchlist = (function () {
     spots.forEach(function (el) { sparkObserver.observe(el); });
   }
 
-  /* 分位数据懒加载：观察进视口的 .wl-yld 行（只对 A股 / 港股 存在这个节点）。
+  /* 分位数据懒加载：观察进视口的 .wl-row（内含 .wl-yld，避免空 <i> 0×0 永不触发 IO）。
      数据到齐后 app.ensurePctData 调 fillYield 就地填，不整页重绘。 */
   var yieldObserver = null;
   function bindYield() {
     if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
-    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'));
+    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'))
+      .map(function (el) { return el.closest('.wl-row') || el; });
     if (!spots.length) return;
     var ask = function (el) {
-      var sym = el.getAttribute('data-yld');
-      if (XJ.app && XJ.app.ensurePctData) XJ.app.ensurePctData(sym);
+      var y = el.matches('.wl-yld[data-yld]') ? el : el.querySelector('.wl-yld[data-yld]');
+      var sym = (y && y.getAttribute('data-yld')) || el.getAttribute('data-sym');
+      if (sym && XJ.app && XJ.app.ensurePctData) XJ.app.ensurePctData(sym);
     };
     if (typeof IntersectionObserver === 'undefined') { spots.forEach(ask); return; }
     yieldObserver = new IntersectionObserver(function (entries) {
@@ -21087,7 +21185,7 @@ XJ.views.watchlist = (function () {
         yieldObserver.unobserve(en.target);
         ask(en.target);
       });
-    }, { rootMargin: '120px' });
+    }, { rootMargin: '240px' });
     spots.forEach(function (el) { yieldObserver.observe(el); });
   }
 
@@ -21280,10 +21378,9 @@ XJ.views.watchlist = (function () {
     liveSyms = rows.filter(function (it) {
       return !it.holding && XJ.market.supportsWatchlistYield(it.symbol);
     }).map(function (it) { return it.symbol; });
-    /* 按当前排序取前 N 只预取分位数据：这些行可能还落在视口外（尤其升序/降序把
-       原本靠上的行挤下去），光靠 IntersectionObserver 会一直「缺失」而永远排最后。
-       冷却与去重都在 app.ensurePctData 里，这里重复调用是安全的。 */
-    if (XJ.wlSort.stateOf(cur).dir !== 'none') prepPct(rows.slice(0, PCT_PREFETCH));
+    /* 主动预取前 N 只分位数据：ensurePctData 对已就绪条目为 O(1) 跳过，
+       能避免未排序状态下首屏卡片因 IO 延迟或空占位一直缺分位。 */
+    prepPct(rows.slice(0, PCT_PREFETCH));
     html += listHtml(st, cur, rows);
     return html;
   }
@@ -22620,8 +22717,7 @@ XJ.views.symbol = (function () {
     }
 
     var steps = XJ.calc.yieldFiscalSteps(plans || []);
-    var cache = (st.state.yieldHistory && st.state.yieldHistory[symbol]) || null;
-    var closes = (cache && cache.day) || [];
+    var closes = XJ.calc.yieldClosesOf(st.state, symbol) || [];
 
     /* ② 没有可用的财年方案 */
     if (!steps.length) {
@@ -24017,7 +24113,20 @@ XJ.views.symbol = (function () {
    * 「冷却 20 分钟后可重试」—— 按天锁死会让一次限流把当天曲线/分位全废掉。
    */
   var yieldBusy = false;
-  var YIELD_RETRY_MS = 20 * 60 * 1000;
+  var YIELD_RETRY_MS = 60 * 1000;
+  var yieldAttempts = {};
+  function scheduleYieldRetry(syms) {
+    if (typeof setTimeout !== 'function') return;
+    var left = (syms || []).filter(function (s) {
+      var rec = S.state && S.state.yieldHistory && S.state.yieldHistory[s];
+      return !(rec && rec.v === 2 && rec.day && rec.day.length >= 2) && (yieldAttempts[s] || 0) < PCT_MAX_TRIES;
+    });
+    if (!left.length) return;
+    setTimeout(function () {
+      if (!S.state || yieldBusy) return;
+      ensureYieldHistory(false);
+    }, YIELD_RETRY_MS + 2000);
+  }
   function ensureYieldHistory(force) {
     if (yieldBusy || !S.state) return Promise.resolve(0);
     var syms = S.activeSymbols().filter(function (s) { return XJ.market.supportsYieldCurve(s); });
@@ -24025,21 +24134,37 @@ XJ.views.symbol = (function () {
     var today = U.today();
     if (!S.ui.yieldTriedAt) S.ui.yieldTriedAt = {};
     if (!S.state.yieldHistory) S.state.yieldHistory = {};
+    var seeded = 0;
     var need = syms.filter(function (sym) {
       var rec = S.state.yieldHistory[sym];
+      if (!force && (!rec || rec.v !== 2 || !rec.day || rec.day.length < 2)) {
+        var ph = S.state.priceHistory && S.state.priceHistory[sym];
+        if (ph && ph.deep === 2 && ph.at === today && Array.isArray(ph.points) && ph.points.length >= 2) {
+          S.state.yieldHistory[sym] = { v: 2, at: today, day: ph.points.slice() };
+          seeded++;
+          return false;
+        }
+      }
       if (force) return true;
       /* v=2 起改成「最近十年日线」（分两个窗口取），旧的双粒度缓存一律重取。
-         没数据时按时间戳冷却重试：失败不再锁死到第二天（取数源偶发限流很常见）。 */
+         没数据时按时间戳冷却重试：失败不再锁死（取数源偶发限流很常见）。 */
       if (!rec || rec.v !== 2 || !rec.day || rec.day.length < 2) {
+        if ((yieldAttempts[sym] || 0) >= PCT_MAX_TRIES) return false;
         var tried = U.n0(S.ui.yieldTriedAt[sym]);
         return !tried || Date.now() - tried >= YIELD_RETRY_MS;
       }
       return rec.at !== today;
     });
-    if (!need.length) return Promise.resolve(0);
+    if (!need.length) {
+      if (seeded) S.commitNow(null);
+      return Promise.resolve(seeded);
+    }
 
     yieldBusy = true;
-    need.forEach(function (sym) { S.ui.yieldTriedAt[sym] = Date.now(); });
+    need.forEach(function (sym) {
+      S.ui.yieldTriedAt[sym] = Date.now();
+      yieldAttempts[sym] = (yieldAttempts[sym] || 0) + 1;
+    });
 
     var codes = {};
     need.forEach(function (sym) {
@@ -24047,8 +24172,15 @@ XJ.views.symbol = (function () {
       if (rec && rec.quoteCode) codes[sym] = rec.quoteCode;
     });
 
-    return XJ.fetcher.fetchYieldHistory(need, { codes: codes }).then(function (map) {
-      var got = 0;
+    return XJ.fetcher.fetchYieldHistory(need, {
+      codes: codes,
+      onItem: function (sym, pack) {
+        if (!pack || !pack.day || pack.day.length < 2) return;
+        S.state.yieldHistory[sym] = { v: 2, at: today, day: pack.day };
+        if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+      },
+    }).then(function (map) {
+      var got = seeded;
       Object.keys(map).forEach(function (sym) {
         var pack = map[sym];
         if (!pack || !pack.day || pack.day.length < 2) return;
@@ -24057,11 +24189,13 @@ XJ.views.symbol = (function () {
       });
       yieldBusy = false;
       S.commitNow(null);
+      scheduleYieldRetry(need);
       return got;
     }).catch(function () {
       yieldBusy = false;
       S.notify();
-      return 0;
+      scheduleYieldRetry(need);
+      return seeded;
     });
   }
 
@@ -24204,13 +24338,13 @@ XJ.views.symbol = (function () {
     S.state.plans[p.planId] = p;
   }
 
-  function pullPlansFor(sym) {
+  function pullPlansFor(sym, silent) {
     if (!XJ.market.dividendSource(sym)) return Promise.resolve([]);
     return XJ.fetcher.fetchDividends([sym]).then(function (res) {
       var plans = (res && res.plans && res.plans[sym]) || [];
       plans.forEach(function (p) { storePlan(p); });
       C.applyAutoReceived(S.state);
-      S.commitNow(null);
+      if (!silent) S.commitNow(null);
       return plans;
     }).catch(function () { return []; });
   }
@@ -24246,13 +24380,15 @@ XJ.views.symbol = (function () {
     if (!S.state || !sym) return;
     if (!XJ.market.dividendSource(sym)) return;
     if (divPending[sym]) return;
-    if (C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); })) return;
+    var plansFreshToday = C.plansOf(S.state, sym).some(function (p) { return String(p.fetchedAt || '').slice(0, 10) === U.today(); });
+    var hasYieldHist = !!(S.state.yieldHistory && S.state.yieldHistory[sym] && S.state.yieldHistory[sym].day && S.state.yieldHistory[sym].day.length >= 2);
+    if (plansFreshToday && (!XJ.market.supportsYieldCurve(sym) || hasYieldHist)) return;
     divPending[sym] = 1;
     S.setUI({ symLoading: sym });
     var ycodes = {};
     var yrec = S.state.symbols[sym];
     if (yrec && yrec.quoteCode) ycodes[sym] = yrec.quoteCode;
-    var yPr = XJ.market.supportsYieldCurve(sym)
+    var yPr = (XJ.market.supportsYieldCurve(sym) && !hasYieldHist)
       ? XJ.fetcher.fetchYieldHistory([sym], { codes: ycodes }).then(function (map) {
         var pack = map && map[sym];
         if (pack && pack.day && pack.day.length >= 2) {
@@ -24264,7 +24400,7 @@ XJ.views.symbol = (function () {
       XJ.fetcher.fetchQuotes([sym]).then(function (q) {
         if (S.mergeQuotes(q)) S.commitNow(null);
       }).catch(function () { }),
-      pullPlansFor(sym),
+      plansFreshToday ? Promise.resolve([]) : pullPlansFor(sym),
       yPr,
     ]).then(function () {
       C.applyAutoReceived(S.state);
@@ -24286,7 +24422,7 @@ XJ.views.symbol = (function () {
   var PCT_FRESH_DAYS = 7;
   /* 失败不再「当天锁死」：以前是发起请求前就写 pctTriedAt=今天，任何一次限流/超时都会让
      这只票当天再也没有分位（用户看到的「有些股票没有分位」）。改成时间戳冷却，过期自动重试。 */
-  var PCT_RETRY_MS = 20 * 60 * 1000;
+  var PCT_RETRY_MS = 60 * 1000;
   var PCT_MAX_TRIES = 5;          // 单次会话最多尝试几次，防死循环重试
   var pctAttempts = {};
 
@@ -24305,7 +24441,7 @@ XJ.views.symbol = (function () {
   function ensurePctData(sym) {
     if (!S.state || !sym) return;
     if (!XJ.market.supportsWatchlistYield(sym)) return;              // A股（含北交所）+ 港股
-    if (S.activeSymbols().indexOf(sym) >= 0) return;               // 持仓已由 ensureYieldHistory 覆盖
+    if (yieldBusy && S.activeSymbols().indexOf(sym) >= 0) return;    // 持仓正由 ensureYieldHistory 批量拉取中
     if (pctDataReady(sym)) return;
     if ((pctAttempts[sym] || 0) >= PCT_MAX_TRIES) return;
     if (S.ui.pctTriedAt && S.ui.pctTriedAt[sym] &&
@@ -24320,14 +24456,20 @@ XJ.views.symbol = (function () {
     var sym = pctQueue.shift();
     pctBusy = true;
     S.ui.pctTriedAt = S.ui.pctTriedAt || {};
-    S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 20 分钟后允许重试
+    S.ui.pctTriedAt[sym] = Date.now();   // 冷却戳：失败也记，但 60 秒后允许重试
+    if (!S.state.yieldHistory) S.state.yieldHistory = {};
     var needPlans = !(C.plansOf(S.state, sym) || []).length;
     var needHist = pctAge(sym) > PCT_FRESH_DAYS ||
       !(((S.state.yieldHistory || {})[sym] || {}).day || []).length;
     pctAttempts[sym] = (pctAttempts[sym] || 0) + 1;
-    var chain = needPlans ? pullPlansFor(sym) : Promise.resolve(null);
+    var chain = needPlans ? pullPlansFor(sym, true) : Promise.resolve(null);
     chain.then(function () {
       if (!needHist) return null;
+      var ph = S.state.priceHistory && S.state.priceHistory[sym];
+      if (ph && ph.deep === 2 && ph.at === U.today() && Array.isArray(ph.points) && ph.points.length >= 2) {
+        S.state.yieldHistory[sym] = { v: 2, at: U.today(), day: ph.points.slice() };
+        return null;
+      }
       var codes = {};
       var rec = S.state.symbols[sym];
       if (rec && rec.quoteCode) codes[sym] = rec.quoteCode;
@@ -24345,10 +24487,16 @@ XJ.views.symbol = (function () {
       XJ.storage.save(S.state);
       /* 就地填 DOM（不整页重绘，滚动不跳）—— 与分时迷你线同一套做法 */
       if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
-      /* 正停在这只票的详情页：整页重算一次，分位块才会从「样本不足/暂无」切到真实数字 */
-      if (S.ui.subPage === 'symbol' && S.ui.subArg === sym) S.notify();
+      /* 正停在这只票的详情页，或停在持仓总览页且它是持仓：重绘一次让分位徽标立刻出现 */
+      var onSym = S.ui.subPage === 'symbol' && S.ui.subArg === sym;
+      var onOverviewHold = S.ui.tab === 'overview' && !S.ui.subPage && S.activeSymbols().indexOf(sym) >= 0;
+      if (onSym || onOverviewHold) S.notify();
     }).catch(function () {
-      /* 失败不置 success 状态：20 分钟后若这行还缺数据，再自动补一次（有次数上限） */
+      /* 方案若已拿到也先落盘并填息率，随后按冷却重试补日线 */
+      if (needPlans && (C.plansOf(S.state, sym) || []).length) {
+        XJ.storage.save(S.state);
+        if (XJ.views.watchlist && XJ.views.watchlist.fillYield) XJ.views.watchlist.fillYield(sym);
+      }
       schedulePctRetry(sym);
     }).then(function () {
       pctBusy = false;
