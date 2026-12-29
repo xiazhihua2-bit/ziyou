@@ -72,10 +72,12 @@ XJ.views.common = (function () {
 
   function progressLabel(plan) {
     var p = plan.assignProgress || '';
-    if (p.indexOf('实施分配') >= 0) return { cls: 'div', text: '已实施' };
-    if (p.indexOf('股东大会通过') >= 0) return { cls: 'blue', text: '股东大会通过' };
-    if (p.indexOf('董事会决议通过') >= 0) return { cls: 'gray', text: '董事会预案' };
-    if (p.indexOf('取消') >= 0) return { cls: 'gray', text: '已取消' };
+    if (p.indexOf('实施分配') >= 0 || p.indexOf('实施方案') >= 0) return { cls: 'div', text: '已实施' };
+    if (p.indexOf('股东大会通过') >= 0 || p.indexOf('股东大会预案') >= 0 || p.indexOf('股东大会决议通过') >= 0) return { cls: 'blue', text: '股东大会通过' };
+    if (p.indexOf('董事会决议通过') >= 0 || p.indexOf('董事会预案') >= 0) return { cls: 'gray', text: '董事会预案' };
+    if (p.indexOf('否决') >= 0) return { cls: 'gray', text: '已否决' };
+    if (p.indexOf('暂缓') >= 0) return { cls: 'gray', text: '暂缓分配' };
+    if (p.indexOf('取消') >= 0 || p.indexOf('停止实施') >= 0) return { cls: 'gray', text: '已取消' };
     return { cls: 'gray', text: p || '—' };
   }
 
