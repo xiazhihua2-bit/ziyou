@@ -53,7 +53,8 @@ const PROBE = `(async () => {
 
   XJ.store.init(XJ.model.fromImport(SEED_JSON));
   XJ.store.ui.accountId = XJ.calc.ALL;
-  XJ.store.setUI({ tab: 'watchlist', subPage: null });
+  var wlTab = document.querySelector('[data-act="gotoTab"][data-tab="watchlist"]');
+  if (wlTab) wlTab.click(); else XJ.store.setUI({ tab: 'watchlist', subPage: null });
   await sleep(420);
 
   var body = document.getElementById('view-body');
@@ -93,10 +94,37 @@ const PROBE = `(async () => {
   /* ---- store API 语义 ---- */
   var S = XJ.store;
   out.api = {};
+  /* ---- 多分组：同只股票加入 2 个分组，在各自组都可见，在「全部」去重只出现 1 次 ---- */
   S.wlAdd('wlg_cn', 'sz000858', '五粮液');
   out.api.added = S.wlHas('sz000858');
   S.wlAdd('wlg_cn', 'sz000858', '五粮液');
   out.api.dupOk = S.wlItems('wlg_cn').length === 1;
+  S.wlAdd('wlg_hk', 'sz000858', '五粮液');
+  out.api.multiGroups = S.wlGroupsOf('sz000858').join(',');
+  out.api.allDedup = S.wlItems('all').filter(function (x) { return x.symbol === 'sz000858'; }).length === 1;
+  S.wlRemoveFromGroup('wlg_hk', 'sz000858');
+  out.api.removedOne = S.wlGroupsOf('sz000858').join(',') === 'wlg_cn' && S.wlHas('sz000858');
+
+  /* ---- 自选页卡片分组按钮 → 多选 sheet ---- */
+  pick('all'); await sleep(260);
+  body = document.getElementById('view-body');
+  var grpBtn = body.querySelector('.wl-row[data-sym="sz000858"] .wl-grp-btn');
+  out.multiSheet = { hasBtn: !!grpBtn };
+  if (grpBtn) {
+    grpBtn.click(); await sleep(260);
+    var usPick = document.querySelector('.sheet .wl-gcell[data-g="wlg_us"]');
+    if (usPick) usPick.click(); await sleep(260);
+    out.multiSheet.staysOpen = !!document.querySelector('.sheet');
+    out.multiSheet.groupsNow = S.wlGroupsOf('sz000858').length;
+    var doneBtn = document.querySelector('.sheet [data-act="closeSheet"]');
+    if (doneBtn) doneBtn.click(); await sleep(260);
+    var badge = document.querySelector('#view-body .wl-row[data-sym="sz000858"] .wl-gcnt');
+    out.multiSheet.badgeText = badge ? badge.textContent : '';
+    out.multiSheet.allRowCount = document.querySelectorAll('#view-body .wl-row[data-sym="sz000858"]').length;
+    /* 从「美国」组移出，应仍留在「A股」组 */
+    S.wlRemoveFromGroup('wlg_us', 'sz000858');
+  }
+
   var gNew = S.wlGroupAdd('科技');
   out.api.groupAdded = !!gNew;
   S.wlGroupRename(gNew, '科创新');
@@ -300,6 +328,13 @@ try {
 
     const api = out.api || {};
     if (api.added && api.dupOk) ok('★ wlAdd：加入成功 + 同组同代码去重'); else bad('wlAdd 异常 ' + JSON.stringify(api));
+    if (api.multiGroups === 'wlg_cn,wlg_hk' && api.allDedup && api.removedOne)
+      ok('★ 多分组 API：同股可入多组、全部去重、单组移除保留其余组');
+    else bad('多分组 API 异常 ' + JSON.stringify(api));
+    const ms = out.multiSheet || {};
+    if (ms.hasBtn && ms.staysOpen && ms.groupsNow === 2 && ms.badgeText === '2' && ms.allRowCount === 1)
+      ok('★ 多分组 UI：卡片按钮打开多选弹层、不关窗连选、角标显示 2、「全部」仅 1 行');
+    else bad('多分组 UI 异常 ' + JSON.stringify(ms));
     if (api.groupAdded && api.renamed) ok('★ 新增分组 + 重命名生效'); else bad('分组增改异常');
     if (api.grpRemoved && api.cascade) ok('★ 删组级联删除组内自选'); else bad('删组异常');
     if (api.defaultKept) ok('★ 默认组不可删除'); else bad('默认组被误删');
