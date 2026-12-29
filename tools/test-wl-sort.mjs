@@ -274,9 +274,13 @@ eq('2.9 ★ NaN / Infinity 不参与排序（valid 判定）',
   };
   const hkCtx = { state: hkState, win: 3, price: (sym) => (sym === 'hk00941' ? 10 : 10) };
   const hkM = S.metricsOf(hkCtx, 'hk00941');
-  eq('2.10 ★ 港股有方案与日线 → metricsOf 产出有效 yld/pct',
-    [typeof hkM.yld === 'number' && hkM.yld > 0, typeof hkM.pct === 'number' && hkM.pct >= 0 && hkM.pct <= 100],
+  eq('2.10 ★ 港股有方案与日线 → metricsOf 产出有效扣税 yld/pct（默认扣 20%）',
+    [Math.abs(hkM.yld - 32) < 1e-9, typeof hkM.pct === 'number' && hkM.pct >= 0 && hkM.pct <= 100],
     [true, true]);
+  hkState.symbols.hk00941.hkSecType = '红筹股';
+  hkState.symbols.hk00941.hkTaxRate = 0.28;
+  const hkMRed = S.metricsOf(hkCtx, 'hk00941');
+  eq('2.10b ★ 红筹港股按 28% 扣税（40% × 0.72 = 28.8%）', Math.abs(hkMRed.yld - 28.8) < 1e-9, true);
   eq('2.11 ★ ETF 即使有方案也返回 null', S.metricsOf(hkCtx, 'sh510300'), { yld: null, pct: null });
   eq('2.12 ★ 美股即使有方案也返回 null', S.metricsOf(hkCtx, 'usAAPL'), { yld: null, pct: null });
   const hkList = [{ symbol: 'sh510300' }, { symbol: 'usAAPL' }, { symbol: 'hk00941' }];
