@@ -624,7 +624,11 @@ XJ.views.overview = (function () {
       '<div class="hc-cell"><div class="k">持仓</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':qty">' + U.qtyText(h.qty) + '股</div></div>' +
       '<div class="hc-cell"><div class="k">预测分红</div><div class="v" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':div">' + XJ.usdiv.moneyText(state, h.symbol, h.predictedDividend) + '</div></div>' +
       '<div class="hc-cell"><div class="k">成本</div><div class="v' + (h.avgCost < 0 ? ' c-div' : '') + '" data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':cost">' + U.money(h.avgCost, 4) + '</div></div>' +
-      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div"><span data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld">' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + '</span>' + pctBadge + '</div></div>' +
+      '<div class="hc-cell"><div class="k">股价息</div><div class="v c-div"><span data-anim="B" data-anim-key="' + U.esc(h.symbol) + ':yld"' +
+      (h.hkTaxRate > 0 && h.dividendYield !== null
+        ? ' title="已扣 ' + Math.round(h.hkTaxRate * 100) + '% 港股通股息税（税前 ' + U.pct(h.dividendYield / (1 - h.hkTaxRate)) + '）"'
+        : '') +
+      '>' + (h.dividendYield === null ? '—' : U.pct(h.dividendYield)) + '</span>' + pctBadge + '</div></div>' +
       '</div>' +
       '</button>' +
       '<button class="hc-del" data-act="deleteHolding" data-symbol="' + U.esc(h.symbol) + '" ' +
