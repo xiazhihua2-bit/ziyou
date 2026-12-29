@@ -516,7 +516,7 @@ XJ.fetcher = (function () {
   function hkReportDate(year, reportType) {
     var rt = reportType || '';
     var md = rt.indexOf('年度') >= 0 ? '12-31'
-      : rt.indexOf('中期') >= 0 ? '06-30'
+      : (rt.indexOf('中期') >= 0 || rt.indexOf('二季度') >= 0) ? '06-30'
         : rt.indexOf('一季度') >= 0 ? '03-31'
           : rt.indexOf('三季度') >= 0 ? '09-30' : '12-31';
     return year ? (year + '-' + md) : null;
