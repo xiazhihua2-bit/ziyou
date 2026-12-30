@@ -68,6 +68,8 @@ XJ.store = (function () {
       foldSyncConn: FOLD.collapsed,   // 我的 → 同步卡片：连接信息
       foldSyncLog: FOLD.collapsed,    // 我的 → 同步卡片：详细日志
       foldPlans: FOLD.collapsed,      // 个股页「分红档案」（内容长，默认收起）
+      foldFiscal: FOLD.collapsed,     // 个股页「年度每股分红」（多年份长列表，默认收起）
+      foldRecs: FOLD.collapsed,       // 个股页「分红记录」（到账历史，默认收起）
       foldTx: FOLD.collapsed,         // 个股页「交易明细」
       foldMineTx: FOLD.collapsed,     // 我的页「交易流水」
       // 资产走势卡挂两处，控件状态各自独立：'' = 首页（nwXxx），'an' = 账户分析（anNwXxx）
