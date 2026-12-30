@@ -3592,6 +3592,14 @@
     S.setUI({ foldPlans: !(S.ui.foldPlans !== false) });
   });
 
+  UI.on('toggleFoldFiscal', function () {
+    S.setUI({ foldFiscal: !(S.ui.foldFiscal !== false) });
+  });
+
+  UI.on('toggleFoldRecs', function () {
+    S.setUI({ foldRecs: !(S.ui.foldRecs !== false) });
+  });
+
   UI.on('toggleFoldTx', function () {
     S.setUI({ foldTx: !(S.ui.foldTx !== false) });
   });
