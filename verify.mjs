@@ -4722,6 +4722,19 @@ section('48 · 港股通持仓扣税全链路（20% / 红筹 28%）');
   close('48.19 年度预测 · 红筹方案扣 28% = 1800', fcCmcc.amount, 1800, 1e-9);
 }
 
+section('49 · 个股详情页分红历史折叠（年度每股分红 / 分红记录）');
+{
+  const storeSrc = fs.readFileSync(path.join(ROOT, 'src/store.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+  const symSrc = fs.readFileSync(path.join(ROOT, 'src/views/symbol.js'), 'utf8');
+  eq('49.1 store.js 声明 foldFiscal 默认折叠', /foldFiscal:\s*FOLD\.collapsed/.test(storeSrc), true);
+  eq('49.2 store.js 声明 foldRecs 默认折叠', /foldRecs:\s*FOLD\.collapsed/.test(storeSrc), true);
+  eq('49.3 app.js 注册 toggleFoldFiscal', appSrc.includes("UI.on('toggleFoldFiscal'"), true);
+  eq('49.4 app.js 注册 toggleFoldRecs', appSrc.includes("UI.on('toggleFoldRecs'"), true);
+  eq('49.5 symbol.js 年度每股分红接入折叠头', symSrc.includes('data-act="toggleFoldFiscal"') && symSrc.includes("folded('foldFiscal')"), true);
+  eq('49.6 symbol.js 分红记录接入折叠头', symSrc.includes('data-act="toggleFoldRecs"') && symSrc.includes("folded('foldRecs')"), true);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
