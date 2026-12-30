@@ -422,20 +422,31 @@ XJ.views.symbol = (function () {
   }
 
   function fiscalBars(symbol, plans, price) {
-    var title = '<section class="card fiscal-bars"><h2>年度每股分红</h2>';
     var source = XJ.market.dividendSource(symbol);
     var steps = (source === 'cn' || source === 'hk') ? XJ.calc.yieldFiscalSteps(plans).filter(function (s) {
       return s.effectiveFrom <= U.today();
     }) : [];
-    if (!steps.length) return title + '<p class="tiny">暂无可核实的完整财年数据</p></section>';
+    var fiscalFolded = XJ.store.folded('foldFiscal');
+    if (!steps.length) {
+      return '<section class="card fiscal-bars"><h2>年度每股分红</h2><p class="tiny">暂无可核实的完整财年数据</p></section>';
+    }
+    var head = '<section class="card fiscal-bars"><div class="card-head" style="margin:0 0 6px">' +
+      '<button class="fold-head" data-act="toggleFoldFiscal" aria-expanded="' + (fiscalFolded ? 'false' : 'true') + '">' +
+      '<h2>年度每股分红</h2>' +
+      '<span class="hint">' + steps.length + ' 年</span>' +
+      '<span class="fold-caret' + (fiscalFolded ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+      '</button></div>';
     var max = Math.max.apply(null, steps.map(function (s) { return s.perShare; }));
     var hkTax = XJ.calc.hkTaxRate(XJ.store.state, symbol);
     var hkNet = XJ.calc.hkNetFactor(XJ.store.state, symbol);
     var current = XJ.calc.yieldNow(plans, price, U.today());
     if (current !== null) current *= hkNet;
-    return title + '<p class="tiny">税前 · ' + U.esc(XJ.market.currency(symbol)) + '/股 · ' +
+    var summary = '<p class="tiny">税前 · ' + U.esc(XJ.market.currency(symbol)) + '/股 · ' +
       steps[steps.length - 1].year + ' 财年股息率 ' + (current === null ? '—' : U.pct(current)) +
-      (hkTax > 0 ? '（扣' + Math.round(hkTax * 100) + '%税）' : '') + '</p>' +
+      (hkTax > 0 ? '（扣' + Math.round(hkTax * 100) + '%税）' : '') +
+      (fiscalFolded ? ' · 点标题展开查看' : '') + '</p>';
+    if (fiscalFolded) return head + summary + '</section>';
+    return head + summary +
       steps.slice().reverse().map(function (s) {
         return '<details><summary><b>' + s.year + '</b><i><em style="width:' +
           (max ? s.perShare / max * 100 : 0) + '%"></em></i><strong>' + U.money(s.perShare, 4) + '</strong></summary>' +
@@ -711,9 +722,15 @@ XJ.views.symbol = (function () {
     }
     html += '</div>';
 
-    /* ⑪ 分红记录 */
+    /* ⑪ 分红记录（可折叠） */
     html += '<div class="card flush" style="margin-bottom:12px">';
-    html += '<div style="padding:14px 16px 8px"><div class="card-head" style="margin:0"><h2>分红记录</h2>' +
+    var recFolded = XJ.store.folded('foldRecs');
+    html += '<div style="padding:14px 16px 8px"><div class="card-head" style="margin:0">' +
+      '<button class="fold-head" data-act="toggleFoldRecs" aria-expanded="' + (recFolded ? 'false' : 'true') + '">' +
+      '<h2>分红记录</h2>' +
+      '<span class="hint">' + recs.length + ' 笔</span>' +
+      '<span class="fold-caret' + (recFolded ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+      '</button>' +
       '<div class="spacer"></div><span class="hint">累计 ' +
       XJ.calc.dividendAmountText(XJ.calc.dividendAmounts(st.state, recs, true)) + '</span>' +
       '<button class="ghost-btn" data-act="openReceiveEditor" data-symbol="' + U.esc(symbol) + '">+ 添加</button></div>' +
@@ -721,6 +738,8 @@ XJ.views.symbol = (function () {
       '</div>';
     if (!recs.length) {
       html += '<div style="padding:0 16px 16px" class="tiny">还没有分红记录。公告派息日后生成待核对估算，并不代表券商已入账；实收记录可手动补录。</div>';
+    } else if (recFolded) {
+      html += '<div style="padding:0 16px 14px" class="tiny">已收起，共 ' + recs.length + ' 笔分红记录 · 点标题展开查看</div>';
     } else {
       var recHkTax = XJ.calc.hkTaxRate(st.state, symbol);
       var recHkPct = recHkTax > 0 ? Math.round(recHkTax * 100) : 0;
