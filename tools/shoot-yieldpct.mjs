@@ -221,11 +221,22 @@ const PROBE = `(async () => {
   }
 
   /* 切 5 年 */
-  var b5 = document.querySelector('[data-act="setYieldPctWin"][data-y="5"]');
+  var fHead = document.querySelector('[data-act="toggleFoldFiscal"]');
+  if (!fHead || !fHead.querySelector('.fold-caret.folded') || document.querySelector('.fiscal-bars details')) {
+    throw Error('年度分红默认未收起');
+  }
+  fHead.click();
+  await sleep(200);
   var year = document.querySelector('.fiscal-bars details');
-  if (!year) throw Error('年度分红柱缺失');
+  if (!year) throw Error('年度分红柱展开失败');
   year.querySelector('summary').click();
   if (!year.open || !year.querySelector('p').textContent.includes('/股')) throw Error('年度分红明细未展开');
+  document.querySelector('[data-act="toggleFoldFiscal"]').click();
+  await sleep(150);
+  if (!document.querySelector('[data-act="toggleFoldFiscal"] .fold-caret.folded') || document.querySelector('.fiscal-bars details')) {
+    throw Error('年度分红二次点击未收起');
+  }
+  var b5 = document.querySelector('[data-act="setYieldPctWin"][data-y="5"]');
   if (b5) b5.click();
   await sleep(600);
   out.win5 = XJ.store.state.settings.yieldPctWin;
