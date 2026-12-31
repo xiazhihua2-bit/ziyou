@@ -272,19 +272,38 @@ XJ.views.overview = (function () {
     return list;
   }
 
-  /* ---------------- 年度分红卡（深色） ---------------- */
+  /* ---------------- 预计年度分红卡（主题自适应，与周围卡片完全统一） ---------------- */
+  function coverageRingHtml(cov) {
+    var hasExp = !!(cov && cov.totalCount > 0);
+    var covVal = hasExp ? Math.max(0, Math.min(100, Number(cov.overallProgress) || 0)) : 0;
+    var covPct = covVal / 100;
+    var dashOff = (150.796 * (1 - covPct)).toFixed(2);
+    return '<div class="ad-ring" aria-label="支出覆盖率">' +
+      '<svg viewBox="0 0 60 60" class="ad-ring-svg" aria-hidden="true">' +
+      '<circle cx="30" cy="30" r="24" fill="none" stroke="var(--line-2)" stroke-width="4.5"/>' +
+      (hasExp && covPct > 0
+        ? '<circle cx="30" cy="30" r="24" fill="none" stroke="var(--ad-accent)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="150.80" stroke-dashoffset="' + dashOff + '" transform="rotate(-90 30 30)"/>'
+        : '') +
+      '</svg>' +
+      '<div class="ad-ring-txt">' +
+      '<b>' + (hasExp ? Math.round(covVal) + '%' : '—') + '</b>' +
+      '<small>覆盖率</small>' +
+      '</div></div>';
+  }
+
   /**
-   * 当日参考盈亏（首页深色卡里的一行）。
+   * 当日参考盈亏（卡片内的一行）。
    * 口径 = 现价相对【昨收】的浮动，人民币、跨币种已折算；缺昨收的标的跳过。
    * 文案刻意中性：只陈述数字，不给任何建议。
    */
   function todayPnlLine(s) {
     if (s.todayPnl === null || s.todayPnl === undefined) return '';
     var up = s.todayPnl >= 0;
-    return '<div class="hd-today" data-anim="A"><span class="' + (up ? 'c-up' : 'c-down') + '">' +
+    return '<div class="ad-today ' + (up ? 'is-up' : 'is-down') + '" data-anim="A">' +
+      '<span class="ad-today-val ' + (up ? 'c-up' : 'c-down') + '">' +
       (up ? '▲' : '▼') + ' 当日参考盈亏 ' + U.signMoney(s.todayPnl, 0) +
       (s.todayPnlPct === null ? '' : ' · ' + U.signPct(s.todayPnlPct)) + '</span>' +
-      '<span class="hd-today-note">较昨收 · 跨币种已折算</span></div>';
+      '<span class="ad-today-note">较昨收 · 跨币种已折算</span></div>';
   }
 
   function heroCard(st, s, cov) {
@@ -306,54 +325,67 @@ XJ.views.overview = (function () {
     var metrics = chosen.map(function (key) {
       var m = all.filter(function (x) { return x.key === key; })[0];
       if (!m) return '';
-      return '<div class="hd-metric' + (accent[key] ? ' accent' : '') + '">' +
+      return '<div class="ad-metric hd-metric' + (accent[key] ? ' accent' : '') + '">' +
         '<div class="k">' + U.esc(m.label) + C.qmark(m.hint) + '</div>' +
         '<div class="v" data-anim="A" data-anim-key="' + U.esc(key) + '">' + U.esc(vals[key] || '—') + '</div>' +
         '</div>';
     }).join('');
 
-
-    /* 收起态必须保留一个「展开」按钮 —— 早先的实现把 .hd-actions 一起隐藏了，
-       于是点「收起」之后再也没有入口能展开，等于把自己锁死。 */
-    var actions = '<button class="hd-metrics-toggle" data-act="toggleHero" aria-expanded="' + !collapsed + '">' +
+    /* 收起态必须保留一个「展开」按钮 —— 不能把自己锁死在收起态。 */
+    var actions = '<button type="button" class="ad-act-btn hd-metrics-toggle" data-act="toggleHero" aria-expanded="' + !collapsed + '">' +
       (collapsed ? '查看全部指标' : '收起指标') + UI.icon('chevron', 14) + '</button>' +
-      '<button data-act="openMetricSettings">' + UI.icon('gear', 15) + ' 指标设置</button>';
+      '<button type="button" class="ad-act-btn" data-act="openMetricSettings">' + UI.icon('gear', 15) + ' 指标设置</button>';
 
-    /* 配色由 settings.heroColor 决定（本机偏好、不同步）；非法值已在 model.normalize 兜底 */
+    /* 点缀色由 settings.heroColor 决定（本机偏好、不同步）；非法值已在 model.normalize 兜底 */
     var heroColor = XJ.model.HERO_COLORS.some(function (c) { return c.key === cfg.heroColor; })
       ? cfg.heroColor : XJ.model.HERO_COLOR_DEFAULT;
 
-    var yldTxt = s.marketYield === null ? '—' : U.pct(s.marketYield);
-    return '<section class="hero-dark overview-hero sx-flight-deck' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="分红总览">' +
-      /* 顶部 SpaceX 直播遥测状态栏 */
-      '<div class="hd-topbar">' +
-      '<span class="hd-tag"><i class="sx-live-dot" aria-hidden="true"></i>STARSHIP DIVIDEND TELEMETRY // 预测年度分红</span>' +
-      '<span class="hd-status-pill">' + s.count + ' 只载荷 · 息率 ' + U.esc(yldTxt) + '</span>' +
+    var badgeTxt = s.count + (s.marketYield !== null ? ' 只 · 息率 ' + U.esc(U.pct(s.marketYield)) : ' 只持仓');
+    var costYieldTxt = s.missingFx ? '—' : (s.costYield === null ? '已回本' : U.pct(s.costYield));
+    var ledgerNote = s.includesAutoReceipts
+      ? '含公告税前估算，实际到账待核对'
+      : (s.receivedCount ? '共 ' + s.receivedCount + ' 笔记录 · 点击查看明细' : '点击查看或手动登记分红');
+
+    return '<section class="card annual-div-card overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="预计年度分红">' +
+      /* Zone 1：标题栏 */
+      '<div class="ad-head">' +
+      '<span class="ad-title"><i class="ad-tick" aria-hidden="true"></i>预计年度分红' +
+      C.qmark('按当前账户各持仓数量 × 每股年度分红基准（多币种按实时汇率折算人民币，港股默认扣除港股通股息税）汇总。仅作被动收入测算，不代表实际派息承诺。') + '</span>' +
+      '<span class="ad-badge">' + badgeTxt + '</span>' +
       '</div>' +
-      /* 主仪表区：大数字 + 双圆弧表盘 + 9 机猛禽点阵 */
-      '<div class="hd-webcast-row">' +
-      '<div class="hd-row">' +
-      '<div class="hd-main-col">' +
-      '<div class="lbl">EST. ANNUAL DIVIDEND // 预测年度分红</div>' +
-      '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
-      '<div class="hd-runrate">月均约 <b>' + U.moneySign(s.monthlyDividend, 0) + '</b></div>' +
+      /* Zone 2：主金额与支出覆盖率圆环 */
+      '<div class="ad-hero">' +
+      '<div class="ad-main">' +
+      '<div class="ad-amount hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalPredicted) + '</div>' +
+      '<div class="ad-subrow">' +
+      '<span class="ad-sub-item">月均约 <b>' + U.moneySign(s.monthlyDividend, 0) + '</b></span>' +
+      '<span class="ad-sub-dot" aria-hidden="true">·</span>' +
+      '<span class="ad-sub-item">成本息率 <b>' + U.esc(costYieldTxt) + '</b></span>' +
       '</div>' +
       '</div>' +
-      (XJ.spacex && XJ.spacex.webcastGaugesSvg ? XJ.spacex.webcastGaugesSvg(s, cov) : '') +
+      coverageRingHtml(cov) +
       '</div>' +
+      /* Zone 3：当日参考盈亏 */
       todayPnlLine(s) +
-      /* 双栏工程规格条 */
-      '<div class="hd-dividends">' +
-      '<div class="hd-dividend"><span class="hd-dividend-label">DAILY // 每日到账约</span>' +
-      '<strong class="hd-daily-amount">' + U.moneySign(s.totalPredicted / 365, 2) + '</strong>' +
-      '<small>按年度预测折算' + (s.missingFx ? ' · 合计不完整' : '') + '</small></div>' +
-      '<button class="hd-dividend hd-receipts" data-act="openDivSum" data-range="all">' +
-      '<span class="hd-dividend-label">LOGGED // 分红登记总额</span>' + UI.icon('chevron', 14) +
-      '<strong class="hd-receipts-amount">' + (s.receivedCount ? XJ.calc.dividendAmountText(s.receivedAmounts, 2) : '暂无到账记录') + '</strong>' +
-      (s.includesAutoReceipts ? '<small>含公告税前估算，实际到账待核对</small>' : '') + '</button></div>' +
-      (s.missingFx ? '<div class="hd-today-note">部分持仓缺少汇率，人民币合计不完整</div>' : '') +
-      (collapsed ? '' : '<div class="hd-metrics">' + metrics + '</div>') +
-      '<div class="hd-actions">' + actions + '</div>' +
+      /* Zone 4：日均折算与分红登记双栏（收起态保持可见） */
+      '<div class="ad-cadence hd-dividends">' +
+      '<div class="ad-cad-cell hd-dividend">' +
+      '<span class="ad-cad-lbl hd-dividend-label">每日到账约</span>' +
+      '<strong class="ad-cad-val hd-daily-amount">' + U.moneySign(s.totalPredicted / 365, 2) + '</strong>' +
+      '<small class="ad-cad-note">按年度预测折算' + (s.missingFx ? ' · 合计不完整' : '') + '</small>' +
+      '</div>' +
+      '<button type="button" class="ad-cad-cell hd-dividend hd-receipts" data-act="openDivSum" data-range="all">' +
+      '<span class="ad-cad-top"><span class="ad-cad-lbl hd-dividend-label">分红登记总额</span>' + UI.icon('chevron', 14) + '</span>' +
+      '<strong class="ad-cad-val hd-receipts-amount' + (s.receivedCount ? '' : ' is-empty') + '">' +
+      (s.receivedCount ? XJ.calc.dividendAmountText(s.receivedAmounts, 2) : '暂无到账记录') + '</strong>' +
+      '<small class="ad-cad-note">' + ledgerNote + '</small>' +
+      '</button>' +
+      '</div>' +
+      (s.missingFx ? '<div class="ad-fx-warn">部分持仓缺少汇率，人民币合计不完整</div>' : '') +
+      /* Zone 5：可展开指标网格 */
+      (collapsed ? '' : '<div class="ad-metrics hd-metrics">' + metrics + '</div>') +
+      /* Zone 6：底部操作栏 */
+      '<div class="ad-actions hd-actions">' + actions + '</div>' +
       '</section>';
   }
 
