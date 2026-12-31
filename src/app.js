@@ -1845,7 +1845,7 @@
         '<span class="hs-name">' + U.esc(c.label) + '</span></button>';
     }).join('');
 
-    html += '<div class="sheet-sec"><div class="sheet-sec-t">卡片配色</div>' +
+    html += '<div class="sheet-sec"><div class="sheet-sec-t">卡片点缀色</div>' +
       '<div class="hero-swatches">' + swatches + '</div>' +
       '<div class="tiny" style="margin-top:6px">只影响这台设备（不参与跨设备同步）。</div></div>' +
       '<button class="btn-block" data-act="saveMetricSettings">保存</button>' +
