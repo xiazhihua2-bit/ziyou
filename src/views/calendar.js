@@ -378,8 +378,8 @@ XJ.views.calendar = (function () {
       '<span><i style="background:var(--up)"></i>除权除息</span>' +
       '<span><i style="background:var(--payout)"></i>派息日</span>' +
       '<span class="cal-leg-sep">|</span>' +
-      '<span><i style="background:var(--up);border-radius:1px"></i>盈利</span>' +
-      '<span><i style="background:var(--down);border-radius:1px"></i>亏损</span>' +
+      '<span><i style="background:var(--pnl-up-fg);border-radius:1px"></i>盈利</span>' +
+      '<span><i style="background:var(--pnl-down-fg);border-radius:1px"></i>亏损</span>' +
       '</div>' +
       '<details class="cal-note"><summary>日期、盈亏与金额说明</summary>' +
       '<p>点击任意日期可在下方展开当日各股票盈亏明细，再次点击收回。单日盈亏基于持仓日线收盘价（含已收分红）计算，今日格子与首页「当日参考盈亏」实时同步；' +
