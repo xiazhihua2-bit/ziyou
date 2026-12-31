@@ -4895,6 +4895,29 @@ section('50 · 资产走势盈亏配色（暖红/冷绿）');
   });
 }
 
+section('51 · 移除持仓近期分红与图表防误触滑动');
+{
+  const ovSrc = fs.readFileSync(path.join(ROOT, 'src/views/overview.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8');
+  const chartSrc = fs.readFileSync(path.join(ROOT, 'src/chart.js'), 'utf8');
+  const hchartSrc = fs.readFileSync(path.join(ROOT, 'src/holder-chart.js'), 'utf8');
+  eq('51.1 overview.js 已移除近期分红模块',
+    !ovSrc.includes('近期分红') && !ovSrc.includes('recent-div') && !ovSrc.includes('recentDividends'), true);
+  eq('51.2 app.js 已移除 openRecentCalendar', !appSrc.includes('openRecentCalendar'), true);
+  eq('51.3 style.css 图表与区间条使用 touch-action:pan-y',
+    /\.xj-chart\{[^}]*touch-action:pan-y/.test(cssSrc) &&
+    /\.holder-bars\{[^}]*touch-action:pan-y/.test(cssSrc) &&
+    /\.yj-brush svg\{[^}]*touch-action:pan-y/.test(cssSrc) &&
+    /\.hd-brush \.xj-brush\{[^}]*touch-action:pan-y/.test(cssSrc), true);
+  eq('51.4 chart.js 包含触摸意图判定阈值与分流',
+    chartSrc.includes('TOUCH_HOLD_MS') && chartSrc.includes('TOUCH_SCRUB_X') &&
+    chartSrc.includes('TOUCH_SCROLL_Y') && chartSrc.includes("pointerType === 'touch'"), true);
+  eq('51.5 holder-chart.js 包含触摸意图判定阈值与分流',
+    hchartSrc.includes('TOUCH_HOLD_MS') && hchartSrc.includes('TOUCH_SCRUB_X') &&
+    hchartSrc.includes('TOUCH_SCROLL_Y') && hchartSrc.includes("pointerType === 'touch'"), true);
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
