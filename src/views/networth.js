@@ -28,6 +28,9 @@ XJ.views.networth = (function () {
     ['6m', '近6月'], ['ytd', '今年'], ['all', '全部'], ['custom', '自定义'],
   ];
   var METRICS = [['mv', '持仓市值'], ['nw', '区间收益'], ['ret', '收益率']];
+  var PROFIT_COLOR = 'var(--chart-profit)';
+  var LOSS_COLOR = 'var(--chart-loss)';
+  function trendColor(isProfit) { return isProfit ? PROFIT_COLOR : LOSS_COLOR; }
 
   /* 同一张卡挂两处（首页 + 账户分析），每处一套**独立**的控件状态：
      ns = ''    → nwMetric / nwRange / nwGran / nwBeg / nwEnd / nwCollapsed
@@ -168,7 +171,9 @@ XJ.views.networth = (function () {
     if (collapsed && isToday) {
       var minuteSeries = buildIntraday(st, metric).filter(function (item) { return item.key === metric; })[0];
       var minuteLast = minuteSeries && minuteSeries.points[minuteSeries.points.length - 1];
-      html += '<div class="nw-mini"><span class="nw-mini-v" data-anim="B">' +
+      var minuteCls = (minuteLast && (isPct || metric === 'nw'))
+        ? (minuteLast.pct < 0 ? ' down' : ' up') : '';
+      html += '<div class="nw-mini"><span class="nw-mini-v' + minuteCls + '" data-anim="B">' +
         (minuteLast ? (isPct ? U.signPct(minuteLast.pct) : U.moneySign(minuteLast.pct)) : '—') +
         '</span><span class="nw-mini-l">' + U.esc(isPct ? retLabel : metricLabel) +
         (minuteLast ? ' · ' + U.esc(st.minuteDate() || '') + ' ' + U.esc(minuteLast.date) : ' · 暂无分时数据') +
@@ -185,7 +190,10 @@ XJ.views.networth = (function () {
         if (isPct && b.twr.length) {
           miniPct = b.twr[b.twr.length - 1].idx * 100 - 100;
         }
-        mini = '<span class="nw-mini-v" data-anim="B">' +
+        var miniCls = isPct
+          ? (miniPct === null ? '' : (miniPct < 0 ? ' down' : ' up'))
+          : (metric === 'nw' ? (miniNum < 0 ? ' down' : ' up') : '');
+        mini = '<span class="nw-mini-v' + miniCls + '" data-anim="B">' +
           (isPct ? (miniPct === null ? '—' : U.signPct(miniPct)) : U.moneySign(miniNum)) + '</span>';
       }
       html += '<div class="nw-mini">' + mini +
@@ -257,8 +265,9 @@ XJ.views.networth = (function () {
       /* 日粒度：组合 + 指数都以「相对共同起点的百分比」表示 */
       var portPts = XJ.calc.rebasePercent(idxPts0, 'idx', idxPts0.length ? idxPts0[0].date : common);
       if (portPts.length >= 2) {
+        var portUp = portPts[portPts.length - 1].pct >= 0;
         chartSeries.push({
-          key: 'ret', name: '组合收益率', color: MK.METRIC_COLORS.ret, points: portPts,
+          key: 'ret', name: '组合收益率', color: trendColor(portUp), points: portPts,
         });
       }
       rawIdx.forEach(function (r) {
@@ -276,17 +285,20 @@ XJ.views.networth = (function () {
         chartSeries.push({ key: r.key, name: r.def.name, color: MK.indexColor(r.key), points: pts });
       });
     } else {
-      var color = metric === 'nw' ? MK.METRIC_COLORS.nw : MK.METRIC_COLORS.mv;
       if (metric === 'nw' && b.rangeRet) {
         /* 区间收益：曲线相对区间起点归零，从 0 起画「这个区间赚了多少」 */
         chartSeries = [{
-          key: metric, name: metricLabel, color: color,
+          key: metric, name: metricLabel, color: trendColor(b.rangeRet.gain >= 0),
           points: b.rangeRet.points.map(function (p) { return { date: p.date, pct: p.gain }; }),
         }];
       } else {
-        chartSeries = [{ key: metric, name: metricLabel, color: color, points: series.map(function (p) {
+        var pts = series.map(function (p) {
           return { date: p.date, pct: p[metric] };
-        }) }];
+        });
+        var serUp = metric === 'nw'
+          ? (pts.length ? pts[pts.length - 1].pct >= 0 : true)
+          : (pts.length >= 2 ? pts[pts.length - 1].pct >= pts[0].pct : true);
+        chartSeries = [{ key: metric, name: metricLabel, color: trendColor(serUp), points: pts }];
       }
     }
 
@@ -361,7 +373,7 @@ XJ.views.networth = (function () {
       var cur = (portSer && portSer.points.length)
         ? portSer.points[portSer.points.length - 1].pct
         : ((lastIdx && baseIdx > 0) ? Math.round((lastIdx.idx / baseIdx - 1) * 10000) / 100 : null);
-      html += '<div class="nw-amount' + (cur !== null && cur < 0 ? ' down' : '') + '" data-anim="S">' +
+      html += '<div class="nw-amount' + (cur === null ? '' : cur < 0 ? ' down' : ' up') + '" data-anim="S">' +
         (cur === null ? '—' : U.signPct(cur)) + '</div>';
       html += '<div class="tiny nw-sub">组合时间加权收益率（按日估算，含股息）· 起点 ' +
         U.esc(common || '—') + '</div>';
@@ -387,7 +399,7 @@ XJ.views.networth = (function () {
       var pv = chartSeries[0];
       var lastT = pv ? pv.points[pv.points.length - 1] : null;
       var curP = lastT ? lastT.pct : null;
-      html += '<div class="nw-amount' + (curP !== null && curP < 0 ? ' down' : '') + '" data-anim="S">' +
+      html += '<div class="nw-amount' + (curP === null ? '' : curP < 0 ? ' down' : ' up') + '" data-anim="S">' +
         (curP === null ? '—' : U.signPct(curP)) + '</div>';
       html += '<div class="tiny nw-sub">组合当日涨跌幅（较昨收） · 当日' + dayHint + '盘中' +
         (lastT ? ' · 截至 ' + U.esc(lastT.date) : '') + '</div>';
@@ -418,7 +430,10 @@ XJ.views.networth = (function () {
         ? chartSeries[0].points[chartSeries[0].points.length - 1].pct
         : (isRangeGain ? b.rangeRet.gain
           : (series.length ? series[series.length - 1][metric] : null));
-      html += '<div class="nw-amount' + (curV !== null && curV < 0 ? ' down' : '') + '" data-anim="S">' +
+      var amtCls = metric === 'nw'
+        ? (curV === null ? '' : curV < 0 ? ' down' : ' up')
+        : (curV !== null && curV < 0 ? ' down' : '');
+      html += '<div class="nw-amount' + amtCls + '" data-anim="S">' +
         (curV === null ? '—' : U.moneySign(curV)) + '</div>';
       /* 副标题：区间收益要写明「哪个区间、哪天到哪天」，并给出建仓以来累计总收益 */
       var sub = U.esc(metricLabel);
@@ -610,24 +625,24 @@ XJ.views.networth = (function () {
     var mvPts = al.points;
 
     if (mvPts.length >= 2) {
-      var color = metric === 'nw' ? MK.METRIC_COLORS.nw
-        : metric === 'ret' ? MK.METRIC_COLORS.ret : MK.METRIC_COLORS.mv;
       var name = metric === 'nw' ? '当日参考收益' : metric === 'ret' ? '组合' : '持仓市值';
 
       if (metric === 'ret') {
         var denom = U.n0(al.base);
         if (denom > 0) {
+          var retPts = mvPts.map(function (p) {
+            return { date: p.t, pct: Math.round((U.n0(p.pnl) / denom) * 10000) / 100 };
+          });
           out.push({
-            key: 'ret', name: name, color: color,
-            points: mvPts.map(function (p) {
-              return { date: p.t, pct: Math.round((U.n0(p.pnl) / denom) * 10000) / 100 };
-            }),
+            key: 'ret', name: name, color: trendColor(retPts[retPts.length - 1].pct >= 0),
+            points: retPts,
           });
         }
       } else {
         /* 全组合昨收市值 + 分时盈亏：尚未报价的持仓仍保留昨收估值，避免开盘时凭空跳增市值。 */
+        var lastPnl = U.n0(mvPts[mvPts.length - 1].pnl);
         out.push({
-          key: metric, name: name, color: color,
+          key: metric, name: name, color: trendColor(lastPnl >= 0),
           points: mvPts.map(function (p) {
             return { date: p.t, pct: Math.round((metric === 'nw' ? U.n0(p.pnl) : al.base + U.n0(p.pnl)) * 100) / 100 };
           }),
