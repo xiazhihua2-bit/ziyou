@@ -442,100 +442,6 @@ XJ.views.overview = (function () {
       '</div></div>';
   }
 
-  /* ---------------- 分红覆盖 ----------------
-   * 2026-10-05：支出按两大类展示（生存 / 品质），点分类条才展开该类具体支出（手风琴，
-   *   默认展开生存类）。点亮顺序由 calc.coverage() 决定：分红先填生存、生存全亮后才流向品质。
-   */
-  var COVER_CATS = [
-    { key: 'essential', name: '生存支出', icon: 'shield' },
-    { key: 'quality', name: '品质支出', icon: 'spark' },
-  ];
-
-  function catOf(e) { return e && e.category === 'quality' ? 'quality' : 'essential'; }
-
-  function coverageCard(st, cov, ms) {
-    /* 「已点亮」集合先算好，明细区用它排序：已覆盖排左、未覆盖排右，同组内按原顺序。 */
-    var litKeys = {};
-    cov.items.forEach(function (it) { if (it.lit) litKeys[it.key] = true; });
-    var nextKey = cov.nextItem ? cov.nextItem.key : null;
-
-    /* 展开态：两类【各自独立】的布尔集合（可同时展开；默认两类都收起）。
-       ★ 两类明细走同一个 itemIcons()，样式（间距/字号/色值/图标/对齐）天然完全一致。 */
-    var openSet = (st.ui.coverOpenCats && typeof st.ui.coverOpenCats === 'object')
-      ? st.ui.coverOpenCats : {};
-    function isOpen(cat) {
-      var v = openSet[cat];
-      return (v === undefined || v === null) ? U.FOLD.open : v === true;   // 默认折叠（不展开）
-    }
-
-    function itemIcons(cat) {
-      var list = st.state.expenses.filter(function (e) {
-        return e.enabled && catOf(e) === cat;
-      }).sort(function (a, b) {
-        var la = litKeys[a.key] ? 0 : 1;
-        var lb = litKeys[b.key] ? 0 : 1;
-        if (la !== lb) return la - lb;
-        return (a.sortOrder || 0) - (b.sortOrder || 0);
-      });
-      if (!list.length) {
-        return '<div class="tiny" style="padding:2px 2px 8px">这一类还没有支出项 —— 去 FIRE 视图的「支出分组」里给支出选分类。</div>';
-      }
-      return '<div class="cover-icons">' + list.map(function (e) {
-        var on = litKeys[e.key];
-        var cls = 'cover-icon' + (on ? ' on' : '') + (e.key === nextKey ? ' next' : '');
-        return '<button class="' + cls + '" data-act="openExpenseEditor" data-key="' + U.esc(e.key) + '">' +
-          '<span class="box">' + U.esc(e.icon || '💰') + '</span>' +
-          '<span class="nm">' + U.esc(e.label) + '</span>' +
-          '</button>';
-      }).join('') + '</div>';
-    }
-
-    var cats = COVER_CATS.map(function (c) {
-      var g = (cov.groups && cov.groups[c.key]) ||
-        { count: 0, litCount: 0, monthlyAmount: 0, progress: 0 };
-      var open = isOpen(c.key);
-      return '<button class="cover-cat' + (open ? ' open' : '') + (g.count ? '' : ' empty') +
-        '" data-act="toggleCoverCat" data-v="' + c.key + '">' +
-        '<span class="cc-ico">' + UI.icon(c.icon, 15) + '</span>' +
-        '<span class="cc-main"><span class="cc-name">' + c.name + '</span>' +
-        '<span class="cc-sub">' + U.moneySign(g.monthlyAmount, 0) + '/月 · ' +
-        g.litCount + '/' + g.count + ' 已覆盖</span></span>' +
-        '<span class="cc-right">' + (g.count ? Math.round(g.progress) + '%' : '—') +
-        '<span class="cc-caret">' + UI.icon('chevron', 13) + '</span></span>' +
-        '</button>' +
-        '<div class="bar"><i style="width:' + g.progress.toFixed(1) + '%"></i></div>' +
-        (open ? itemIcons(c.key) : '');
-    }).join('');
-
-    /* 整卡可折叠（默认展开）：折叠后仍保留卡头与「X/N 项已被覆盖」大数字，
-       明细（总进度条 + 两大类 + 口径说明）收进 .cover-body。 */
-    var collapsed = XJ.store.folded('coverCollapsed');   // 默认折叠（util.FOLD.collapsed）
-
-    return '<div class="card' + (collapsed ? ' cover-collapsed' : '') + '">' +
-      '<div class="card-head">' +
-      '<h2><span class="hd-tag is-light">STAGE COVERAGE</span>分红覆盖</h2><div class="spacer"></div>' +
-      '<span class="hint">' + U.esc(ms.name) + '</span>' +
-      '<button class="ghost-btn" data-act="gotoTab" data-tab="find">详情</button></div>' +
-      '<button class="cover-head" data-act="toggleCoverCard" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' +
-      '<span class="cov-big" style="font-size:24px;font-weight:750;letter-spacing:-.8px;color:var(--dividend)">' +
-      cov.litCount +
-      '<span style="font-size:14px;color:var(--text-3);font-weight:600">/' + cov.totalCount + '</span></span>' +
-      '<span class="muted" style="font-size:12.5px">项支出已被股息覆盖</span>' +
-      '<span class="cov-caret">' + UI.icon('chevron', 16) + '</span>' +
-      '</button>' +
-      '<div class="cover-body">' +
-      '<div class="bar"><i style="width:' + cov.overallProgress.toFixed(1) + '%"></i></div>' +
-      '<div class="cov-cats">' + cats + '</div>' +
-      '<div class="tiny" style="margin-top:6px">分红先覆盖生存支出，生存全部满足后再流向品质支出' +
-      (cov.nextItem
-        ? '；再攒 <b class="c-div">' + U.moneySign(cov.needMore) + '</b> 分红就能点亮 ' +
-        (cov.nextItem.icon || '') + U.esc(cov.nextItem.label)
-        : '；全部支出项已被股息覆盖，恭喜！') +
-      '</div>' +
-      '</div>' +
-      '</div>';
-  }
-
   /* ---------------- 持仓卡片 ----------------
    * 结构：身份行（图标 / 名称 + 实心涨跌徽章 / 代码）→ 当日分时（交易时段内）→ 四列数据。
    * 代码用市场缩写大写（SH601919），不再单独挂「沪」标签，也不再写「· 股票」。
@@ -741,7 +647,6 @@ XJ.views.overview = (function () {
     var st = XJ.store;
     var s = XJ.calc.summary(st.state, st.acc());
     var cov = XJ.calc.coverage(s.totalPredicted, st.state.expenses, 7);
-    var ms = XJ.calc.milestone(cov.overallProgress);
 
     var html = '';
     html += C.statusBanner();
@@ -767,7 +672,6 @@ XJ.views.overview = (function () {
     html += '<div class="card forecast-card"><button class="fold-head" data-act="toggleOverviewForecast" aria-expanded="' +
       !!st.ui.overviewForecast + '"><span>分红试算</span>' + UI.icon('chevron', 16) + '</button>' +
       (st.ui.overviewForecast ? (s.missingFx ? '<p class="forecast-unavailable">补齐汇率后可计算组合预测。</p>' : forecastStrip(st, s)) : '') + '</div>';
-    if (!s.missingFx) html += coverageCard(st, cov, ms);
 
     /* ---- 资产走势（市值 / 净资产曲线，卡片自带标题与折叠） ---- */
     html += XJ.views.networth.render();
