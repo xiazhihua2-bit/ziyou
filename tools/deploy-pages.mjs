@@ -26,6 +26,7 @@ const FILES = [
   ['src/anim.js', 'src/anim.js'],
   ['src/app.js', 'src/app.js'],
   ['src/calc.js', 'src/calc.js'],
+  ['src/chart.js', 'src/chart.js'],
   ['src/market.js', 'src/market.js'],
   ['src/fetcher.js', 'src/fetcher.js'],
   ['src/usdiv.js', 'src/usdiv.js'],
