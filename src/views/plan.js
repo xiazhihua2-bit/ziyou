@@ -364,7 +364,7 @@ XJ.views.plan = (function () {
     var dsum = XJ.calc.dividendSummary(st.state, st.acc(), { type: 'year' });
     return '<button class="card ds-entry" data-act="openDivSum">' +
       '<div><div class="card-head" style="margin:0"><h2><span class="ch-ico">' + UI.icon('chart', 15) + '</span>分红汇总</h2></div>' +
-      '<div class="row-s">今年已到账 ' + dsum.count + ' 笔' + (dsum.pendingTotal ? ' · 另有预计 ' + U.moneySign(dsum.pendingTotal, 0) : '') + '</div></div>' +
+      '<div class="row-s">今年已到账 ' + dsum.count + ' 笔' + (dsum.pendingTotal ? ' · 另有预计 <b class="c-receipt">' + U.moneySign(dsum.pendingTotal, 0) + '</b>' : '') + '</div></div>' +
       '<div class="spacer"></div>' +
       '<div class="ds-entry-v">' + U.moneySign(dsum.total, 0) + '</div>' +
       '<span class="chev">' + UI.icon('chevron', 15) + '</span></button>';
