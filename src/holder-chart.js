@@ -151,7 +151,21 @@ XJ.holderChart = (function () {
   }
 
   /* ---------------- 主图拖动读数 ---------------- */
-  var bound = false, active = null;
+  var TOUCH_HOLD_MS = 240;
+  var TOUCH_SCRUB_X = 10;
+  var TOUCH_SCROLL_Y = 8;
+  var bound = false, active = null, activeId = null, pending = null;
+
+  function cancelPending() {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+  }
+
+  function activate(svg, pointerId, clientX) {
+    active = svg;
+    activeId = pointerId;
+    try { svg.setPointerCapture(pointerId); } catch (err) { /* 忽略 */ }
+    showAt(svg, locate(svg, clientX));
+  }
 
   function locate(svg, clientX) {
     var rect = svg.getBoundingClientRect();
@@ -196,20 +210,51 @@ XJ.holderChart = (function () {
     bound = true;
     document.addEventListener('pointerdown', function (e) {
       var t = e.target;
+      if (e.pointerType === 'touch' && e.isPrimary === false) { cancelPending(); return; }
       var svg = t && t.closest ? t.closest('svg[data-hb]') : null;
-      if (!svg) { hideAll(); active = null; return; }
-      active = svg;
-      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-      showAt(svg, locate(svg, e.clientX));
+      if (!svg) { cancelPending(); hideAll(); active = null; activeId = null; return; }
+      if (e.pointerType === 'touch') {
+        cancelPending();
+        var p = { svg: svg, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: null };
+        p.timer = setTimeout(function () {
+          if (pending !== p) return;
+          pending = null;
+          if (!document.body.contains(p.svg)) return;
+          activate(p.svg, p.pointerId, p.x);
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) { /* 忽略 */ }
+        }, TOUCH_HOLD_MS);
+        pending = p;
+        return;
+      }
+      cancelPending();
+      activate(svg, e.pointerId, e.clientX);
       e.preventDefault();
     }, { passive: false });
     document.addEventListener('pointermove', function (e) {
+      if (pending && e.pointerId === pending.pointerId) {
+        var adx = Math.abs(e.clientX - pending.x);
+        var ady = Math.abs(e.clientY - pending.y);
+        if (ady >= TOUCH_SCROLL_Y && ady >= adx) { cancelPending(); hideAll(); return; }
+        if (adx >= TOUCH_SCRUB_X && adx > ady * 1.25) {
+          var p = pending;
+          cancelPending();
+          activate(p.svg, e.pointerId, e.clientX);
+          e.preventDefault();
+          return;
+        }
+        return;
+      }
       if (!active || !document.body.contains(active)) return;
+      if (activeId !== null && e.pointerId !== activeId) return;
       showAt(active, locate(active, e.clientX));
       e.preventDefault();
     }, { passive: false });
-    document.addEventListener('pointerup', function () { active = null; });
-    document.addEventListener('pointercancel', function () { active = null; });
+    document.addEventListener('touchmove', function (e) {
+      if (active) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('pointerup', function () { cancelPending(); active = null; activeId = null; });
+    document.addEventListener('pointercancel', function () { cancelPending(); active = null; activeId = null; });
+    window.addEventListener('scroll', cancelPending, { passive: true });
   }
 
   return {
