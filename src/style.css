@@ -20,6 +20,12 @@
   --chart-mv:#000000;
   --chart-nw:#475569;
   --chart-ret:#E8461F;
+  --chart-profit:#D9412C;          /* 资产走势 · 盈利暖红 */
+  --chart-loss:#0D8E70;            /* 资产走势 · 亏损冷绿 */
+  --chart-profit-soft:rgba(217,65,44,.11);
+  --chart-loss-soft:rgba(13,142,112,.11);
+  --chart-profit-line:rgba(217,65,44,.36);
+  --chart-loss-line:rgba(13,142,112,.36);
   --up:#E0312F;          /* 涨 · 红（中国习惯） */
   --down:#12A150;        /* 跌 · 绿 */
   --payout:#10B981;      /* 派息日 · 绿 */
@@ -127,6 +133,12 @@
     --chart-mv:#FFFFFF;
     --chart-nw:#94A3B8;
     --chart-ret:#FF5A3C;
+    --chart-profit:#FF6247;
+    --chart-loss:#20C29B;
+    --chart-profit-soft:rgba(255,98,71,.18);
+    --chart-loss-soft:rgba(32,194,155,.18);
+    --chart-profit-line:rgba(255,98,71,.42);
+    --chart-loss-line:rgba(32,194,155,.42);
     --dividend-soft:rgba(255,90,60,.16);
     --hero-bg:#080808;
     --hero-bg-2:#121212;
@@ -1639,8 +1651,8 @@ table.tbl tbody tr:active{ background:var(--card-2); }
   padding:2px 9px; border-radius:999px;
   font-size:11.5px; font-weight:650; font-variant-numeric:tabular-nums;
 }
-.nw-delta.up{ background:var(--up-soft); color:var(--up); }
-.nw-delta.down{ background:var(--down-soft); color:var(--down); }
+.nw-delta.up{ background:var(--chart-profit-soft); color:var(--chart-profit); }
+.nw-delta.down{ background:var(--chart-loss-soft); color:var(--chart-loss); }
 .nw-ctrls{ display:flex; align-items:center; gap:8px; margin:12px 0 4px; flex-wrap:wrap; }
 .nw-seg{ flex:0 0 auto; }
 .nw-seg button{ padding:4px 11px; font-size:12.5px; }
@@ -1756,7 +1768,8 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .nw-vsitem i{ width:8px; height:8px; border-radius:2px; flex:0 0 auto; }
 .nw-vsitem b{ color:var(--text); font-weight:650; font-variant-numeric:tabular-nums; }
 .nw-vsitem em{ font-style:normal; font-size:11px; }
-.nw-amount.down{ color:var(--down); }
+.nw-amount.up{ color:var(--chart-profit); }
+.nw-amount.down{ color:var(--chart-loss); }
 /* 对比图：拖动时的竖向高亮带 */
 .xj-cmp .xjc-cmpmarker{ pointer-events:none; }
 .xj-cmp .xjc-cmpbub text{ font-family:var(--font); }
@@ -2909,13 +2922,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   color:var(--text); font-weight:650; border-bottom-color:var(--text);
   background:transparent;
 }
+.nw-mini-v.up{ color:var(--chart-profit); }
+.nw-mini-v.down{ color:var(--chart-loss); }
 .nw-amount{
   font-family:var(--font);
   font-size:clamp(28px,7vw,38px); font-weight:700; letter-spacing:-.035em;
   line-height:1.1; margin:10px 0 4px;
   color:var(--text); font-variant-numeric:tabular-nums;
 }
-.nw-amount.down{ color:var(--down); }
+.nw-amount.up{ color:var(--chart-profit); }
+.nw-amount.down{ color:var(--chart-loss); }
 .nw-sub{
   font-family:var(--mono); font-size:10px; letter-spacing:.02em; color:var(--text-3);
 }
@@ -2926,8 +2942,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   border:1px solid var(--line); background:transparent;
   font-variant-numeric:tabular-nums;
 }
-.nw-delta.up{ color:var(--up); border-color:rgba(224,49,47,.32); }
-.nw-delta.down{ color:var(--down); border-color:rgba(16,185,129,.32); }
+.nw-delta.up{ color:var(--chart-profit); background:var(--chart-profit-soft); border-color:var(--chart-profit-line); }
+.nw-delta.down{ color:var(--chart-loss); background:var(--chart-loss-soft); border-color:var(--chart-loss-line); }
 .nw-ranges .chip{
   border-radius:2px; padding:4px 10px; font-size:11.5px;
   background:transparent; border:1px solid var(--line); color:var(--text-2);
@@ -2953,6 +2969,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .nw-vsitem .nw-vsnm{ color:var(--text-2); flex:1 1 auto; min-width:0; }
 .nw-vsitem b{ font-family:var(--mono); color:var(--text); font-weight:600; }
 .nw-vsitem em{ font-family:var(--mono); font-style:normal; font-size:10.5px; min-width:74px; text-align:right; }
+.nw-vsitem em.c-up{ color:var(--chart-profit); }
+.nw-vsitem em.c-down{ color:var(--chart-loss); }
 .nw-chart{ margin:10px 0 4px; }
 .nw-legend{
   font-family:var(--mono); font-size:10px; color:var(--text-2);
