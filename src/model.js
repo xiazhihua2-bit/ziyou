@@ -118,12 +118,12 @@ XJ.model = (function () {
    * 每套 = 底色渐变 + 右上角光晕 + 指标/徽章副色三件套，副色按底色微调以保证对比度。
    * 新增一套要同时改：这里的表 + style.css 的 .hero-dark[data-hero="key"] 两条规则。 */
   var HERO_COLORS = [
-    { key: 'graphite', label: '星舰碳钢' },
-    { key: 'navy',     label: '星链轨道' },
-    { key: 'teal',     label: '龙飞船舱' },
-    { key: 'umber',    label: '火星着陆' },
-    { key: 'wine',     label: '猛禽赤焰' },
-    { key: 'plum',     label: '深空星云' },
+    { key: 'graphite', label: '经典橙红' },
+    { key: 'navy',     label: '晴空蔚蓝' },
+    { key: 'teal',     label: '翡翠青绿' },
+    { key: 'umber',    label: '琥珀暖金' },
+    { key: 'wine',     label: '绯红珊瑚' },
+    { key: 'plum',     label: '暮光紫罗' },
   ];
   var HERO_COLOR_DEFAULT = 'graphite';
 
