@@ -250,7 +250,7 @@ XJ.ui = (function () {
     if (fn) { ev.preventDefault(); fn(node, ev); }
   }
 
-  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.recent-event,.cover-head,.cover-cat,.hero-swatch,.sx-ai-head';
+  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.cover-head,.cover-cat,.hero-swatch,.sx-ai-head';
   function spawnTapPulse(ev) {
     if (ev.button && ev.button !== 0) return;
     if (XJ.anim && XJ.anim.reduced()) return;
