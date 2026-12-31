@@ -379,12 +379,61 @@ const PROBE = `(async () => {
     p.payoutDate = XJ.util.today();
     p.source = 'fund';
   });
-  var event = document.querySelector('.recent-event');
-  assert(event && event.tagName === 'BUTTON', '分红事件不可点击');
-  var eventDate = event.getAttribute('data-date');
-  event.scrollIntoView({block: 'center'});
-  event.click();
-  assert(S.ui.tab === 'calendar' && S.ui.selDate === eventDate && window.scrollY === 0, '分红事件日期跳转失败');
+  assert(!document.querySelector('.recent-div, .recent-event'), '持仓页仍存在近期分红模块');
+  /* 资产走势曲线触摸防误触：竖向滑页不抢手势/不弹数据；横向拖或长按才激活；鼠标立即生效 */
+  S.commit(function (state) {
+    state.priceHistory.sh600036 = { points: [['2024-01-10', 38], ['2024-01-11', 40], ['2024-01-12', 42]] };
+  });
+  S.setUI({ nwRange: 'all', nwMetric: 'ret', nwCollapsed: false });
+  await sleep(160);
+  var cmpSvg = document.querySelector('svg[data-chart="cmp"]');
+  assert(cmpSvg, '未找到资产走势曲线 SVG');
+  assert(getComputedStyle(cmpSvg).touchAction === 'pan-y', '资产走势曲线 touch-action 应为 pan-y: ' + getComputedStyle(cmpSvg).touchAction);
+  function pe(type, x, y, el, ptype, pid) {
+    var ev = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: pid, isPrimary: true, pointerType: ptype });
+    el.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }
+  function cmpVisible() {
+    var mk = cmpSvg.querySelector('.xjc-cmpmarker');
+    return !!(mk && mk.style.display !== 'none');
+  }
+  XJ.chart.hideAll();
+  var cr = cmpSvg.getBoundingClientRect();
+  var cx = cr.left + cr.width * 0.5, cy = cr.top + cr.height * 0.5;
+  /* 轻触不弹气泡且不拦截默认事件 */
+  assert(!pe('pointerdown', cx, cy, cmpSvg, 'touch', 11), 'touch pointerdown 不应拦截滚动');
+  assert(!cmpVisible(), 'touch 轻触瞬间不应弹出读数');
+  await sleep(40);
+  pe('pointerup', cx, cy, cmpSvg, 'touch', 11);
+  assert(!cmpVisible(), 'touch 短按抬起后不应弹出读数');
+  /* 竖向滑动让给页面滚动 */
+  assert(!pe('pointerdown', cx, cy, cmpSvg, 'touch', 12), 'touch 竖滑 down 不应拦截');
+  assert(!pe('pointermove', cx + 2, cy + 24, cmpSvg, 'touch', 12), 'touch 竖滑 move 不应拦截');
+  pe('pointerup', cx + 2, cy + 24, cmpSvg, 'touch', 12);
+  assert(!cmpVisible(), 'touch 竖滑不应弹出读数');
+  /* 横向拖动激活读数 */
+  pe('pointerdown', cx, cy, cmpSvg, 'touch', 13);
+  pe('pointermove', cx + 24, cy + 2, cmpSvg, 'touch', 13);
+  assert(cmpVisible(), 'touch 横向拖动应显示读数');
+  pe('pointerup', cx + 24, cy + 2, cmpSvg, 'touch', 13);
+  XJ.chart.hideAll();
+  /* 长按 240ms 激活读数 */
+  pe('pointerdown', cx, cy, cmpSvg, 'touch', 14);
+  assert(!cmpVisible(), 'touch 长按未达阈值前不应显示读数');
+  await sleep(280);
+  assert(cmpVisible(), 'touch 长按应显示读数');
+  pe('pointerup', cx, cy, cmpSvg, 'touch', 14);
+  XJ.chart.hideAll();
+  /* 鼠标点击立即显示 */
+  pe('pointerdown', cx, cy, cmpSvg, 'mouse', 15);
+  assert(cmpVisible(), 'mouse pointerdown 应立即显示读数');
+  pe('pointerup', cx, cy, cmpSvg, 'mouse', 15);
+  XJ.chart.hideAll();
+  S.setUI({ nwCollapsed: true });
+  await sleep(150);
+  document.querySelector('.tab[data-tab="calendar"]').click();
+  await sleep(100);
   document.querySelector('.tab[data-tab="overview"]').click();
   await sleep(150);
   assert(document.documentElement.scrollWidth <= innerWidth, '手机页面横向溢出');
