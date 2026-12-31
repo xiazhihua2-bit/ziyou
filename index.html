@@ -114,6 +114,16 @@
   --ad-umber:#B45309;    --ad-umber-soft:rgba(180,83,9,.10);    --ad-umber-wash:rgba(217,119,6,.05);
   --ad-wine:#BE123C;     --ad-wine-soft:rgba(190,18,60,.10);    --ad-wine-wash:rgba(225,29,72,.05);
   --ad-plum:#6D28D9;     --ad-plum-soft:rgba(109,40,217,.10);   --ad-plum-wash:rgba(124,58,237,.05);
+  --pnl-up-fg:#B91C1C;
+  --pnl-up-sub:#991B1B;
+  --pnl-up-bg:rgba(220,38,38,.20);
+  --pnl-up-border:rgba(185,28,28,.42);
+  --pnl-down-fg:#065F46;
+  --pnl-down-sub:#064E3B;
+  --pnl-down-bg:rgba(5,150,105,.22);
+  --pnl-down-border:rgba(4,120,87,.44);
+  --pnl-today-up:#FF6B6B;
+  --pnl-today-down:#34D399;
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -190,6 +200,16 @@
     --ad-umber:#F59E0B;    --ad-umber-soft:rgba(245,158,11,.15);     --ad-umber-wash:rgba(245,158,11,.075);
     --ad-wine:#FB7185;     --ad-wine-soft:rgba(251,113,133,.15);    --ad-wine-wash:rgba(251,113,133,.075);
     --ad-plum:#A78BFA;     --ad-plum-soft:rgba(167,139,250,.15);    --ad-plum-wash:rgba(167,139,250,.075);
+    --pnl-up-fg:#FF4D4F;
+    --pnl-up-sub:#FCA5A5;
+    --pnl-up-bg:rgba(220,38,38,.30);
+    --pnl-up-border:rgba(239,68,68,.52);
+    --pnl-down-fg:#1AD57A;
+    --pnl-down-sub:#6EE7B7;
+    --pnl-down-bg:rgba(5,150,105,.32);
+    --pnl-down-border:rgba(16,185,129,.52);
+    --pnl-today-up:#B91C1C;
+    --pnl-today-down:#047857;
   }
 }
 
@@ -3199,8 +3219,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   color:var(--text);
 }
-.cal-pnl-val.up{ color:var(--up); }
-.cal-pnl-val.down{ color:var(--down); }
+.cal-pnl-val.up{ color:var(--pnl-up-fg); }
+.cal-pnl-val.down{ color:var(--pnl-down-fg); }
 .cal-pnl-sub{
   display:flex; align-items:center; justify-content:space-between; gap:6px;
   margin-top:3px; font-family:var(--mono); font-size:9.5px; color:var(--text-3);
@@ -3233,25 +3253,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   font-family:var(--mono); font-size:11.5px; line-height:1.1; font-weight:500;
 }
 .cal-pnl{
-  font-family:var(--mono); font-size:8.5px; font-weight:600; line-height:1.1;
+  font-family:var(--mono); font-size:8.5px; font-weight:700; line-height:1.1;
   letter-spacing:-.04em; min-height:10px;
   font-variant-numeric:tabular-nums; white-space:nowrap;
   max-width:100%; overflow:hidden; text-overflow:clip;
   color:var(--text-3);
 }
-.cal-pnl.up{ color:var(--up); }
-.cal-pnl.down{ color:var(--down); }
+.cal-pnl.up{ color:var(--pnl-up-fg); }
+.cal-pnl.down{ color:var(--pnl-down-fg); }
 .cal-pnl.flat{ color:var(--text-3); }
-.cal-cell.pnl-up{ background:rgba(224,49,47,.06); border-color:rgba(224,49,47,.16); }
-.cal-cell.pnl-down{ background:rgba(16,185,129,.06); border-color:rgba(16,185,129,.16); }
+.cal-cell.pnl-up{ background:var(--pnl-up-bg); border-color:var(--pnl-up-border); }
+.cal-cell.pnl-down{ background:var(--pnl-down-bg); border-color:var(--pnl-down-border); }
+.cal-cell.pnl-up:not(.today) .cal-day{ color:var(--pnl-up-sub); font-weight:650; }
+.cal-cell.pnl-down:not(.today) .cal-day{ color:var(--pnl-down-sub); font-weight:650; }
 .cal-cell.today{
   background:var(--text); color:var(--bg); border-color:var(--text); font-weight:700;
 }
 .cal-cell.today .cal-pnl{ color:var(--bg); opacity:.92; }
-.cal-cell.today .cal-pnl.up{ color:#FCA5A5; opacity:1; }
-.cal-cell.today .cal-pnl.down{ color:#6EE7B7; opacity:1; }
-:root[data-theme="light"] .cal-cell.today .cal-pnl.up{ color:#FCA5A5; }
-:root[data-theme="light"] .cal-cell.today .cal-pnl.down{ color:#6EE7B7; }
+.cal-cell.today .cal-pnl.up{ color:var(--pnl-today-up); opacity:1; }
+.cal-cell.today .cal-pnl.down{ color:var(--pnl-today-down); opacity:1; }
 .cal-cell.has{ border-color:var(--text-3); cursor:pointer; }
 .cal-cell.sel{ outline:1.5px solid var(--text); outline-offset:-1px; }
 .cal-dots{ margin-top:0; height:5px; }
@@ -3276,8 +3296,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   font-family:var(--mono); font-size:11.5px;
 }
 .cal-sel-pnl strong{ font-variant-numeric:tabular-nums; }
-.cal-sel-pnl.up strong{ color:var(--up); }
-.cal-sel-pnl.down strong{ color:var(--down); }
+.cal-sel-pnl.up{ background:var(--pnl-up-bg); border-color:var(--pnl-up-border); }
+.cal-sel-pnl.up strong{ color:var(--pnl-up-fg); }
+.cal-sel-pnl.down{ background:var(--pnl-down-bg); border-color:var(--pnl-down-border); }
+.cal-sel-pnl.down strong{ color:var(--pnl-down-fg); }
 
 /* ---- 年度总览盈亏卡片 & 12 月盈亏矩阵 ---- */
 .cal-ann-pnl{
@@ -3301,10 +3323,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .cal-ann-cell .m{ font-size:9px; color:var(--text-3); }
 .cal-ann-cell .v{ font-size:11.5px; font-weight:700; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cal-ann-cell .s{ font-size:8.5px; color:var(--text-3); }
-.cal-ann-cell.up{ background:rgba(224,49,47,.05); }
-.cal-ann-cell.up .v{ color:var(--up); }
-.cal-ann-cell.down{ background:rgba(16,185,129,.05); }
-.cal-ann-cell.down .v{ color:var(--down); }
+.cal-ann-cell.up{ background:var(--pnl-up-bg); }
+.cal-ann-cell.up .m{ color:var(--pnl-up-sub); font-weight:600; }
+.cal-ann-cell.up .v{ color:var(--pnl-up-fg); font-weight:750; }
+.cal-ann-cell.down{ background:var(--pnl-down-bg); }
+.cal-ann-cell.down .m{ color:var(--pnl-down-sub); font-weight:600; }
+.cal-ann-cell.down .v{ color:var(--pnl-down-fg); font-weight:750; }
 
 .sx-ann-div-card, .sx-ann-avg-card{
   border-radius:2px; border:1px solid var(--line); background:var(--card);
@@ -3672,8 +3696,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   font-family:var(--mono); font-size:13px; font-weight:700;
   font-variant-numeric:tabular-nums; color:var(--text);
 }
-.cdp-total.up{ color:var(--up); }
-.cdp-total.down{ color:var(--down); }
+.cdp-total.up{ color:var(--pnl-up-fg); }
+.cdp-total.down{ color:var(--pnl-down-fg); }
 .cdp-close{
   flex:0 0 auto;
   font-family:var(--mono); font-size:10px; font-weight:600;
@@ -3713,8 +3737,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .cdp-amt{ font-size:13px; font-weight:700; color:var(--text); }
 .cdp-pct{ font-style:normal; font-size:10px; color:var(--text-3); }
-.cdp-right.up .cdp-amt, .cdp-right.up .cdp-pct{ color:var(--up); }
-.cdp-right.down .cdp-amt, .cdp-right.down .cdp-pct{ color:var(--down); }
+.cdp-right.up .cdp-amt, .cdp-right.up .cdp-pct{ color:var(--pnl-up-fg); }
+.cdp-right.down .cdp-amt, .cdp-right.down .cdp-pct{ color:var(--pnl-down-fg); }
 .cdp-empty{
   padding:14px 12px; text-align:center;
   font-family:var(--mono); font-size:10.5px; color:var(--text-3);
@@ -4000,6 +4024,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   --ad-umber:#B45309;    --ad-umber-soft:rgba(180,83,9,.10);    --ad-umber-wash:rgba(217,119,6,.05);
   --ad-wine:#BE123C;     --ad-wine-soft:rgba(190,18,60,.10);    --ad-wine-wash:rgba(225,29,72,.05);
   --ad-plum:#6D28D9;     --ad-plum-soft:rgba(109,40,217,.10);   --ad-plum-wash:rgba(124,58,237,.05);
+  --pnl-up-fg:#B91C1C;
+  --pnl-up-sub:#991B1B;
+  --pnl-up-bg:rgba(220,38,38,.20);
+  --pnl-up-border:rgba(185,28,28,.42);
+  --pnl-down-fg:#065F46;
+  --pnl-down-sub:#064E3B;
+  --pnl-down-bg:rgba(5,150,105,.22);
+  --pnl-down-border:rgba(4,120,87,.44);
+  --pnl-today-up:#FF6B6B;
+  --pnl-today-down:#34D399;
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -4073,6 +4107,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
     --ad-umber:#F59E0B;    --ad-umber-soft:rgba(245,158,11,.15);     --ad-umber-wash:rgba(245,158,11,.075);
     --ad-wine:#FB7185;     --ad-wine-soft:rgba(251,113,133,.15);    --ad-wine-wash:rgba(251,113,133,.075);
     --ad-plum:#A78BFA;     --ad-plum-soft:rgba(167,139,250,.15);    --ad-plum-wash:rgba(167,139,250,.075);
+    --pnl-up-fg:#FF4D4F;
+    --pnl-up-sub:#FCA5A5;
+    --pnl-up-bg:rgba(220,38,38,.30);
+    --pnl-up-border:rgba(239,68,68,.52);
+    --pnl-down-fg:#1AD57A;
+    --pnl-down-sub:#6EE7B7;
+    --pnl-down-bg:rgba(5,150,105,.32);
+    --pnl-down-border:rgba(16,185,129,.52);
+    --pnl-today-up:#B91C1C;
+    --pnl-today-down:#047857;
   }
 
 </style>
@@ -20481,8 +20525,8 @@ XJ.views.calendar = (function () {
       '<span><i style="background:var(--up)"></i>除权除息</span>' +
       '<span><i style="background:var(--payout)"></i>派息日</span>' +
       '<span class="cal-leg-sep">|</span>' +
-      '<span><i style="background:var(--up);border-radius:1px"></i>盈利</span>' +
-      '<span><i style="background:var(--down);border-radius:1px"></i>亏损</span>' +
+      '<span><i style="background:var(--pnl-up-fg);border-radius:1px"></i>盈利</span>' +
+      '<span><i style="background:var(--pnl-down-fg);border-radius:1px"></i>亏损</span>' +
       '</div>' +
       '<details class="cal-note"><summary>日期、盈亏与金额说明</summary>' +
       '<p>点击任意日期可在下方展开当日各股票盈亏明细，再次点击收回。单日盈亏基于持仓日线收盘价（含已收分红）计算，今日格子与首页「当日参考盈亏」实时同步；' +
