@@ -37,8 +37,8 @@ XJ.views.divsummary = (function () {
       '<div class="ds-cap"><span class="hd-tag is-light">DIVIDEND LEDGER</span>登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
-      '<div class="ds-kv"><span>确认实收</span><span>' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
-      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>待核对 · 公告税前估算</span><span>' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
+      '<div class="ds-kv"><span>确认实收</span><span class="c-receipt" style="font-weight:700">' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
+      ((sum.autoAmounts.total || sum.autoAmounts.missing) ? '<div class="ds-kv"><span>待核对 · 公告税前估算</span><span class="c-receipt" style="font-weight:700">' + XJ.calc.dividendAmountText(sum.autoAmounts) + '</span></div>' : '') +
       '<div class="ds-kv"><span>登记笔数</span><span>' + sum.count + ' 笔</span></div>' +
       '<div class="ds-kv"><span>涉及标的</span><span>' + sum.bySymbolList.length + ' 只</span></div>' +
       (sum.pendingCount > 0
@@ -149,7 +149,7 @@ XJ.views.divsummary = (function () {
       if (!sum.amounts.missing) html += yearBars(sum);
     } else {
       html += '<div class="card"><div class="tiny" style="line-height:1.8">' +
-        '这个区间还没有分红到账，另有 <b class="c-div">' + XJ.calc.dividendAmountText(sum.pendingAmounts) +
+        '这个区间还没有分红到账，另有 <b class="c-div c-receipt">' + XJ.calc.dividendAmountText(sum.pendingAmounts) +
         '</b> 预计到账（' + sum.pendingCount + ' 笔）。公告派息日后会生成待核对估算。</div></div>';
     }
 
