@@ -104,6 +104,7 @@
   --pnl-down-border:rgba(4,120,87,.44);
   --pnl-today-up:#FF6B6B;
   --pnl-today-down:#34D399;
+  --receipt-red:#D92D20;
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -190,6 +191,7 @@
     --pnl-down-border:rgba(16,185,129,.52);
     --pnl-today-up:#B91C1C;
     --pnl-today-down:#047857;
+    --receipt-red:#FF4D4F;
   }
 }
 
@@ -1358,10 +1360,10 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .float-mask{ position:fixed; inset:0; z-index:65; background:var(--scrim); animation:fadeIn .16s ease; }
 
 /* ==================== 柱状图（年度总览） ==================== */
-.bars{ display:flex; align-items:stretch; gap:4px; height:148px; padding:0 2px; }
+.bars{ display:flex; align-items:stretch; gap:4px; height:148px; padding:16px 2px 0; }
 .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; height:100%; background:none; padding:0; }
 .bar-col .amt{ font-size:9px; color:var(--dividend); font-weight:700; white-space:nowrap; flex:0 0 auto; }
-.bar-col .barv{ width:100%; max-width:26px; border-radius:5px 5px 3px 3px; background:var(--dividend-mid); transition:height .4s cubic-bezier(.25,.8,.3,1); flex:0 0 auto; min-height:4px; }
+.bar-col .barv{ width:100%; max-width:26px; border-radius:5px 5px 3px 3px; background:var(--dividend-mid); transition:height .4s cubic-bezier(.25,.8,.3,1); flex:0 1 auto; min-height:4px; }
 .bar-col.zero .barv{ background:var(--fill); height:4px !important; }
 .bar-col.sel .barv{ background:var(--dividend); }
 .bar-col .mm{ font-size:9.5px; color:var(--text-3); flex:0 0 auto; }
@@ -3909,3 +3911,49 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 @media (max-width:340px){
   .annual-div-card .ad-metrics{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==================== 分红到账数字统一红色 ==================== */
+.c-receipt,
+.sx-ann-div-val,
+.sx-ann-avg-val,
+.annual-forecast-total,
+.annual-forecast-heading strong,
+.bars .bar-col .amt,
+.forecast-bars .bar-col .amt.is-val,
+.ds-total,
+.ds-kv > span.c-receipt:last-child,
+.ds-pend > span:last-child,
+.ds-entry-v,
+.ds-amt,
+.ds-rec-a,
+.ds-year-amt,
+.pp-total,
+.pp-amt,
+.cal-banner b,
+.cal-banner.is-payout b,
+.pend-card.sx-manifest .pend-sub b,
+.pend-card.sx-manifest .pi-amt,
+.calendar-event .row-v.c-div,
+.tx-div .c-div,
+.recover-grid .rc.accent .v,
+.annual-div-card .hd-daily-amount,
+.annual-div-card .hd-receipts-amount:not(.is-empty),
+.annual-div-card .ad-metric [data-anim-key="receivedThisYear"]{ color:var(--receipt-red); }
+.sx-ann-avg-val .tiny{ color:var(--text-3); }
+.annual-forecast-total.is-empty{ color:var(--text-2); }
+.cdp-div{ color:var(--receipt-red); background:rgba(220,38,38,.12); }
+
+/* ==================== 未来预测年份：按公司分色堆叠柱状图 ==================== */
+.forecast-stack{
+  display:flex; flex-direction:column-reverse; overflow:hidden; width:100%; max-width:26px;
+  flex:0 1 auto; min-height:4px; border-radius:5px 5px 3px 3px; background:var(--fill);
+}
+.forecast-seg{ display:block; width:100%; min-height:2.5px; transition:opacity .16s ease; }
+.forecast-seg + .forecast-seg{ border-bottom:1px solid var(--card); }
+.forecast-bars .sel .forecast-stack{ outline:2px solid var(--text); outline-offset:1.5px; }
+.forecast-bars .sel .mm{ color:var(--receipt-red); font-weight:700; }
+.forecast-company-legend{ gap:6px 12px; justify-content:center; margin-top:12px; }
+.fc-leg-item{ display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-2); min-width:0; }
+.fc-leg-item i{ display:inline-block; width:8px; height:8px; border-radius:2px; flex:0 0 8px; margin-right:0; }
+.fc-leg-nm{ max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fc-sym-dot{ display:inline-block; width:8px; height:8px; border-radius:2px; flex:0 0 8px; margin-right:5px; vertical-align:0; }
