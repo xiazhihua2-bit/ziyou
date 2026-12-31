@@ -195,91 +195,8 @@ const PROBE = `(async () => {
   await sleep(400);
 
   var body = document.getElementById('view-body');
-  var cats = Array.prototype.slice.call(document.querySelectorAll('.cover-cat'));
-  out.cover = {
-    catCount: cats.length,
-    labels: cats.map(function (c) { return (c.querySelector('.cc-name') || {}).textContent; }),
-    subs: cats.map(function (c) { return (c.querySelector('.cc-sub') || {}).textContent; }),
-    openDefault: JSON.stringify(XJ.store.ui.coverOpenCats),
-    iconsOnOpen: document.querySelectorAll('.cover-icons .cover-icon').length,
-    litIcons: document.querySelectorAll('.cover-icons .cover-icon.on').length,
-    hasNote: (body.textContent || '').indexOf('分红先覆盖生存支出') >= 0,
-  };
-
-  /* 独立展开：点生存 → 只开生存（2 项）；再点品质 → 两类同时展开（3 项） */
-  var eBtn = document.querySelector('.cover-cat[data-v="essential"]');
-  if (eBtn) { eBtn.click(); await sleep(260); }
-  out.accordion = {
-    uiAfterEssential: JSON.stringify(XJ.store.ui.coverOpenCats),
-    iconsAfterEssential: document.querySelectorAll('.cover-icons .cover-icon').length,
-  };
-  var qBtn = document.querySelector('.cover-cat[data-v="quality"]');
-  if (qBtn) { qBtn.click(); await sleep(280); }
-  /* 两类同时展开：明细块应有两个，且样式逐项一致 */
-  var blocks = Array.prototype.slice.call(document.querySelectorAll('.cover-icons'));
-  var styleOf = function (blk) {
-    var b = blk.querySelector('.cover-icon .box');
-    var n = blk.querySelector('.cover-icon .nm');
-    var cb = b ? getComputedStyle(b) : null;
-    var cn = n ? getComputedStyle(n) : null;
-    return cb ? { w: cb.width, h: cb.height, r: cb.borderRadius, fs: cb.fontSize, bg: cb.backgroundColor }
-      : null;
-  };
-  out.accordion.uiBoth = JSON.stringify(XJ.store.ui.coverOpenCats);
-  out.accordion.blocksBoth = blocks.length;
-  out.accordion.iconsBoth = document.querySelectorAll('.cover-icons .cover-icon').length;
-  out.accordion.styleA = blocks[0] ? styleOf(blocks[0]) : null;
-  out.accordion.styleB = blocks[1] ? styleOf(blocks[1]) : null;
-  out.accordion.labelsBoth = Array.prototype.slice.call(document.querySelectorAll('.cover-icons .cover-icon .nm')).map(function (n) { return n.textContent; });
-  out.accordion.qualityLit = document.querySelectorAll('.cover-icons .cover-icon.on').length;
-
-  /* 再点品质单独收起 → 只剩生存 2 项 */
-  var qBtn2 = document.querySelector('.cover-cat[data-v="quality"]');
-  if (qBtn2) { qBtn2.click(); await sleep(260); }
-  out.accordion.collapsedIcons = document.querySelectorAll('.cover-icons .cover-icon').length;
-  out.accordion.uiAfterCollapse = JSON.stringify(XJ.store.ui.coverOpenCats);
-
-  /* ---- 分红覆盖卡整卡折叠：折叠后卡头与 X/N 大数字仍在，明细收起 ---- */
-  var covCard = document.querySelector('.card .cover-head') ? document.querySelector('.card .cover-head').closest('.card') : null;
-  out.fold = {
-    defaultExpanded: XJ.store.ui.coverCollapsed === true,
-    bigText: (document.querySelector('.cover-head .cov-big') || {}).textContent,
-    bodyVisibleBefore: (function () {
-      var b = document.querySelector('.cover-body');
-      return b ? getComputedStyle(b).display !== 'none' : false;
-    })(),
-    catsBefore: document.querySelectorAll('.cover-cat').length,
-  };
-  var foldBtn = document.querySelector('.cover-head');
-  if (foldBtn) { foldBtn.click(); await sleep(300); }
-  out.fold.afterClick = {
-    ui: XJ.store.ui.coverCollapsed,
-    cls: covCard2Class(),
-    bigStillVisible: !!document.querySelector('.cover-head .cov-big'),
-    bodyVisible: (function () {
-      var b = document.querySelector('.cover-body');
-      return b ? getComputedStyle(b).display !== 'none' : false;
-    })(),
-    caret: (function () {
-      var c = document.querySelector('.cover-head .cov-caret');
-      return c ? getComputedStyle(c).transform : null;
-    })(),
-  };
-  function covCard2Class() {
-    var el = document.querySelector('.card.cover-collapsed');
-    return el ? 'cover-collapsed' : '';
-  }
-  /* 再点一次应恢复展开 */
-  var foldBtn2 = document.querySelector('.cover-head');
-  if (foldBtn2) { foldBtn2.click(); await sleep(300); }
-  out.fold.afterSecond = {
-    ui: XJ.store.ui.coverCollapsed,
-    /* 折叠是 CSS 隐藏（display:none），DOM 节点仍在 —— 必须看 computed 而不是节点数 */
-    bodyVisible: (function () {
-      var b = document.querySelector('.cover-body');
-      return b ? getComputedStyle(b).display !== 'none' : false;
-    })(),
-  };
+  out.coverRemoved = !document.querySelector('.cover-head, .cover-cat, .cover-icons') &&
+    (body.textContent || '').indexOf('分红覆盖') < 0;
 
   /* ---- 持仓卡价格行：主位涨跌% / 次位现价 / 价差已删除 ---- */
   var pxRow = document.querySelector('.hc-intra');
@@ -827,40 +744,8 @@ try {
 
   if (out.fatal) bad(out.fatal);
   else {
-    const cv = out.cover || {};
-    if (cv.catCount === 2 && cv.labels.join('/') === '生存支出/品质支出')
-      ok('② 分红覆盖 = 两大类（' + cv.labels.join(' / ') + '）');
-    else bad('分类条异常 ' + JSON.stringify(cv.labels));
-    if (cv.openDefault === '{"essential":false,"quality":false}' && cv.iconsOnOpen === 0)
-      ok('① 两类默认都收起');
-    else bad('默认态异常 ' + cv.openDefault + ' icons=' + cv.iconsOnOpen);
-    if (cv.hasNote) ok('② 口径说明小字在位'); else bad('缺少「分红先覆盖生存支出」说明');
-
-    const ac = out.accordion || {};
-    if (ac.iconsAfterEssential === 2) ok('① 点生存 → 只展开生存（2 项）');
-    else bad('生存展开异常 ' + JSON.stringify(ac));
-    if (ac.uiBoth === '{"essential":true,"quality":true}' && ac.blocksBoth === 2 && ac.iconsBoth === 3)
-      ok('★ 两类可同时展开（明细块 2 个 / 共 3 项）');
-    else bad('同时展开异常 ' + JSON.stringify(ac));
-    if (ac.styleA && ac.styleB && JSON.stringify(ac.styleA) === JSON.stringify(ac.styleB))
-      ok('★ 生存/品质明细样式逐项一致（' + JSON.stringify(ac.styleA) + '）');
-    else bad('两类明细样式不一致 A=' + JSON.stringify(ac.styleA) + ' B=' + JSON.stringify(ac.styleB));
-    if (ac.qualityLit === 0) ok('★ 生存未满 → 品质项全灰（分红不流向品质）'); else bad('品质项被错误点亮');
-    if (ac.collapsedIcons === 2 && ac.uiAfterCollapse === '{"essential":true,"quality":false}')
-      ok('① 再点品质可单独收起（生存保持展开）');
-    else bad('单独收起异常 ' + JSON.stringify(ac));
-
-    const fd = out.fold || {};
-    /* 全站折叠默认值已统一为「默认折叠」（util.FOLD.collapsed） */
-    if (fd.defaultExpanded && fd.bodyVisibleBefore === false)
-      ok('① 覆盖卡默认折叠（明细收起，与全站默认一致）');
-    else bad('默认态异常 ' + JSON.stringify(fd));
-    const fc = fd.afterClick || {};
-    if (fc.ui === false && fc.cls === '' && fc.bodyVisible === true && fc.bigStillVisible)
-      ok('★ 点标题行展开：明细出现，X/N 大数字始终保留（' + (fd.bigText || '').trim() + '）');
-    else bad('展开异常 ' + JSON.stringify(fc));
-    const fs2 = fd.afterSecond || {};
-    if (fs2.ui === true && fs2.bodyVisible === false) ok('① 再点一次收起（明细隐藏）'); else bad('收起异常 ' + JSON.stringify(fs2));
+    if (out.coverRemoved) ok('② 持仓页已移除「分红覆盖」模块');
+    else bad('持仓页仍残留「分红覆盖」模块');
 
     const px = out.price || {};
     if (px.rowExists && px.chgText && /[+-]?\d/.test(px.chgText)) ok('② 价格行始终显示（涨跌% 主位：' + px.chgText + '）');
