@@ -156,7 +156,7 @@ XJ.views.calendar = (function () {
       '<span class="pend-title"><b>' + pend.count + '</b> 只持仓等待除权窗口</span>' +
       '<span class="pend-sub" data-anim="A">预计入账 <b>' + XJ.calc.dividendAmountText(pend.amounts) + '</b>' +
       (pend.undatedTotal > 0
-        ? '<i class="pend-subnote" data-anim="A">含 ' + XJ.calc.dividendAmountText(pend.undatedAmounts) + ' 除权日待定</i>'
+        ? '<i class="pend-subnote" data-anim="A">含 <b class="c-receipt">' + XJ.calc.dividendAmountText(pend.undatedAmounts) + '</b> 除权日待定</i>'
         : '') +
       '</span>' +
       '</span>' +
@@ -458,28 +458,42 @@ XJ.views.calendar = (function () {
       '</section>';
   }
 
-  function annualDetail(rows, right, describe) {
+  var FORECAST_PALETTE = [
+    '#3B82F6', '#F59E0B', '#10B981', '#EC4899',
+    '#8B5CF6', '#06B6D4', '#F97316', '#6366F1',
+    '#14B8A6', '#E11D48', '#84CC16', '#A855F7',
+    '#0EA5E9', '#D97706', '#22C55E', '#F43F5E',
+  ];
+  function forecastCompanyColor(idx) {
+    if (idx < FORECAST_PALETTE.length) return FORECAST_PALETTE[idx];
+    return 'hsl(' + Math.round((idx * 137.508) % 360) + ', 68%, 52%)';
+  }
+
+  function annualDetail(rows, right, describe, colorMap) {
     return '<div class="list">' + rows.map(function (r) {
       var name = XJ.store.symbolName(r.symbol);
+      var dot = colorMap && colorMap[r.symbol]
+        ? '<i class="fc-sym-dot" style="background:' + U.esc(colorMap[r.symbol]) + '" aria-hidden="true"></i>'
+        : '';
       return '<button class="list-row" data-act="openSymbol" data-symbol="' + U.esc(r.symbol) + '">' +
         UI.avatar(name, r.symbol, 38, C.logoFor(r.symbol)) +
-        '<div class="row-main"><div class="row-t"><span class="nm">' + U.esc(name) + '</span></div>' +
+        '<div class="row-main"><div class="row-t">' + dot + '<span class="nm">' + U.esc(name) + '</span></div>' +
         '<div class="row-s">' + U.esc(describe(r)) + '</div></div>' +
-        '<div class="row-right"><div class="row-v c-div">' + right(r) + '</div></div>' +
+        '<div class="row-right"><div class="row-v c-div c-receipt">' + right(r) + '</div></div>' +
         '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
     }).join('') + '</div>';
   }
 
-  function receiptDetail(st, rows) {
+  function receiptDetail(st, rows, colorMap) {
     return annualDetail(rows, function (r) {
       return XJ.usdiv.moneyText(st.state, r.symbol, r.amount, undefined, r.exDividendDate);
     }, function (r) {
       return XJ.market.displayCode(r.symbol) + ' · ' + r.exDividendDate + ' 到账 · ' +
         U.qtyText(r.qtyAtRecord) + ' 股 × ' + U.money(r.perShareAmount, 4);
-    });
+    }, colorMap);
   }
 
-  function forecastDetail(st, rows) {
+  function forecastDetail(st, rows, colorMap) {
     return annualDetail(rows, function (r) {
       return XJ.usdiv.moneyText(st.state, r.symbol, r.amount);
     }, function (r) {
@@ -492,30 +506,45 @@ XJ.views.calendar = (function () {
       if (r.needsReview) basis += ' · 资格待核对';
       return basis + ' · ' + (r.source === 'scheduled' && !r.estimatedQty ? '登记 ' : '预计 ') +
         U.qtyText(r.qty) + ' 股 × ' + U.money(r.perShare, 4) + ' ' + XJ.market.currency(r.symbol);
-    });
+    }, colorMap);
   }
 
-  function forecastBars(av, forecast, receivedMonths, selected) {
+  function forecastBars(st, av, forecast, receivedMonths, selected, monthBySym, barSyms, colorOfSym) {
     var totals = forecast.monthAmounts.map(function (amounts, i) { return amounts.total + av.months[i]; });
     var max = Math.max.apply(null, totals.concat([1]));
-    return '<div class="card"><div class="bars forecast-bars">' + totals.map(function (total, i) {
+    var barsHtml = totals.map(function (total, i) {
       var month = i + 1, actual = receivedMonths[i], expected = forecast.monthAmounts[i];
       var selection = month === selected;
-      var height = total > 0 ? Math.max(6, total / max * 100) : 0;
+      var height = total > 0 ? Math.max(8, total / max * 100) : 0;
+      var symMap = monthBySym[i] || {};
+      var segs = barSyms.map(function (sym) {
+        var val = symMap[sym] || 0;
+        if (val <= 0) return '';
+        var name = st.symbolName(sym);
+        return '<i class="forecast-seg" data-symbol="' + U.esc(sym) + '" title="' +
+          U.esc(name + ' ' + U.moneySign(val, 0)) + '" style="flex-grow:' + val.toFixed(4) +
+          ';background:' + U.esc(colorOfSym[sym]) + '"></i>';
+      }).join('');
+      var topAmt = (expected.missing || actual.missing)
+        ? '<span class="amt" aria-hidden="true">待折算</span>'
+        : (selection && total > 0 ? '<span class="amt is-val" aria-hidden="true">' + U.moneySign(total, 0) + '</span>' : '');
       var label = month + '月' +
         (actual.total || actual.missing ? '，已登记 ' + XJ.calc.dividendAmountText(actual) : '') +
         (forecast.byMonth[i].length ? '，预计 ' + XJ.calc.dividendAmountText(expected) : '，暂无预测数据');
       return '<button class="bar-col' + (selection ? ' sel' : '') + '" data-act="selAnnualMonth" data-m="' + month +
         '" aria-pressed="' + selection + '" aria-label="' + U.esc(label) + '">' +
-        (expected.missing || actual.missing ? '<span class="amt" aria-hidden="true">待折算</span>' : '') +
-        '<span class="forecast-stack" style="height:' + height + '%">' +
-        (av.months[i] > 0 ? '<i class="forecast-actual" style="flex-grow:' + av.months[i] + '"></i>' : '') +
-        (expected.total > 0 ? '<i class="forecast-expected" style="flex-grow:' + expected.total + '"></i>' : '') +
+        topAmt +
+        '<span class="forecast-stack" style="height:' + height + '%">' + segs +
         '</span><span class="mm">' + month + '</span></button>';
-    }).join('') + '</div><div class="bar-legend">' +
-      (av.count ? '<span><i class="forecast-actual"></i>已登记</span>' : '') +
-      '<span><i class="forecast-expected"></i>预计到账</span><span><i style="background:var(--fill)"></i>暂无数据</span>' +
-      '</div></div>';
+    }).join('');
+    var legendHtml = barSyms.length
+      ? barSyms.map(function (sym) {
+        return '<span class="fc-leg-item"><i style="background:' + U.esc(colorOfSym[sym]) +
+          '" aria-hidden="true"></i><span class="fc-leg-nm">' + U.esc(st.symbolName(sym)) + '</span></span>';
+      }).join('')
+      : '<span><i style="background:var(--fill)"></i>暂无预测数据</span>';
+    return '<div class="card"><div class="bars forecast-bars">' + barsHtml +
+      '</div><div class="bar-legend forecast-company-legend">' + legendHtml + '</div></div>';
   }
 
   function renderForecast(st, av, forecast, isCurYear, curMonth) {
@@ -527,22 +556,53 @@ XJ.views.calendar = (function () {
       if (month) received[month - 1].push(r);
     });
     var receivedMonths = received.map(function (rows) { return XJ.calc.dividendAmounts(st.state, rows, true); });
+    var monthBySym = av.months.map(function () { return {}; });
+    var symTotals = {}, symInBars = {};
+    function addSymAmount(mi, sym, amt, inBar) {
+      if (!sym) return;
+      if (symTotals[sym] === undefined) symTotals[sym] = 0;
+      if (amt > 0) {
+        symTotals[sym] += amt;
+        if (inBar) {
+          monthBySym[mi][sym] = (monthBySym[mi][sym] || 0) + amt;
+          symInBars[sym] = true;
+        }
+      }
+    }
+    for (var mi = 0; mi < 12; mi++) {
+      received[mi].forEach(function (r) {
+        addSymAmount(mi, r.symbol, XJ.calc.dividendAmounts(st.state, [r], true).total || 0, true);
+      });
+      forecast.byMonth[mi].forEach(function (r) {
+        addSymAmount(mi, r.symbol, XJ.calc.dividendAmounts(st.state, [r], false).total || 0, true);
+      });
+    }
+    forecast.undated.forEach(function (r) {
+      addSymAmount(0, r.symbol, XJ.calc.dividendAmounts(st.state, [r], false).total || 0, false);
+    });
+    var orderedSyms = Object.keys(symTotals).sort(function (a, b) {
+      return (symTotals[b] - symTotals[a]) || a.localeCompare(b);
+    });
+    var colorOfSym = {};
+    orderedSyms.forEach(function (sym, idx) { colorOfSym[sym] = forecastCompanyColor(idx); });
+    var barSyms = orderedSyms.filter(function (sym) { return symInBars[sym]; });
+
     var monthRows = forecast.byMonth[selected - 1], recorded = received[selected - 1];
     var html = '<div class="card annual-forecast-card"><div class="sx-kicker">DIVIDEND FORECAST</div>' +
       '<div class="tiny">' + av.year + ' 年预计到账分红</div>' +
-      '<div class="annual-forecast-total">' + (first ? XJ.calc.dividendAmountText(forecast.amounts) : '暂无预测数据') + '</div>' +
-      (av.count ? '<div class="tiny">已登记 ' + XJ.calc.dividendAmountText(av.amounts) + '</div>' : '') + '</div>';
-    html += forecastBars(av, forecast, receivedMonths, selected);
+      '<div class="annual-forecast-total' + (first ? '' : ' is-empty') + '">' + (first ? XJ.calc.dividendAmountText(forecast.amounts) : '暂无预测数据') + '</div>' +
+      (av.count ? '<div class="tiny">已登记 <b class="c-receipt">' + XJ.calc.dividendAmountText(av.amounts) + '</b></div>' : '') + '</div>';
+    html += forecastBars(st, av, forecast, receivedMonths, selected, monthBySym, barSyms, colorOfSym);
     html += '<div class="section-title annual-forecast-heading"><span>' + selected + '月预计到账</span>' +
       (monthRows.length ? '<strong>' + XJ.calc.dividendAmountText(forecast.monthAmounts[selected - 1]) + '</strong>' : '') + '</div>' +
-      (monthRows.length ? forecastDetail(st, monthRows) : '<div class="card tiny forecast-empty">暂无预测数据</div>');
+      (monthRows.length ? forecastDetail(st, monthRows, colorOfSym) : '<div class="card tiny forecast-empty">暂无预测数据</div>');
     if (recorded.length) {
       html += '<div class="section-title annual-forecast-heading"><span>' + selected + '月已登记</span><strong>' +
-        XJ.calc.dividendAmountText(receivedMonths[selected - 1]) + '</strong></div>' + receiptDetail(st, recorded);
+        XJ.calc.dividendAmountText(receivedMonths[selected - 1]) + '</strong></div>' + receiptDetail(st, recorded, colorOfSym);
     }
     if (forecast.undated.length) {
       html += '<div class="section-title annual-forecast-heading"><span>日期待定</span><strong>' +
-        XJ.calc.dividendAmountText(forecast.undatedAmounts) + '</strong></div>' + forecastDetail(st, forecast.undated) +
+        XJ.calc.dividendAmountText(forecast.undatedAmounts) + '</strong></div>' + forecastDetail(st, forecast.undated, colorOfSym) +
         '<p class="tiny">日期待定金额单列，年度预测合计仅含已归入月份的金额。</p>';
     }
     return html + '<details class="cal-note"><summary>预测口径</summary><p>优先采用已公告方案，其余按近 12 个月的派息月份和每股金额推算。' +
@@ -613,7 +673,7 @@ XJ.views.calendar = (function () {
     var monthAmounts = XJ.calc.dividendAmounts(st.state, monthRecords, true);
     html += '<div class="section-title" style="display:flex;align-items:center">' +
       '<span>' + selMonth + '月到账明细</span><span style="flex:1"></span>' +
-      '<span class="c-div" style="font-weight:700">' + XJ.calc.dividendAmountText(monthAmounts) + '</span></div>';
+      '<span class="c-div c-receipt" style="font-weight:700">' + XJ.calc.dividendAmountText(monthAmounts) + '</span></div>';
 
     if (!monthRecords.length) {
       html += '<div class="card"><div class="tiny" style="text-align:center;padding:14px 0">该月没有到账记录。</div></div>';
