@@ -10,7 +10,39 @@ XJ.chart = (function () {
   var U = XJ.util;
 
   var W = 360, H = 220;
-  var PL = 6, PR = 46, PT = 16, PB = 26;      // 左/右/上/下内边距（右侧留给纵轴标签）
+  var PL = 6, PR = 52, PT = 16, PB = 26;      // 左/右/上/下内边距（右侧留给纵轴等宽标签）
+
+  /** 格式化纵轴刻度：若默认格式化出现重复标签（窄区间常见），自动提高小数精度 */
+  function formatTicks(ticks, fmtY, unit) {
+    var labels = ticks.map(function (t) { return fmtY(t); });
+    var seen = {}, dup = false;
+    for (var i = 0; i < labels.length; i++) {
+      if (seen[labels[i]]) { dup = true; break; }
+      seen[labels[i]] = 1;
+    }
+    if (!dup || ticks.length < 2) return labels;
+    var step = Math.abs(ticks[1] - ticks[0]);
+    if (unit === '%' || unit === 'yield') {
+      var dec = step < 0.1 ? 2 : 1;
+      return ticks.map(function (t) { return t.toFixed(dec) + '%'; });
+    }
+    if (Math.max.apply(null, ticks.map(Math.abs)) >= 1e8) {
+      return ticks.map(function (t) { return (t / 1e8).toFixed(step < 1e7 ? 3 : 2) + '亿'; });
+    }
+    if (Math.max.apply(null, ticks.map(Math.abs)) >= 1e4) {
+      return ticks.map(function (t) { return (t / 1e4).toFixed(step < 1e3 ? 3 : 2) + '万'; });
+    }
+    return ticks.map(function (t) { return U.money(t, step < 1 ? 2 : 0); });
+  }
+
+  /** 气泡金额格式：中小金额保留精确到分，大额紧凑展示 */
+  function fmtBubMoney(v) {
+    var n = Number(v);
+    var sign = n < 0 ? '-¥' : '¥';
+    var a = Math.abs(n);
+    if (a < 100000) return sign + U.money(a, 2);
+    return sign + U.moneyCompact(a);
+  }
 
   /** 把区间切成 3~5 个"整齐"的刻度（1/2/5 × 10^n 步长） */
   function niceScale(min, max, count) {
@@ -99,17 +131,18 @@ XJ.chart = (function () {
       ' data-series="' + esc(JSON.stringify(series.map(function (p) { return { d: p.date, v: p.mv }; }))) + '">';
 
     svg += '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.24"/>' +
-      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>';
+      '<stop offset="0%" style="stop-color:' + color + '" stop-opacity="0.18"/>' +
+      '<stop offset="100%" style="stop-color:' + color + '" stop-opacity="0"/></linearGradient></defs>';
 
     /* 网格线 + 纵轴金额刻度 */
-    sc.ticks.forEach(function (t) {
+    var yLabels = formatTicks(sc.ticks, fmtY, 'money');
+    sc.ticks.forEach(function (t, ti) {
       var y = py(t);
       if (y < y0 - 1.5 || y > y1 + 1.5) return;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:var(--line)" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="10" style="fill:var(--text-3)">' +
-        esc(fmtY(t)) + '</text>';
+        '" style="stroke:var(--line-2)" stroke-width="0.7"/>';
+      svg += '<text x="' + (x1 + 6) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" style="fill:var(--text-3)">' +
+        esc(yLabels[ti]) + '</text>';
     });
 
     svg += '<path d="' + area + '" fill="url(#' + gid + ')"/>';
@@ -127,18 +160,18 @@ XJ.chart = (function () {
     var fmtX = opts.xFormat === 'ymd' ? ymdShort : shortDate;
     idxs.forEach(function (i) {
       var anchor = (i === 0) ? 'start' : (i === n - 1) ? 'end' : 'middle';
-      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 16) + '" font-size="10" ' +
+      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 16) + '" font-size="9" font-family="var(--mono)" ' +
         'style="fill:var(--text-3)" text-anchor="' + anchor + '">' + esc(fmtX(series[i].date)) + '</text>';
     });
 
-    /* 标记组（拖动时显示） */
+    /* 标记组（拖动时显示 · spacex.com 黑白极简遥测读数框） */
     svg += '<g class="xjc-marker" style="display:none">' +
-      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="3 3"/>' +
-      '<circle class="xjc-dot" r="4.5" fill="#fff" stroke="' + color + '" stroke-width="2.5"/>' +
+      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
+      '<circle class="xjc-dot" r="3.6" style="fill:var(--bg);stroke:' + color + '" stroke-width="2"/>' +
       '<g class="xjc-bub">' +
-      '<rect rx="7" width="94" height="33" fill="rgba(28,28,30,0.92)"/>' +
-      '<text class="xjc-bub-v" x="47" y="14.5" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle"></text>' +
-      '<text class="xjc-bub-d" x="47" y="26.5" font-size="9" fill="rgba(255,255,255,0.72)" text-anchor="middle"></text>' +
+      '<rect rx="1" width="98" height="33" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
+      '<text class="xjc-bub-v" x="49" y="14.5" font-size="10.5" font-weight="700" font-family="var(--mono)" fill="#FFFFFF" text-anchor="middle"></text>' +
+      '<text class="xjc-bub-d" x="49" y="26.5" font-size="8.5" font-family="var(--mono)" fill="rgba(255,255,255,0.62)" text-anchor="middle"></text>' +
       '</g></g>';
 
     svg += '</svg>';
@@ -155,7 +188,7 @@ XJ.chart = (function () {
    *   · 支持蜡烛图（指数的 OHLC 已换算成相对起点的收益率）
    */
   var CW = 360, CH = 196;
-  var CPL = 8, CPR = 46, CPT = 14, CPB = 24;
+  var CPL = 8, CPR = 52, CPT = 14, CPB = 24;
 
   function renderCompare(seriesList, opts) {
     opts = opts || {};
@@ -221,18 +254,20 @@ XJ.chart = (function () {
       })) + '">';
 
     svg += '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + (seriesList[0].color || '#E8461F') + '" stop-opacity="0.16"/>' +
-      '<stop offset="100%" stop-color="' + (seriesList[0].color || '#E8461F') + '" stop-opacity="0"/></linearGradient></defs>';
+      '<stop offset="0%" style="stop-color:' + (seriesList[0].color || '#FFFFFF') + '" stop-opacity="0.16"/>' +
+      '<stop offset="100%" style="stop-color:' + (seriesList[0].color || '#FFFFFF') + '" stop-opacity="0"/></linearGradient></defs>';
 
     /* 0% 基准线单独强调（对比图里 0 轴最有意义） */
-    sc.ticks.forEach(function (t) {
+    var cmpYLabels = formatTicks(sc.ticks, fmtY, opts.unit || '%');
+    sc.ticks.forEach(function (t, ti) {
       var y = py(t);
       if (y < y0 - 1.5 || y > y1 + 1.5) return;
       var isZero = Math.abs(t) < 1e-9;
       svg += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + x1 + '" y2="' + y.toFixed(1) +
-        '" style="stroke:' + (isZero ? 'var(--text-3)' : 'var(--line)') + '" stroke-width="1" stroke-dasharray="3 4"/>';
-      svg += '<text x="' + (x1 + 5) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" style="fill:' +
-        (isZero ? 'var(--text-2)' : 'var(--text-3)') + '">' + esc(fmtY(t)) + '</text>';
+        '" style="stroke:' + (isZero ? 'var(--text-3)' : 'var(--line-2)') + '" stroke-width="' + (isZero ? '0.9' : '0.7') + '"' +
+        (isZero ? ' stroke-dasharray="3 3"' : '') + '/>';
+      svg += '<text x="' + (x1 + 6) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" font-family="var(--mono)" style="fill:' +
+        (isZero ? 'var(--text-2)' : 'var(--text-3)') + '">' + esc(cmpYLabels[ti]) + '</text>';
     });
 
     /* 自定义基准虚线（如覆盖率卡的 100% 🎉）：独立于刻度线，只在值落在量程内时画 */
@@ -286,15 +321,21 @@ XJ.chart = (function () {
     }
 
     /* 曲线 */
-    seriesList.forEach(function (s) {
+    seriesList.forEach(function (s, si) {
       var d = s.points.map(function (p, i) {
         return (i ? 'L' : 'M') + px(di[p.date]).toFixed(1) + ' ' + py(p.pct).toFixed(1);
       }).join('');
       if (!d) return;
-      svg += '<path d="' + d + '" fill="none" stroke="' + (s.color || '#E8461F') +
-        '" stroke-width="' + (s.width || 1.8) + '"' +
+      var scol = s.color || '#FFFFFF';
+      svg += '<path d="' + d + '" fill="none" style="stroke:' + scol + '"' +
+        ' stroke-width="' + (s.width || 1.6) + '"' +
         (s.dash ? ' stroke-dasharray="' + esc(s.dash) + '" stroke-linecap="butt"' : ' stroke-linecap="round"') +
         ' stroke-linejoin="round"/>';
+      if (si === 0 && seriesList.length === 1 && s.points.length) {
+        var ep = s.points[s.points.length - 1];
+        svg += '<circle cx="' + px(di[ep.date]).toFixed(1) + '" cy="' + py(ep.pct).toFixed(1) +
+          '" r="2.4" style="fill:' + scol + '"/>';
+      }
     });
 
     /* 散点标记（如「除权除息日」）—— 画在曲线之上、拖动标记之下。
@@ -338,7 +379,7 @@ XJ.chart = (function () {
     }
     idxs.forEach(function (i) {
       var anchor = (i === 0) ? 'start' : (i === n - 1) ? 'end' : 'middle';
-      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 15) + '" font-size="9.5" style="fill:var(--text-3)" ' +
+      svg += '<text x="' + px(i).toFixed(1) + '" y="' + (y1 + 15) + '" font-size="9" font-family="var(--mono)" style="fill:var(--text-3)" ' +
         'text-anchor="' + anchor + '">' + esc(ymdShort(dates[i])) + '</text>';
     });
 
@@ -361,17 +402,20 @@ XJ.chart = (function () {
     });
     var bubH = seriesList.length * rowH + 16;
     svg += '<g class="xjc-cmpmarker" style="display:none">' +
-      '<rect class="xjc-band" y="' + y0 + '" width="14" height="' + (y1 - y0) + '" fill="#E8A87C" fill-opacity="0.18" rx="2"/>' +
-      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-3)" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<rect class="xjc-band" y="' + y0 + '" width="12" height="' + (y1 - y0) + '" style="fill:var(--text)" fill-opacity="0.06"/>' +
+      '<line class="xjc-vline" y1="' + y0 + '" y2="' + y1 + '" style="stroke:var(--text-2)" stroke-width="1" stroke-dasharray="2 3"/>' +
+      seriesList.map(function (s, r) {
+        return '<circle class="xjc-cmpdot" data-row="' + r + '" r="3.4" style="fill:var(--bg);stroke:' + (s.color || '#FFFFFF') + ';display:none" stroke-width="1.8"/>';
+      }).join('') +
       '<g class="xjc-cmpbub">' +
-      '<rect rx="7" width="' + bubW + '" height="' + bubH + '" fill="rgba(28,28,30,0.92)"/>' +
-      '<text class="xjc-cmpd" x="11" y="12" font-size="9" fill="rgba(255,255,255,0.66)"></text>' +
+      '<rect rx="1" width="' + bubW + '" height="' + bubH + '" fill="rgba(0,0,0,0.94)" stroke="rgba(255,255,255,0.28)" stroke-width="0.8"/>' +
+      '<text class="xjc-cmpd" x="10" y="12" font-size="8.5" font-family="var(--mono)" fill="rgba(255,255,255,0.62)"></text>' +
       seriesList.map(function (s, r) {
         return '<g class="xjc-cmprow" data-row="' + r + '">' +
-          '<circle cx="10" cy="' + (18 + r * rowH + 4) + '" r="3" fill="' + (s.color || '#fff') + '"/>' +
-          '<text class="xjc-cmpn" x="18" y="' + (21 + r * rowH + 4) + '" font-size="9.5" fill="rgba(255,255,255,0.8)"></text>' +
+          '<rect x="8" y="' + (18 + r * rowH + 1.5) + '" width="4.5" height="4.5" style="fill:' + (s.color || '#FFFFFF') + '"/>' +
+          '<text class="xjc-cmpn" x="17" y="' + (21 + r * rowH + 4) + '" font-size="9" fill="rgba(255,255,255,0.82)"></text>' +
           '<text class="xjc-cmpv" x="' + (bubW - 8) + '" y="' + (21 + r * rowH + 4) +
-          '" font-size="9.5" font-weight="700" fill="#fff" text-anchor="end"></text>' +
+          '" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="#FFFFFF" text-anchor="end"></text>' +
           '</g>';
       }).join('') +
       '</g></g>';
@@ -589,7 +633,10 @@ XJ.chart = (function () {
     var by = Math.max(0, y0 + 2);
     g.querySelector('.xjc-cmpbub').setAttribute('transform', 'translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')');
     g.querySelector('.xjc-cmpd').textContent = data.dates[i];
+    var lo = +svg.getAttribute('data-lo'), hi = +svg.getAttribute('data-hi');
+    var span = (hi - lo) || 1;
     var rowNodes = g.querySelectorAll('.xjc-cmprow');
+    var dotNodes = g.querySelectorAll('.xjc-cmpdot');
     var unit = data.unit || '%';
     Array.prototype.forEach.call(rowNodes, function (node, r) {
       var row = rows[r];
@@ -597,27 +644,62 @@ XJ.chart = (function () {
       var v = row.vals[i];
       var nameEl = node.querySelector('.xjc-cmpn');
       var valEl = node.querySelector('.xjc-cmpv');
+      var dotEl = dotNodes[r];
       nameEl.textContent = row.name;
-      if (v === null || v === undefined) valEl.textContent = '—';
-      else if (unit === 'yield') valEl.textContent = Number(v).toFixed(2) + '%';
-      else if (unit === '%') valEl.textContent = (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
-      /* 金额用紧凑写法（¥12.35万），避免大额数字把气泡撑爆或反过来被截断 */
-      else valEl.textContent = (v < 0 ? '-¥' : '¥') + U.moneyCompact(Math.abs(v));
+      if (v === null || v === undefined) {
+        valEl.textContent = '—';
+        if (dotEl) dotEl.style.display = 'none';
+      } else {
+        if (unit === 'yield') valEl.textContent = Number(v).toFixed(2) + '%';
+        else if (unit === '%') valEl.textContent = (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+        else valEl.textContent = fmtBubMoney(v);
+        if (dotEl && isFinite(lo) && isFinite(hi)) {
+          var py = y1 - (Number(v) - lo) / span * (y1 - y0);
+          dotEl.setAttribute('cx', px.toFixed(1));
+          dotEl.setAttribute('cy', py.toFixed(1));
+          dotEl.style.display = '';
+        }
+      }
       /* 超出气泡宽度的名字截断，避免压到数值 */
       if (nameEl.textContent.length > 6) nameEl.textContent = nameEl.textContent.slice(0, 6) + '…';
     });
   }
 
   /* ---------------- 拖动查看 ---------------- */
+  var TOUCH_HOLD_MS = 240;
+  var TOUCH_SCRUB_X = 10;
+  var TOUCH_SCROLL_Y = 8;
+  var BRUSH_DRAG_X = 6;
   var bound = false;
   var active = null;
+  var activeId = null;
+  var pending = null;
+  var brushPending = null;
+
+  function cancelPending() {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+    brushPending = null;
+  }
+
+  function activateChart(svg, pointerId, clientX) {
+    active = svg;
+    activeId = pointerId;
+    try { svg.setPointerCapture(pointerId); } catch (err) { /* 忽略 */ }
+    showAnyAt(svg, locate(svg, clientX));
+  }
 
   function locate(svg, clientX) {
     var rect = svg.getBoundingClientRect();
     var ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
-    ratio = ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
+    var vb = (svg.getAttribute('viewBox') || '').trim().split(/\s+/);
+    var vw = +vb[2] || CW;
+    var x0 = +svg.getAttribute('data-x0');
+    var x1 = +svg.getAttribute('data-x1');
+    var vx = ratio * vw;
+    var t = (x1 > x0) ? (vx - x0) / (x1 - x0) : ratio;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
     var n = +svg.getAttribute('data-n') || 2;
-    return Math.round(ratio * (n - 1));
+    return Math.round(t * (n - 1));
   }
 
   function showAt(svg, i) {
@@ -642,12 +724,12 @@ XJ.chart = (function () {
     dot.setAttribute('cx', px.toFixed(1));
     dot.setAttribute('cy', py.toFixed(1));
 
-    var bw = 94, bh = 33;
+    var bw = 98, bh = 33;
     var bx = Math.max(0, Math.min(W - bw, px - bw / 2));
     var by = Math.max(0, py - bh - 10);
     g.querySelector('.xjc-bub').setAttribute('transform',
       'translate(' + bx.toFixed(1) + ',' + by.toFixed(1) + ')');
-    g.querySelector('.xjc-bub-v').textContent = '¥' + U.moneyCompact(p.v);
+    g.querySelector('.xjc-bub-v').textContent = fmtBubMoney(p.v);
     g.querySelector('.xjc-bub-d').textContent = p.d;
   }
 
@@ -691,6 +773,7 @@ XJ.chart = (function () {
 
     document.addEventListener('pointerdown', function (e) {
       var t = e.target;
+      if (e.pointerType === 'touch' && e.isPrimary === false) { cancelPending(); return; }
       /* brush 必须抢在主图之前分流：它的 SVG 只有 data-brush 没有 data-chart，
          若走下面那条分支会被当成「点图表外」直接忽略掉。 */
       var bsvg = t && t.closest ? t.closest('svg[data-brush]') : null;
@@ -711,25 +794,64 @@ XJ.chart = (function () {
           if (handle) mode = handle.getAttribute('data-side') === 'l' ? 'l' : 'r';
           else if (t.closest && t.closest('.xjc-brush-sel')) mode = 'pan';
           else mode = (Math.abs(idx - cur[0]) <= Math.abs(idx - cur[1])) ? 'l' : 'r';
+          if (e.pointerType === 'touch') {
+            cancelPending();
+            brushPending = { svg: bsvg, key: bsvg.getAttribute('data-brush'), mode: mode,
+              grabIdx: idx, begIdx: cur[0], endIdx: cur[1],
+              pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+            return;
+          }
+          cancelPending();
           brushDrag = { svg: bsvg, key: bsvg.getAttribute('data-brush'), mode: mode,
-            grabIdx: idx, begIdx: cur[0], endIdx: cur[1], moved: false };
+            grabIdx: idx, begIdx: cur[0], endIdx: cur[1], pointerId: e.pointerId, moved: false };
           try { bsvg.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
           hideAll();
           active = null;
+          activeId = null;
           e.preventDefault();
           return;
         }
       }
       var svg = t && t.closest ? t.closest('svg[data-chart]') : null;
-      if (!svg) { hideAll(); active = null; return; }     // 点图表外 → 收起
-      active = svg;
-      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
-      showAnyAt(svg, locate(svg, e.clientX));
+      if (!svg) { cancelPending(); hideAll(); active = null; activeId = null; return; }     // 点图表外 → 收起
+      if (e.pointerType === 'touch') {
+        cancelPending();
+        var p = { svg: svg, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: null };
+        p.timer = setTimeout(function () {
+          if (pending !== p) return;
+          pending = null;
+          if (!document.body.contains(p.svg)) return;
+          activateChart(p.svg, p.pointerId, p.x);
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) { /* 忽略 */ }
+        }, TOUCH_HOLD_MS);
+        pending = p;
+        return;
+      }
+      cancelPending();
+      activateChart(svg, e.pointerId, e.clientX);
       e.preventDefault();
     }, { passive: false });
 
     document.addEventListener('pointermove', function (e) {
+      if (brushPending && e.pointerId === brushPending.pointerId) {
+        var bdx = Math.abs(e.clientX - brushPending.x);
+        var bdy = Math.abs(e.clientY - brushPending.y);
+        if (bdy >= TOUCH_SCROLL_Y && bdy >= bdx) { brushPending = null; return; }
+        if (bdx >= BRUSH_DRAG_X && bdx > bdy * 1.15) {
+          brushDrag = { svg: brushPending.svg, key: brushPending.key, mode: brushPending.mode,
+            grabIdx: brushPending.grabIdx, begIdx: brushPending.begIdx, endIdx: brushPending.endIdx,
+            pointerId: e.pointerId, moved: false };
+          brushPending = null;
+          try { brushDrag.svg.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+          hideAll();
+          active = null;
+          activeId = null;
+        } else {
+          return;
+        }
+      }
       if (brushDrag) {
+        if (brushDrag.pointerId != null && e.pointerId !== brushDrag.pointerId) return;
         /* 拖动中途若发生整页重渲染（离线时失败的行情请求会 notify()），
            手上的 SVG 会脱离文档 —— 按 chartKey 把它找回来继续拖，别让手势断掉。
            重新找回时选区以 ui 里记着的范围为准（视图层每次变化都会同步过去）。 */
@@ -758,13 +880,32 @@ XJ.chart = (function () {
         e.preventDefault();
         return;
       }
+      if (pending && e.pointerId === pending.pointerId) {
+        var adx = Math.abs(e.clientX - pending.x);
+        var ady = Math.abs(e.clientY - pending.y);
+        if (ady >= TOUCH_SCROLL_Y && ady >= adx) { cancelPending(); hideAll(); return; }
+        if (adx >= TOUCH_SCRUB_X && adx > ady * 1.25) {
+          var p = pending;
+          cancelPending();
+          activateChart(p.svg, e.pointerId, e.clientX);
+          e.preventDefault();
+          return;
+        }
+        return;
+      }
       if (!active || !document.body.contains(active)) return;
+      if (activeId !== null && e.pointerId !== activeId) return;
       showAnyAt(active, locate(active, e.clientX));
       e.preventDefault();
     }, { passive: false });
 
+    document.addEventListener('touchmove', function (e) {
+      if (active || brushDrag) e.preventDefault();
+    }, { passive: false });
+
     /* 抬起后**保留**读数（同花顺也是抬起后仍显示），点别处才收起 */
     document.addEventListener('pointerup', function () {
+      cancelPending();
       if (brushDrag) {
         var d = brushDrag;
         brushDrag = null;
@@ -773,11 +914,15 @@ XJ.chart = (function () {
         return;
       }
       active = null;
+      activeId = null;
     });
     document.addEventListener('pointercancel', function () {
+      cancelPending();
       if (brushDrag) { brushDrag = null; return; }
       active = null;
+      activeId = null;
     });
+    window.addEventListener('scroll', cancelPending, { passive: true });
   }
 
   /** 读 brush 当前选区下标（从 DOM 反推，避免另存一份状态导致不同步） */
