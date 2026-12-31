@@ -85,6 +85,15 @@
   --shadow-lg:var(--glass-shadow-lg);
   --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-t:env(safe-area-inset-top, 0px);
+  --card-surface:rgba(255,255,255,.92);
+  --tabbar-surface:linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(245,245,245,.98) 100%);
+  --tabbar-border:rgba(0,0,0,.14);
+  --ad-graphite:#E8461F; --ad-graphite-soft:rgba(232,70,31,.10); --ad-graphite-wash:rgba(232,70,31,.035);
+  --ad-navy:#0284C7;     --ad-navy-soft:rgba(2,132,199,.10);    --ad-navy-wash:rgba(2,132,199,.05);
+  --ad-teal:#0D9488;     --ad-teal-soft:rgba(13,148,136,.10);   --ad-teal-wash:rgba(13,148,136,.05);
+  --ad-umber:#B45309;    --ad-umber-soft:rgba(180,83,9,.10);    --ad-umber-wash:rgba(217,119,6,.05);
+  --ad-wine:#BE123C;     --ad-wine-soft:rgba(190,18,60,.10);    --ad-wine-wash:rgba(225,29,72,.05);
+  --ad-plum:#6D28D9;     --ad-plum-soft:rgba(109,40,217,.10);   --ad-plum-wash:rgba(124,58,237,.05);
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -152,6 +161,15 @@
     --brush-line:#FFFFFF;
     --glow-warm:rgba(0,0,0,0);
     --glow-cool:rgba(0,0,0,0);
+    --card-surface:rgba(10,10,12,.86);
+    --tabbar-surface:linear-gradient(180deg, rgba(10,10,10,.88) 0%, rgba(0,0,0,.96) 100%);
+    --tabbar-border:rgba(255,255,255,.16);
+    --ad-graphite:#FF5A3C; --ad-graphite-soft:rgba(255,90,60,.15);   --ad-graphite-wash:rgba(255,90,60,.06);
+    --ad-navy:#38BDF8;     --ad-navy-soft:rgba(56,189,248,.15);      --ad-navy-wash:rgba(56,189,248,.075);
+    --ad-teal:#2DD4BF;     --ad-teal-soft:rgba(45,212,191,.15);      --ad-teal-wash:rgba(45,212,191,.075);
+    --ad-umber:#F59E0B;    --ad-umber-soft:rgba(245,158,11,.15);     --ad-umber-wash:rgba(245,158,11,.075);
+    --ad-wine:#FB7185;     --ad-wine-soft:rgba(251,113,133,.15);    --ad-wine-wash:rgba(251,113,133,.075);
+    --ad-plum:#A78BFA;     --ad-plum-soft:rgba(167,139,250,.15);    --ad-plum-wash:rgba(167,139,250,.075);
   }
 }
 
@@ -1145,12 +1163,12 @@ table.tbl tbody tr:active{ background:var(--card-2); }
 .hero-swatch:active{ transform:scale(.96); }
 .hero-swatch.active{ border-color:var(--dividend); color:var(--text); font-weight:600; }
 .hs-dot{ width:22px; height:22px; border-radius:7px; flex:0 0 auto; box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18); }
-.hs-dot[data-hero="graphite"]{ background:#12161D; }
-.hs-dot[data-hero="navy"]{ background:#0E1A2E; }
-.hs-dot[data-hero="teal"]{ background:#092A25; }
-.hs-dot[data-hero="umber"]{ background:#261A0C; }
-.hs-dot[data-hero="wine"]{ background:#291019; }
-.hs-dot[data-hero="plum"]{ background:#19132E; }
+.hs-dot[data-hero="graphite"]{ background:var(--ad-graphite); }
+.hs-dot[data-hero="navy"]{ background:var(--ad-navy); }
+.hs-dot[data-hero="teal"]{ background:var(--ad-teal); }
+.hs-dot[data-hero="umber"]{ background:var(--ad-umber); }
+.hs-dot[data-hero="wine"]{ background:var(--ad-wine); }
+.hs-dot[data-hero="plum"]{ background:var(--ad-plum); }
 
 /* ---- 分红覆盖卡：整卡折叠（折叠后仍留卡头与 X/N 大数字） ---- */
 .cover-head{
@@ -3089,14 +3107,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .sx-sp-arc-svg{ width:100%; max-width:200px; height:auto; display:block; }
 
-/* ---- 底栏 Webcast 透明黑底渐变边栏 ---- */
+/* ---- 底栏 Webcast 透明渐变边栏（随主题令牌切换） ---- */
 .tabbar-inner{
-  background:linear-gradient(180deg, rgba(10,10,10,.88) 0%, rgba(0,0,0,.96) 100%);
-  border:1px solid rgba(255,255,255,.16);
-}
-:root[data-theme="light"] .tabbar-inner{
-  background:linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(245,245,245,.98) 100%);
-  border:1px solid rgba(0,0,0,.14);
+  background:var(--tabbar-surface);
+  border:1px solid var(--tabbar-border);
 }
 .tabbar-inner .tab{ letter-spacing:.06em; }
 
@@ -3427,8 +3441,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 :root[data-theme="light"] .sx-sl-dot,
 :root[data-theme="light"] .sx-bg-sat{ filter:drop-shadow(0 0 3px rgba(2,132,199,.30)); }
 .sx-beacon{ animation:sxLiveBlink 1.3s ease-in-out infinite; }
-.card{ background:rgba(10,10,12,.86); }
-:root[data-theme="light"] .card{ background:rgba(255,255,255,.90); }
+.card{ background:var(--card-surface); }
 
 /* ==================== 全屏开场直播动画增强（三分栏 + 星链 + AI GNC） ==================== */
 .sx-sp-grid-bg{
@@ -3691,3 +3704,184 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .cal-week, .cal-grid{ grid-template-columns:repeat(7, minmax(0, 1fr)); }
 .cal-cell{ min-width:0; overflow:hidden; }
 .nw-mini{ min-height:26px; }
+
+/* ==================== 预计年度分红卡（主题自适应重构） ====================
+ * 底面/边框/文字/阴影完全跟随 --card-surface / --card-2 / --line / --text，
+ * 浅色、深色、跟随系统（auto）四态均与相邻 .earnings-card 和其他模块一致；
+ * data-hero 仅切换 6 款语义化点缀色（--ad-accent / --ad-accent-soft / --ad-wash）。 */
+.annual-div-card{
+  --ad-accent:var(--ad-graphite);
+  --ad-accent-soft:var(--ad-graphite-soft);
+  --ad-wash:var(--ad-graphite-wash);
+  display:flex; flex-direction:column;
+  padding:20px; position:relative; overflow:hidden;
+  background-color:var(--card-surface);
+  background-image:radial-gradient(130% 95% at 100% 0%, var(--ad-wash) 0%, transparent 66%);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  color:var(--text);
+}
+.annual-div-card[data-hero="navy"]{
+  --ad-accent:var(--ad-navy); --ad-accent-soft:var(--ad-navy-soft); --ad-wash:var(--ad-navy-wash);
+}
+.annual-div-card[data-hero="teal"]{
+  --ad-accent:var(--ad-teal); --ad-accent-soft:var(--ad-teal-soft); --ad-wash:var(--ad-teal-wash);
+}
+.annual-div-card[data-hero="umber"]{
+  --ad-accent:var(--ad-umber); --ad-accent-soft:var(--ad-umber-soft); --ad-wash:var(--ad-umber-wash);
+}
+.annual-div-card[data-hero="wine"]{
+  --ad-accent:var(--ad-wine); --ad-accent-soft:var(--ad-wine-soft); --ad-wash:var(--ad-wine-wash);
+}
+.annual-div-card[data-hero="plum"]{
+  --ad-accent:var(--ad-plum); --ad-accent-soft:var(--ad-plum-soft); --ad-wash:var(--ad-plum-wash);
+}
+.annual-div-card::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:2px;
+  background:linear-gradient(90deg, var(--ad-accent) 0%, var(--text) 68%, transparent 100%);
+  opacity:.88; pointer-events:none;
+}
+.annual-div-card::after{ display:none; }
+.ad-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.ad-title{
+  display:inline-flex; align-items:center; gap:7px; min-width:0;
+  font-size:14.5px; font-weight:650; letter-spacing:.02em; color:var(--text-2);
+}
+.ad-tick{
+  width:3px; height:13px; border-radius:1.5px; background:var(--ad-accent);
+  flex:0 0 auto; display:inline-block;
+}
+.ad-badge{
+  display:inline-flex; align-items:center; flex-shrink:0;
+  font-size:10.5px; font-weight:600; letter-spacing:.02em;
+  color:var(--text-2); padding:3px 9px; border-radius:999px;
+  background:var(--card-2); border:1px solid var(--line);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ad-hero{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:14px 0 12px;
+}
+.ad-main{ flex:1 1 auto; min-width:0; }
+.annual-div-card .ad-amount{
+  margin:0;
+  font-size:clamp(26px, 7.2vw, 36px); font-weight:750; letter-spacing:-.9px;
+  line-height:1.12; color:var(--ad-accent);
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.annual-div-card .ad-amount .cur{
+  font-size:.56em; font-weight:600; margin-right:2px; color:var(--ad-accent); opacity:.9;
+}
+.ad-subrow{
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px 7px;
+  margin-top:6px; font-size:12px; color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.ad-sub-item b{ color:var(--text); font-weight:650; }
+.ad-sub-dot{ color:var(--text-3); }
+.ad-ring{
+  position:relative; width:60px; height:60px; flex:0 0 60px;
+  display:flex; align-items:center; justify-content:center;
+}
+.ad-ring-svg{ width:100%; height:100%; display:block; }
+.ad-ring-txt{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; line-height:1.1; pointer-events:none;
+}
+.ad-ring-txt b{ font-size:12px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+.ad-ring-txt small{ font-size:8.5px; color:var(--text-3); margin-top:1px; }
+.ad-today{
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px;
+  padding:7px 10px; margin-bottom:10px;
+  background:var(--card-2); border:1px solid var(--line-2); border-left:2.5px solid var(--text-3);
+  border-radius:var(--radius); font-size:12px; font-variant-numeric:tabular-nums;
+}
+.ad-today.is-up{ border-left-color:var(--up); }
+.ad-today.is-down{ border-left-color:var(--down); }
+.ad-today-val{ font-weight:650; }
+.ad-today-note{ font-size:10.5px; color:var(--text-3); }
+.annual-div-card .ad-cadence{
+  display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.25fr); gap:0; margin:0;
+  min-height:88px;
+  background:var(--card-2); border:1px solid var(--line-2);
+  border-radius:var(--radius); overflow:hidden;
+}
+.annual-div-card .ad-cad-cell{
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:3px;
+  min-width:0; min-height:44px; padding:11px;
+  background:transparent; border:0; border-radius:0; text-align:left;
+}
+.annual-div-card .ad-cad-cell + .ad-cad-cell{ border-left:1px solid var(--line-2); }
+.annual-div-card .hd-receipts{
+  cursor:pointer; padding-right:12px; position:relative;
+  transition:background .15s ease;
+}
+.annual-div-card .hd-receipts:active{ background:var(--fill); }
+.annual-div-card .ad-cad-top{
+  display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%;
+}
+.annual-div-card .ad-cad-top svg{ color:var(--text-3); flex:0 0 auto; position:static; }
+.annual-div-card .ad-cad-lbl{
+  font-size:11.5px; font-weight:550; color:var(--text-2); letter-spacing:.02em;
+}
+.annual-div-card .ad-cad-val{
+  font-size:clamp(14.5px, 4vw, 17px); font-weight:700; line-height:21px; min-height:21px;
+  color:var(--text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.annual-div-card .ad-cad-val.is-empty{ font-size:14px; font-weight:600; line-height:21px; min-height:21px; color:var(--text-2); }
+.annual-div-card .ad-cad-note{
+  font-size:10px; line-height:1.45; min-height:29px; color:var(--text-3);
+  white-space:normal; overflow:visible;
+}
+.ad-fx-warn{
+  margin-top:8px; padding:6px 10px; border-radius:var(--radius);
+  background:var(--card-2); border:1px solid var(--line-2);
+  font-size:11px; color:var(--text-2);
+}
+.annual-div-card .ad-metrics{
+  display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;
+  margin-top:10px; padding:0; border:0; background:transparent;
+}
+.annual-div-card .ad-metric{
+  padding:9px 10px; border-radius:var(--radius);
+  background:var(--card-2); border:1px solid var(--line-2); min-width:0;
+}
+.annual-div-card .ad-metric .k{
+  font-size:11px; color:var(--text-2);
+  display:flex; align-items:center; gap:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.annual-div-card .ad-metric .v{
+  font-size:15px; font-weight:700; letter-spacing:-.3px; margin-top:3px;
+  color:var(--text); font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.annual-div-card .ad-metric.accent .v{ color:var(--ad-accent); }
+.annual-div-card.collapsed .ad-metrics{ display:none; }
+.annual-div-card .ad-actions{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:12px; padding-top:10px; border-top:1px solid var(--line-2);
+}
+@media (min-width:860px){
+  .annual-div-card .ad-cadence,
+  .annual-div-card .ad-metrics{ margin-bottom:12px; }
+  .annual-div-card .ad-actions{ margin-top:auto; }
+}
+.annual-div-card .ad-act-btn{
+  min-height:36px; padding:4px 6px; border-radius:var(--radius);
+  font-size:12px; font-weight:600; color:var(--text-2);
+  display:inline-flex; align-items:center; gap:5px; font-family:var(--font);
+}
+.annual-div-card .ad-act-btn:active{ background:var(--card-2); color:var(--text); opacity:1; }
+@media (max-width:360px){
+  .annual-div-card{ padding:16px; }
+  .ad-ring{ width:54px; height:54px; flex-basis:54px; }
+  .annual-div-card .ad-cad-cell{ padding:9px 10px; }
+}
+@media (max-width:340px){
+  .annual-div-card .ad-metrics{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
