@@ -714,15 +714,15 @@ const PROBE = `
     document.querySelector('[data-act="toggleHero"]').click();
     await sleep(90);
     out.subviews.heroCollapsed = XJ.store.state.settings.heroCollapsed === true;
-    out.subviews.heroMetricsHidden = !document.querySelector('.hero-dark .hd-metrics');
+    out.subviews.heroMetricsHidden = !document.querySelector('.overview-hero .hd-metrics');
     /* 测算带也要跟着收起（它在卡内、指标网格下方） */
-    out.subviews.hfHiddenWhenCollapsed = !document.querySelector('.hero-dark .hd-forecast');
-    var expandBtn = document.querySelector('.hero-dark.collapsed [data-act="toggleHero"]');
+    out.subviews.hfHiddenWhenCollapsed = !document.querySelector('.overview-hero .hd-forecast');
+    var expandBtn = document.querySelector('.overview-hero.collapsed [data-act="toggleHero"]');
     out.subviews.heroExpandBtnVisible = !!(expandBtn && (expandBtn.getClientRects().length > 0));
     if (expandBtn) {
       expandBtn.click(); await sleep(90);
       out.subviews.heroReexpanded = XJ.store.state.settings.heroCollapsed === false;
-      out.subviews.heroMetricsBack = !!document.querySelector('.hero-dark .hd-metrics');
+      out.subviews.heroMetricsBack = !!document.querySelector('.overview-hero .hd-metrics');
       out.subviews.hfStillClosedAfterExpand = !document.querySelector('.forecast-card .hd-forecast');
       document.querySelector('[data-act="toggleOverviewForecast"]').click();
       out.subviews.hfBackAfterExpand = !!document.querySelector('.forecast-card .hd-forecast');
