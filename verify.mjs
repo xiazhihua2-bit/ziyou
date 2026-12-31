@@ -4735,6 +4735,166 @@ section('49 · 个股详情页分红历史折叠（年度每股分红 / 分红�
   eq('49.6 symbol.js 分红记录接入折叠头', symSrc.includes('data-act="toggleFoldRecs"') && symSrc.includes("folded('foldRecs')"), true);
 }
 
+section('50 · 资产走势盈亏配色（暖红/冷绿）');
+{
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8');
+  const darkIdx = cssSrc.indexOf('@media (prefers-color-scheme: dark)');
+  const lightCss = darkIdx >= 0 ? cssSrc.slice(0, darkIdx) : cssSrc;
+  const darkCss = darkIdx >= 0 ? cssSrc.slice(darkIdx) : '';
+  eq('50.1 浅色 :root 定义 --chart-profit / --chart-loss',
+    /--chart-profit:/.test(lightCss) && /--chart-loss:/.test(lightCss), true);
+  eq('50.2 深色 :root 定义 --chart-profit / --chart-loss',
+    /--chart-profit:/.test(darkCss) && /--chart-loss:/.test(darkCss), true);
+  eq('50.3 style.css 定义 .nw-amount.up/down 与 .nw-mini-v.up/down',
+    cssSrc.includes('.nw-amount.up{') && cssSrc.includes('.nw-amount.down{') &&
+    cssSrc.includes('.nw-mini-v.up{') && cssSrc.includes('.nw-mini-v.down{'), true);
+
+  /* 在隔离沙箱中加载 networth 视图，验证历史与当日分时曲线、大数字、折叠态的盈亏配色 */
+  const nwBox = {
+    window: { XJ: { views: {}, ui: { icon: () => '' } } },
+    console, Math, JSON, Object, Array, String, Number, Boolean, RegExp, Error,
+    parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
+    encodeURIComponent, decodeURIComponent, Date: FakeDate,
+    requestAnimationFrame: (fn) => fn(),
+  };
+  nwBox.globalThis = nwBox;
+  vm.createContext(nwBox);
+  for (const f of ['src/util.js', 'src/market.js', 'src/model.js', 'src/chart.js', 'src/calc.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), nwBox, { filename: f });
+  }
+  const nwXJ = nwBox.window.XJ;
+  nwXJ.ui = { icon: () => '' };
+  let rev = 1;
+  function makeMockState(p0, p1, indexCompare) {
+    return {
+      version: 1,
+      accounts: [{ accountId: 'acc_1', name: '主账户', type: 'BROKER', sortOrder: 1 }],
+      symbols: { sh600036: { symbol: 'sh600036', name: '招商银行', costMethod: 'weighted' } },
+      transactions: [{ txId: 't1', accountId: 'acc_1', symbol: 'sh600036', action: 'BUY', date: '2026-09-01', quantity: 100, price: p0, fee: 0, createdAt: '2026-09-01T00:00:00Z' }],
+      plans: {},
+      received: [],
+      priceHistory: { sh600036: { points: [['2026-09-01', p0], ['2026-09-02', p1]] } },
+      indexHistory: { sh: { bars: [{ d: '2026-08-31', c: 2990 }, { d: '2026-09-01', c: 3000 }, { d: '2026-09-02', c: 3030 }] } },
+      quoteCache: { sh600036: { price: p1, prevClose: p0 } },
+      settings: { fx: { USD: 7.2, HKD: 0.92 }, indexCompare: indexCompare || [] },
+    };
+  }
+  let curMinMap = {};
+  nwXJ.store = {
+    revision: rev,
+    state: makeMockState(40, 44, []),
+    ui: { nwRange: 'all', nwMetric: 'mv', nwGran: 'day', nwCollapsed: false },
+    acc: () => nwXJ.calc.ALL,
+    folded: (k) => !!nwXJ.store.ui[k],
+    minuteDate: () => REF_TODAY,
+    intradayFor: () => curMinMap,
+    indexMinute: {},
+  };
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/views/networth.js'), 'utf8'), nwBox, { filename: 'src/views/networth.js' });
+
+  const extractAmtCls = (html) => (html.match(/class="nw-amount([^"]*)"/) || ['', ''])[1];
+  const extractMiniCls = (html) => (html.match(/class="nw-mini-v([^"]*)"/) || ['', ''])[1];
+  const extractSvg = (html) => (html.match(/<svg[\s\S]*?<\/svg>/) || [''])[0];
+  const extractLegend = (html) => (html.match(/<div class="nw-legend[\s\S]*?<\/div>/) || [''])[0];
+
+  /* 历史区间：盈利（40 -> 44） */
+  nwXJ.store.state = makeMockState(40, 44, []);
+  nwXJ.store.revision = ++rev;
+  nwXJ.store.ui.nwRange = 'all';
+  ['mv', 'nw', 'ret'].forEach((m) => {
+    nwXJ.store.ui.nwMetric = m;
+    nwXJ.store.ui.nwCollapsed = false;
+    const html = nwXJ.views.networth.render('');
+    const svg = extractSvg(html);
+    const leg = extractLegend(html);
+    eq(`50.4 历史盈利 ${m} 曲线与图例用暖红`,
+      svg.includes('var(--chart-profit)') && !svg.includes('var(--chart-loss)') && leg.includes('var(--chart-profit)'), true);
+    if (m === 'mv') {
+      eq('50.5 历史盈利 mv 大数字保持中性', extractAmtCls(html).trim(), '');
+    } else {
+      eq(`50.5 历史盈利 ${m} 大数字带 up`, extractAmtCls(html).includes('up'), true);
+      nwXJ.store.ui.nwCollapsed = true;
+      eq(`50.6 历史盈利 ${m} 折叠数字带 up`, extractMiniCls(nwXJ.views.networth.render('')).includes('up'), true);
+    }
+  });
+
+  /* 历史区间：亏损（40 -> 36；用 custom 区间避开 range=all 首日建仓前 mv=0 的哨兵点） */
+  nwXJ.store.state = makeMockState(40, 36, []);
+  nwXJ.store.revision = ++rev;
+  nwXJ.store.ui.nwRange = 'custom';
+  nwXJ.store.ui.nwBeg = '2026-09-02';
+  nwXJ.store.ui.nwEnd = '2026-09-02';
+  ['mv', 'nw', 'ret'].forEach((m) => {
+    nwXJ.store.ui.nwMetric = m;
+    nwXJ.store.ui.nwCollapsed = false;
+    const html = nwXJ.views.networth.render('');
+    const svg = extractSvg(html);
+    const leg = extractLegend(html);
+    eq(`50.7 历史亏损 ${m} 曲线与图例用冷绿`,
+      svg.includes('var(--chart-loss)') && !svg.includes('var(--chart-profit)') && leg.includes('var(--chart-loss)'), true);
+    if (m === 'mv') {
+      eq('50.8 历史亏损 mv 大数字保持中性', extractAmtCls(html).trim(), '');
+    } else {
+      eq(`50.8 历史亏损 ${m} 大数字带 down`, extractAmtCls(html).includes('down'), true);
+      nwXJ.store.ui.nwCollapsed = true;
+      eq(`50.9 历史亏损 ${m} 折叠数字带 down`, extractMiniCls(nwXJ.views.networth.render('')).includes('down'), true);
+    }
+  });
+
+  /* 叠加对比指数：组合用盈亏色，指数保持 MK.indexColor('sh') */
+  nwXJ.store.ui.nwRange = 'all';
+  nwXJ.store.ui.nwBeg = '';
+  nwXJ.store.ui.nwEnd = '';
+  const shCol = nwXJ.market.indexColor('sh');
+  nwXJ.store.state = makeMockState(40, 44, ['sh']);
+  nwXJ.store.revision = ++rev;
+  nwXJ.store.ui.nwMetric = 'ret';
+  nwXJ.store.ui.nwCollapsed = false;
+  const cmpUpHtml = nwXJ.views.networth.render('');
+  eq('50.10 历史盈利 ret+指数：组合暖红、指数保留原色',
+    extractSvg(cmpUpHtml).includes('var(--chart-profit)') && extractSvg(cmpUpHtml).includes(shCol), true);
+
+  nwXJ.store.state = makeMockState(40, 36, ['sh']);
+  nwXJ.store.revision = ++rev;
+  const cmpDnHtml = nwXJ.views.networth.render('');
+  eq('50.11 历史亏损 ret+指数：组合冷绿、指数保留原色',
+    extractSvg(cmpDnHtml).includes('var(--chart-loss)') && extractSvg(cmpDnHtml).includes(shCol), true);
+
+  /* 当日分时：盈利（prevClose=40, 41->42）与亏损（prevClose=40, 39->38） */
+  nwXJ.store.ui.nwRange = 'today';
+  nwXJ.store.state = makeMockState(40, 42, []);
+  nwXJ.store.revision = ++rev;
+  curMinMap = { sh600036: { points: [{ t: '09:30', p: 41 }, { t: '09:31', p: 42 }] } };
+  ['mv', 'nw', 'ret'].forEach((m) => {
+    nwXJ.store.ui.nwMetric = m;
+    nwXJ.store.ui.nwCollapsed = false;
+    const html = nwXJ.views.networth.render('');
+    eq(`50.12 当日盈利 ${m} 曲线用暖红`,
+      extractSvg(html).includes('var(--chart-profit)') && !extractSvg(html).includes('var(--chart-loss)'), true);
+    if (m !== 'mv') {
+      eq(`50.13 当日盈利 ${m} 大数字带 up`, extractAmtCls(html).includes('up'), true);
+      nwXJ.store.ui.nwCollapsed = true;
+      eq(`50.14 当日盈利 ${m} 折叠数字带 up`, extractMiniCls(nwXJ.views.networth.render('')).includes('up'), true);
+    }
+  });
+
+  nwXJ.store.state = makeMockState(40, 38, []);
+  nwXJ.store.revision = ++rev;
+  curMinMap = { sh600036: { points: [{ t: '09:30', p: 39 }, { t: '09:31', p: 38 }] } };
+  ['mv', 'nw', 'ret'].forEach((m) => {
+    nwXJ.store.ui.nwMetric = m;
+    nwXJ.store.ui.nwCollapsed = false;
+    const html = nwXJ.views.networth.render('');
+    eq(`50.15 当日亏损 ${m} 曲线用冷绿`,
+      extractSvg(html).includes('var(--chart-loss)') && !extractSvg(html).includes('var(--chart-profit)'), true);
+    if (m !== 'mv') {
+      eq(`50.16 当日亏损 ${m} 大数字带 down`, extractAmtCls(html).includes('down'), true);
+      nwXJ.store.ui.nwCollapsed = true;
+      eq(`50.17 当日亏损 ${m} 折叠数字带 down`, extractMiniCls(nwXJ.views.networth.render('')).includes('down'), true);
+    }
+  });
+}
+
 fs.writeFileSync(
   path.join(ROOT, 'fixtures.json'),
   JSON.stringify({ refToday: REF_TODAY, state: XJ.model.toExport(state, 'verify fixtures') }, null, 2),
