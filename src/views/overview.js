@@ -596,25 +596,6 @@ XJ.views.overview = (function () {
     }).join('') + '</div>';
   }
 
-  function recentDividends(st, holdings) {
-    var symbols = new Set(holdings.map(function (h) { return h.symbol; }));
-    var order = { payout: 0, register: 1, exdiv: 2 };
-    var labels = { payout: '派息日', register: '股权登记日', exdiv: '除权除息日' };
-    var events = XJ.calc.calendarEvents(st.state, st.acc(), U.today(), null).filter(function (e) {
-      return symbols.has(e.symbol) && !e.isEstimate;
-    }).sort(function (a, b) {
-      return a.date.localeCompare(b.date) || order[a.type] - order[b.type];
-    }).slice(0, 3);
-    return '<section class="card recent-div"><header><strong>近期分红</strong>' +
-      '<button class="ghost-btn" data-act="openRecentCalendar" data-date="' + (events.length ? events[0].date : U.today()) + '">查看日历</button></header>' +
-      (events.length ? events.map(function (e) {
-        return '<button class="recent-event" data-act="openRecentCalendar" data-date="' + U.esc(e.date) + '">' +
-          '<i class="re-dot ' + U.esc(e.type) + '" aria-hidden="true"></i>' +
-          '<time>' + U.esc(e.date) + '</time><b>' + U.esc(e.name) +
-          '</b><span>' + labels[e.type] + '</span>' + UI.icon('chevron', 14) + '</button>';
-      }).join('') : '<p class="tiny">暂无已披露的近期分红日期</p>') + '</section>';
-  }
-
   function holdingResults(st, all) {
     var filter = st.ui.marketFilter || 'all';
     var query = String(st.ui.holdingQuery || '').trim().toLocaleLowerCase();
@@ -681,7 +662,6 @@ XJ.views.overview = (function () {
 
     html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
-    if (all.length) html += recentDividends(st, all);
 
     html += '<div class="chips overview-sort" role="group" aria-label="持仓排序">' + [['dividend', '分红'], ['marketValue', '市值'], ['yield', '股价息'], ['costYield', '成本息率'], ['pl', '盈亏']].map(function (o) {
       var selected = st.ui.sortMode === o[0];
