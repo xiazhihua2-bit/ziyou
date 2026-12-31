@@ -551,6 +551,62 @@ const PROBE = `(async () => {
   S.setUI({calView:'calendar',calType:'all',selDate:null});
   assert(document.documentElement.scrollWidth <= innerWidth, '日历在手机上横向溢出');
   out.calendar = true;
+  (function () {
+    var savedSyms = JSON.parse(JSON.stringify(S.state.symbols));
+    var savedPlans = JSON.parse(JSON.stringify(S.state.plans));
+    var savedTxs = JSON.parse(JSON.stringify(S.state.transactions));
+    var isRedColor = function (c) {
+      var parts = String(c).split('(')[1];
+      if (!parts) return false;
+      var nums = parts.split(')')[0].split(',').map(Number);
+      return nums[0] > 200 && nums[0] > nums[1] * 2;
+    };
+    S.commit(function (state) {
+      state.symbols.sh601088 = { symbol: 'sh601088', name: '中国神华', market: 'CN', currency: 'CNY', price: 40 };
+      state.symbols.sz000858 = { symbol: 'sz000858', name: '五粮液', market: 'CN', currency: 'CNY', price: 150 };
+      state.transactions.push(
+        { txId: 'fc_test_tx_1', accountId: 'acc_1', symbol: 'sh601088', action: 'BUY', date: '2026-01-05', quantity: 500, price: 38, fee: 0 },
+        { txId: 'fc_test_tx_2', accountId: 'acc_1', symbol: 'sz000858', action: 'BUY', date: '2026-01-05', quantity: 200, price: 140, fee: 0 }
+      );
+      state.plans.fc_test_plan_cmb = {
+        planId: 'fc_test_plan_cmb', symbol: 'sh600036', reportDate: '2026-12-31', reportType: '年报',
+        noticeDate: '2027-03-28', equityRecordDate: '2027-06-15', exDividendDate: '2027-06-16',
+        payoutDate: '2027-06-16', pretaxBonusPer10: 20, assignProgress: '实施分配', implPlanProfile: '10派20元'
+      };
+      state.plans.fc_test_plan_sh = {
+        planId: 'fc_test_plan_sh', symbol: 'sh601088', reportDate: '2026-12-31', reportType: '年报',
+        noticeDate: '2027-03-28', equityRecordDate: '2027-06-17', exDividendDate: '2027-06-18',
+        payoutDate: '2027-06-18', pretaxBonusPer10: 22.6, assignProgress: '实施分配', implPlanProfile: '10派22.6元'
+      };
+      state.plans.fc_test_plan_wly = {
+        planId: 'fc_test_plan_wly', symbol: 'sz000858', reportDate: '2026-12-31', reportType: '年报',
+        noticeDate: '2027-04-20', equityRecordDate: '2027-06-20', exDividendDate: '2027-06-21',
+        payoutDate: '2027-06-21', pretaxBonusPer10: 46.7, assignProgress: '实施分配', implPlanProfile: '10派46.7元'
+      };
+    });
+    S.setUI({ tab: 'calendar', subPage: null, calView: 'annual', annualYear: 2027, annualMonth: 6 });
+    var segs = Array.prototype.slice.call(document.querySelectorAll('.forecast-bars [data-m="6"] .forecast-seg'));
+    assert(segs.length === 3, '2027-06 堆叠柱应有 3 个公司色块，实际 ' + segs.length);
+    var segColors = {};
+    segs.forEach(function (el) { segColors[getComputedStyle(el).backgroundColor] = true; });
+    assert(Object.keys(segColors).length === 3, '2027-06 三个公司色块颜色应互不相同');
+    var legItems = Array.prototype.slice.call(document.querySelectorAll('.forecast-company-legend .fc-leg-item'));
+    var legText = legItems.map(function (el) { return el.textContent; }).join('|');
+    assert(legItems.length >= 3 && legText.includes('招商银行') && legText.includes('中国神华') && legText.includes('五粮液'),
+      '预测公司图例缺失：' + legText);
+    var fcTotalColor = getComputedStyle(document.querySelector('.annual-forecast-total')).color;
+    var fcHeadColor = getComputedStyle(document.querySelector('.annual-forecast-heading strong')).color;
+    assert(isRedColor(fcTotalColor), '2027 预计到账总额应为红色：' + fcTotalColor);
+    assert(isRedColor(fcHeadColor), '2027 月度预计到账应为红色：' + fcHeadColor);
+    assert(document.documentElement.scrollWidth <= innerWidth, '2027 预测总览在手机上横向溢出');
+    S.commit(function (state) {
+      state.symbols = savedSyms;
+      state.plans = savedPlans;
+      state.transactions = savedTxs;
+    });
+    S.setUI({ calView: 'calendar', calType: 'all', selDate: null });
+    out.forecastStacked = true;
+  })();
   S.setUI({tab:'overview',subPage:null});
   document.querySelector('.overview-holdings-head [data-act="openAddHolding"]').click();
   document.querySelector('.sheet [data-act="pickMarket"][data-key="custom"]').click();
