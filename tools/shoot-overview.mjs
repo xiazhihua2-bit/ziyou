@@ -329,7 +329,7 @@ const PROBE = `(async () => {
     daily: !!daily && daily.textContent === expected && daily.getClientRects().length > 0,
     received: !!receiptAmount && receiptAmount.textContent === '¥234.56' && receiptAmount.getClientRects().length > 0,
     estimated: !!receipts && receipts.textContent.includes('含公告税前估算，实际到账待核对'),
-    oldLabelGone: !document.querySelector('.hero-dark').textContent.includes('今年确认实收'),
+    oldLabelGone: !document.querySelector('.overview-hero').textContent.includes('今年确认实收'),
   };
   if (receipts) receipts.click();
   out.dividends.detail = XJ.store.ui.subPage === 'divsummary' && XJ.store.ui.divsumRange === 'all' &&
@@ -358,16 +358,42 @@ const PROBE = `(async () => {
   XJ.store.state.settings.heroCollapsed = collapsed;
   XJ.store.setUI({ subPage: null, accountId: calc.ALL });
 
-  /* 顶部大卡片：默认配色 + 红字 + 切到藏青 */
-  var hero = document.querySelector('.hero-dark');
-  var amt = document.querySelector('.hd-amount');
+  /* 顶部预计年度分红卡片：主题自适应（与相邻卡片同底色，不含 .hero-dark）+ 点缀色切换 */
+  var rgbNums = function (s) {
+    var m = String(s || '').match(/rgba?\\(([^)]+)\\)/);
+    return m ? m[1].split(',').slice(0, 3).map(function (v) { return parseFloat(v); }) : [];
+  };
+  var isLightRgb = function (s) { var n = rgbNums(s); return n.length === 3 && n[0] > 240 && n[1] > 240 && n[2] > 240; };
+  XJ.store.commit(function (s) { s.settings.theme = 'light'; });
+  document.documentElement.setAttribute('data-theme', 'light');
+  await sleep(160);
+  var heroL = document.querySelector('.overview-hero');
+  var earnL = document.querySelector('.earnings-card');
+  var amtL = document.querySelector('.overview-hero .hd-amount');
+  out.heroLight = {
+    exists: !!heroL,
+    noHeroDark: !!(heroL && !heroL.classList.contains('hero-dark')),
+    dataHero: heroL ? heroL.getAttribute('data-hero') : null,
+    amountColor: amtL ? getComputedStyle(amtL).color : null,
+    sameBgAsEarn: !!(heroL && earnL && getComputedStyle(heroL).backgroundColor === getComputedStyle(earnL).backgroundColor),
+    isLightBg: !!(heroL && isLightRgb(getComputedStyle(heroL).backgroundColor)),
+  };
+
+  XJ.store.commit(function (s) { s.settings.theme = 'dark'; });
+  document.documentElement.setAttribute('data-theme', 'dark');
+  await sleep(160);
+  var hero = document.querySelector('.overview-hero');
+  var earnD = document.querySelector('.earnings-card');
+  var amt = document.querySelector('.overview-hero .hd-amount');
   out.hero = {
     exists: !!hero,
+    noHeroDark: !!(hero && !hero.classList.contains('hero-dark')),
     dataHero: hero ? hero.getAttribute('data-hero') : null,
     amountColor: amt ? getComputedStyle(amt).color : null,
-    bgImage: hero ? getComputedStyle(hero).backgroundImage.slice(0, 60) : null,
+    sameBgAsEarn: !!(hero && earnD && getComputedStyle(hero).backgroundColor === getComputedStyle(earnD).backgroundColor),
+    bgImage: hero ? getComputedStyle(hero).backgroundImage.slice(0, 80) : null,
   };
-  /* 打开「设置指标」弹层 → 色板 → 切藏青 */
+  /* 打开「设置指标」弹层 → 色板 → 切晴空蔚蓝（navy） */
   var ms = document.querySelector('[data-act="openMetricSettings"]');
   if (ms) { ms.click(); await sleep(320); }
   var sw = Array.prototype.slice.call(document.querySelectorAll('.hero-swatch'));
@@ -376,13 +402,24 @@ const PROBE = `(async () => {
       ? document.querySelector('.hero-swatch.active').getAttribute('data-v') : null };
   var navy = document.querySelector('.hero-swatch[data-v="navy"]');
   if (navy) { navy.click(); await sleep(360); }
-  var hero2 = document.querySelector('.hero-dark');
-  out.heroAfter = {
+  var hero2 = document.querySelector('.overview-hero');
+  var amt2 = document.querySelector('.overview-hero .hd-amount');
+  var darkNavyRes = {
     dataHero: hero2 ? hero2.getAttribute('data-hero') : null,
-    bgImage: hero2 ? getComputedStyle(hero2).backgroundImage.slice(0, 60) : null,
+    amountColor: amt2 ? getComputedStyle(amt2).color : null,
+    bgImage: hero2 ? getComputedStyle(hero2).backgroundImage.slice(0, 80) : null,
     persisted: XJ.store.state.settings.heroColor,
     sheetClosed: !document.querySelector('.sheet'),
   };
+  /* 切回浅色验证 navy 点缀色下底色依然保持浅色 */
+  XJ.store.commit(function (s) { s.settings.theme = 'light'; });
+  document.documentElement.setAttribute('data-theme', 'light');
+  await sleep(140);
+  var hero2L = document.querySelector('.overview-hero');
+  darkNavyRes.lightBgKept = !!(hero2L && isLightRgb(getComputedStyle(hero2L).backgroundColor));
+  out.heroAfter = darkNavyRes;
+  XJ.store.commit(function (s) { s.settings.theme = 'dark'; });
+  document.documentElement.setAttribute('data-theme', 'dark');
   var assert = function (value, message) { if (!value) throw Error(message); };
   var S = XJ.store;
   S.setUI({ tab: 'overview', subPage: null, marketFilter: 'all' });
@@ -791,18 +828,27 @@ try {
       ok('⑥ 收起时每日到账和累计到账仍可见，累计进入当前账户历史汇总');
     else bad('持仓分红总览异常 ' + JSON.stringify(out.dividends));
 
+    const hL = out.heroLight || {};
+    if (hL.exists && hL.noHeroDark && hL.dataHero === 'graphite' && hL.sameBgAsEarn && hL.isLightBg &&
+      hL.amountColor && hL.amountColor.replace(/\s/g, '') === 'rgb(232,70,31)')
+      ok('③ 浅色模式：预计年度分红与相邻卡片同为浅底（无 .hero-dark，默认橙红 #E8461F）');
+    else bad('浅色卡片自适应异常 ' + JSON.stringify(hL));
+
     const hd = out.hero || {};
-    if (hd.exists && hd.dataHero === 'graphite') ok('③ 大卡片默认配色 = 经典石墨'); else bad('默认配色异常 ' + hd.dataHero);
+    if (hd.exists && hd.noHeroDark && hd.dataHero === 'graphite' && hd.sameBgAsEarn)
+      ok('③ 深色模式：默认点缀 = 经典橙红，与相邻卡片底色一致');
+    else bad('默认配色异常 ' + JSON.stringify(hd));
     if (hd.amountColor && hd.amountColor.replace(/\s/g, '') === 'rgb(255,90,60)')
-      ok('★ 总分红红字 = #FF5A3C（' + hd.amountColor + '）');
+      ok('★ 深色总分红点缀色 = #FF5A3C（' + hd.amountColor + '）');
     else bad('总分红颜色异常 ' + hd.amountColor);
 
     const sw = out.swatches || {};
     if (sw.count === 6) ok('④ 色板六款可选（' + sw.labels.join('/') + '）'); else bad('色板数量 ' + sw.count);
     if (sw.active === 'graphite') ok('④ 当前配色高亮 = graphite'); else bad('高亮异常 ' + sw.active);
     const ha = out.heroAfter || {};
-    if (ha.dataHero === 'navy' && ha.persisted === 'navy' && ha.bgImage !== hd.bgImage)
-      ok('★ 点藏青即时生效并持久化（底色已变）');
+    if (ha.dataHero === 'navy' && ha.persisted === 'navy' && ha.bgImage !== hd.bgImage &&
+      ha.amountColor !== hd.amountColor && ha.lightBgKept)
+      ok('★ 点晴空蔚蓝即时生效并持久化（点缀色与浅光晕已变，浅色底面保持浅色）');
     else bad('配色切换异常 ' + JSON.stringify(ha));
     if (ha.sheetClosed) ok('④ 选完自动关闭弹层'); else bad('弹层未关闭');
   }
@@ -815,13 +861,13 @@ try {
     console.log('  📸 shots/overview/overview.png');
   }).catch(() => {});
 
-  // 新卡片的手机首屏视觉验收，覆盖窄屏和深浅模式。
-  await browser.send('Runtime.evaluate', {expression:'XJ.ui.closeSheet(true,true); XJ.store.init(XJ.model.fromImport(SEED_JSON)); XJ.store.setUI({tab:"overview",subPage:null,accountId:XJ.calc.ALL}); window.scrollTo(0,0);'}, sessionId);
+  // 新卡片的手机首屏视觉验收，覆盖窄屏和深浅模式（切换为 auto 跟随系统 prefers-color-scheme）。
+  await browser.send('Runtime.evaluate', {expression:'XJ.ui.closeSheet(true,true); XJ.store.init(XJ.model.fromImport(SEED_JSON)); XJ.store.commit(function(s){ s.settings.theme="auto"; }); document.documentElement.removeAttribute("data-theme"); XJ.store.setUI({tab:"overview",subPage:null,accountId:XJ.calc.ALL}); window.scrollTo(0,0);'}, sessionId);
   for (const [width, theme] of [[390,'light'],[320,'light'],[320,'dark']]) {
     await browser.send('Emulation.setDeviceMetricsOverride', {width,height:900,deviceScaleFactor:2,mobile:true}, sessionId);
     await browser.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:process.argv.includes('--reduced')?'reduce':'no-preference'}]}, sessionId);
     await sleep(650);
-    const layout = await browser.send('Runtime.evaluate', {expression:'(()=>{var c=document.querySelector(".earnings-card").getBoundingClientRect();return c.top>=0 && c.bottom<innerHeight && [...document.querySelectorAll(".earning-number")].every(n=>n.getBoundingClientRect().right<=n.closest(".earning-column").getBoundingClientRect().right) && document.documentElement.scrollWidth<=innerWidth;})()',returnByValue:true}, sessionId);
+    const layout = await browser.send('Runtime.evaluate', {expression:'(()=>{var c=document.querySelector(".earnings-card").getBoundingClientRect();var h=document.querySelector(".overview-hero").getBoundingClientRect();return c.top>=0 && c.bottom<innerHeight && h.right<=innerWidth && [...document.querySelectorAll(".earning-number")].every(n=>n.getBoundingClientRect().right<=n.closest(".earning-column").getBoundingClientRect().right) && document.documentElement.scrollWidth<=innerWidth;})()',returnByValue:true}, sessionId);
     if (!layout.result.value) throw new Error('分红卡片布局溢出 '+width+' '+theme);
     const shot = await browser.send('Page.captureScreenshot', {}, sessionId);
     fs.writeFileSync(path.join(PROJ,'shots','overview','earnings-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
