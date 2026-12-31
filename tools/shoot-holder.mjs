@@ -153,14 +153,30 @@ const PROBE = `(async () => {
     more: !!body.querySelector('.hd-more'),
   };
 
-  /* ⑥ 拖动主图 → tooltip 显示报告期 / 持股数 / 持股比例 */
-  function pe(type,x,y,el){
+  /* ⑥ 触摸防误触 + 拖动主图 → tooltip 显示报告期 / 持股数 / 持股比例 */
+  function pe(type,x,y,el,ptype,pid){
     el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,
-      clientX:x,clientY:y,pointerId:9,isPrimary:true,pointerType:'mouse'}));
+      clientX:x,clientY:y,pointerId:pid||9,isPrimary:true,pointerType:ptype||'mouse'}));
   }
   var bars = body.querySelector('.hd-main svg[data-hb]');
   if (bars) {
     var r = bars.getBoundingClientRect();
+    var tx = r.left + r.width*0.62, ty = r.top + 30;
+    /* 触摸竖滑：不得弹出读数 */
+    pe('pointerdown', tx, ty, bars, 'touch', 21);
+    pe('pointermove', tx + 2, ty + 24, bars, 'touch', 21);
+    await sleep(60);
+    var vDisp = (bars.querySelector('.hb-marker')||{style:{display:'none'}}).style.display;
+    pe('pointerup', tx + 2, ty + 24, bars, 'touch', 21);
+    if (vDisp !== 'none') throw Error('股东主图 touch 竖滑误弹读数');
+    /* 触摸横拖：弹出读数 */
+    pe('pointerdown', tx, ty, bars, 'touch', 22);
+    pe('pointermove', tx + 24, ty + 2, bars, 'touch', 22);
+    await sleep(60);
+    var hDisp = (bars.querySelector('.hb-marker')||{style:{display:'none'}}).style.display;
+    pe('pointerup', tx + 24, ty + 2, bars, 'touch', 22);
+    if (hDisp === 'none') throw Error('股东主图 touch 横拖未显示读数');
+    XJ.holderChart.hideAll();
     pe('pointerdown', r.left + r.width*0.62, r.top + 30, bars);
     pe('pointermove', r.left + r.width*0.72, r.top + 30, bars);
     await sleep(120);
