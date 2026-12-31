@@ -1500,18 +1500,14 @@ const PROBE = `
     XJ.ui.closeSheet();
   } catch (e) { out.subviews.yjCard = { error: String(e && e.message) }; }
 
-  /* 分红覆盖排序：已覆盖在左、未覆盖在右 */
+  /* 持仓页：分红覆盖模块已移除 */
   try {
     XJ.store.setUI({ tab: 'overview', subPage: null, floatOpen: false });
     await sleep(90);
-    var icons = Array.prototype.slice.call(document.querySelectorAll('.cover-icon'));
-    var litFlags = icons.map(function (b) { return b.classList.contains('on'); });
-    var firstOff = litFlags.indexOf(false);
-    var lastOn = litFlags.lastIndexOf(true);
-    out.subviews.coverTotal = icons.length;
-    out.subviews.coverLit = litFlags.filter(Boolean).length;
-    out.subviews.coverSorted = firstOff < 0 || lastOn < firstOff;
-  } catch (e) { out.subviews.coverSorted = { error: String(e && e.message) }; }
+    var ovBody = document.getElementById('view-body');
+    out.subviews.coverGone = !document.querySelector('.cover-head, .cover-cat, .cover-icon') &&
+      (!ovBody || (ovBody.textContent || '').indexOf('分红覆盖') < 0);
+  } catch (e) { out.subviews.coverGone = { error: String(e && e.message) }; }
 
   /* 发现页：分红汇总入口卡的位置 / 旧区块已移除 / 点进去能到汇总页 */
   try {
@@ -2168,14 +2164,11 @@ try {
       bad('个股页股息率曲线卡未渲染: ' + JSON.stringify(r.subviews && r.subviews.yjCard));
     }
 
-    /* 分红覆盖排序 */
-    if (r.subviews && r.subviews.coverSorted === true) {
-      console.log('      ✓ 分红覆盖排序：已覆盖 ' + r.subviews.coverLit + '/' + r.subviews.coverTotal +
-        ' 项，全部排在左侧');
+    /* 持仓页分红覆盖模块已移除 */
+    if (r.subviews && r.subviews.coverGone === true) {
+      console.log('      ✓ 持仓页已移除「分红覆盖」模块');
     } else {
-      bad('分红覆盖排序不对: ' + JSON.stringify({
-        sorted: r.subviews && r.subviews.coverSorted,
-        lit: r.subviews && r.subviews.coverLit, total: r.subviews && r.subviews.coverTotal }));
+      bad('持仓页仍存在分红覆盖模块: ' + JSON.stringify(r.subviews && r.subviews.coverGone));
     }
 
     /* 分红汇总：入口卡存在且可用（FIRE 视图重构后不再锚定「覆盖/下一目标」两侧，
