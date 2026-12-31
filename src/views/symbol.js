@@ -586,13 +586,13 @@ XJ.views.symbol = (function () {
         (h.costMethod === 'weighted' ? U.signMoney(h.realizedCny) : '摊薄口径下不适用') + '</span></div>' +
         '<div class="kv"><span class="k">持股天数' + C.qmark('自首笔买入日起算') + '</span>' +
         '<span class="v">' + h.holdDays + ' 天' + (h.holdSince ? '（' + U.esc(h.holdSince) + ' 起）' : '') + '</span></div>' +
-        '<div class="kv"><span class="k">累计登记分红</span><span class="v c-div" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
+        '<div class="kv"><span class="k">累计登记分红</span><span class="v c-div c-receipt" data-anim="A">' + U.moneySign(h.receivedTotalCny) + '</span></div>' +
         (h.costMethod === 'dividendDiluted'
           ? (h.receivedTotalCny > 0
             ? '<div class="note-line" style="margin-top:8px">' + UI.icon('check', 13) +
               /* 这一句讲的是「每股成本被摊薄了多少」，而每股成本是**原币**（港股就是港元），
                  所以金额也用原币并标出币种符号，否则 ¥ 总额配 HK$ 每股会自相矛盾。 */
-              '<span>已用累计分红 <b class="c-div">' + U.esc(h.curSymbol) + U.money(h.receivedTotal, 0) +
+              '<span>已用累计分红 <b class="c-div c-receipt">' + U.esc(h.curSymbol) + U.money(h.receivedTotal, 0) +
               '</b> 摊薄成本（每股摊薄 ' + U.esc(h.curSymbol) + U.money(h.receivedTotal / (h.qty || 1), 4) +
               '）—— 分红到账后成本自动下降，无需手工改。</span></div>'
             : '<div class="note-line" style="margin-top:8px">' + UI.icon('info', 13) +
@@ -731,8 +731,8 @@ XJ.views.symbol = (function () {
       '<span class="hint">' + recs.length + ' 笔</span>' +
       '<span class="fold-caret' + (recFolded ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
       '</button>' +
-      '<div class="spacer"></div><span class="hint">累计 ' +
-      XJ.calc.dividendAmountText(XJ.calc.dividendAmounts(st.state, recs, true)) + '</span>' +
+      '<div class="spacer"></div><span class="hint">累计 <b class="c-receipt">' +
+      XJ.calc.dividendAmountText(XJ.calc.dividendAmounts(st.state, recs, true)) + '</b></span>' +
       '<button class="ghost-btn" data-act="openReceiveEditor" data-symbol="' + U.esc(symbol) + '">+ 添加</button></div>' +
       (XJ.usdiv.isUs(symbol) ? '<div class="tiny" style="padding:0 16px 8px">' + U.esc(XJ.usdiv.rateNote(st.state, symbol)) + '</div>' : '') +
       '</div>';
@@ -755,8 +755,8 @@ XJ.views.symbol = (function () {
           (dates ? '<br>' + dates : '') + '</div></td>' +
           '<td>' + (r.perShareAmount > 0 ? U.money(r.perShareAmount, 4) : '<span class="muted">—</span>') + '</td>' +
           '<td>' + (r.qtyAtRecord > 0 ? U.qtyText(r.qtyAtRecord) : '<span class="muted">—</span>') + '</td>' +
-          '<td class="c-div">' + U.esc(XJ.market.currency(symbol)) + ' ' + U.money(r.amount) +
-          '<div class="tiny">' + XJ.usdiv.moneyText(st.state, symbol, r.amount, undefined, r.exDividendDate) + '</div>' +
+          '<td class="c-div c-receipt">' + U.esc(XJ.market.currency(symbol)) + ' ' + U.money(r.amount) +
+          '<div class="tiny c-receipt">' + XJ.usdiv.moneyText(st.state, symbol, r.amount, undefined, r.exDividendDate) + '</div>' +
           '<button class="ghost-btn" data-act="openReceiveEditor" data-symbol="' + U.esc(symbol) + '" data-id="' + U.esc(r.recId) + '">核对</button>' +
           (r.source === 'MANUAL'
             ? '<div><button class="tiny" style="color:var(--up);margin-top:2px" data-act="deleteReceive" data-id="' +
