@@ -376,12 +376,20 @@ XJ.views.mine = (function () {
   }
 
   function render() {
-    var html = '<div class="card sx-starbase-banner">' +
-      '<div class="sx-sb-top">' +
-      (XJ.spacex && XJ.spacex.spacexWordmark ? XJ.spacex.spacexWordmark() : '<b>SPACEX</b>') +
-      '<span class="sx-feed-tag"><i class="sx-live-dot" aria-hidden="true"></i>LIVE | STARBASE COMMAND</span></div>' +
-      '<div class="sx-sb-sub">轨道股息遥测直播终端 · 实时仪表 / 弧形时间轴 / 推进剂分布</div>' +
-      '</div>';
+    var hasPool = !!(XJ.pool515450 || window.ziyouSnapshots);
+    var html = '<div class="card mine-quick-card" aria-label="快捷工具"><div class="mine-quick-grid">' +
+      '<button type="button" class="mine-q-btn" data-act="openAnalysis">' +
+      '<span class="mine-q-ico">' + UI.icon('chart', 18) + '</span><span>账户分析</span></button>' +
+      '<button type="button" class="mine-q-btn" data-act="openDivSum">' +
+      '<span class="mine-q-ico">' + UI.icon('calendar', 18) + '</span><span>分红汇总</span></button>' +
+      (hasPool
+        ? '<button type="button" class="mine-q-btn" data-act="poolEnter">' +
+          '<span class="mine-q-ico">' + UI.icon('layers', 18) + '</span><span>股票池</span></button>'
+        : '<button type="button" class="mine-q-btn" data-act="exportJson">' +
+          '<span class="mine-q-ico">' + UI.icon('download', 18) + '</span><span>导出备份</span></button>') +
+      '<button type="button" class="mine-q-btn" data-act="openTransfer">' +
+      '<span class="mine-q-ico">' + UI.icon('globe', 18) + '</span><span>跨设备搬运</span></button>' +
+      '</div></div>';
     html += renderAccounts();
     html += '<div class="section-title">交易记录</div>';
     html += renderTransactions();
