@@ -345,6 +345,8 @@ XJ.views.overview = (function () {
     var ledgerNote = s.includesAutoReceipts
       ? '含公告税前估算，实际到账待核对'
       : (s.receivedCount ? '共 ' + s.receivedCount + ' 笔记录 · 点击查看明细' : '点击查看或手动登记分红');
+    var nwHtml = (XJ.views.networth && (st.hasAnyData() || s.receivedCount))
+      ? XJ.views.networth.render('', { embedded: true }) : '';
 
     return '<section class="card annual-div-card overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="预计年度分红">' +
       /* Zone 1：标题栏 */
@@ -386,6 +388,7 @@ XJ.views.overview = (function () {
       (collapsed ? '' : '<div class="ad-metrics hd-metrics">' + metrics + '</div>') +
       /* Zone 6：底部操作栏 */
       '<div class="ad-actions hd-actions">' + actions + '</div>' +
+      nwHtml +
       '</section>';
   }
 
@@ -653,9 +656,6 @@ XJ.views.overview = (function () {
     html += '<div class="card forecast-card"><button class="fold-head" data-act="toggleOverviewForecast" aria-expanded="' +
       !!st.ui.overviewForecast + '"><span>分红试算</span>' + UI.icon('chevron', 16) + '</button>' +
       (st.ui.overviewForecast ? (s.missingFx ? '<p class="forecast-unavailable">补齐汇率后可计算组合预测。</p>' : forecastStrip(st, s)) : '') + '</div>';
-
-    /* ---- 资产走势（市值 / 净资产曲线，卡片自带标题与折叠） ---- */
-    html += XJ.views.networth.render();
 
     /* ---- 我的持仓 ---- */
     var all = sortHoldings(s.holdings, st.ui.sortMode);
