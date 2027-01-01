@@ -198,6 +198,22 @@ const PROBE = `(async () => {
   out.coverRemoved = !document.querySelector('.cover-head, .cover-cat, .cover-icons') &&
     (body.textContent || '').indexOf('分红覆盖') < 0;
 
+  var embNw = document.querySelector('.overview-hero .nw-card.is-embedded');
+  var embBtn = embNw ? embNw.querySelector('[data-act="toggleNw"]') : null;
+  out.nwEmbedded = {
+    insideHero: !!embNw,
+    noStandaloneCard: !document.querySelector('.card.nw-card'),
+    collapsedInit: !!(embNw && embNw.classList.contains('collapsed')),
+  };
+  if (embBtn) {
+    embBtn.click();
+    await sleep(160);
+    out.nwEmbedded.expanded = !!document.querySelector('.overview-hero .nw-card.is-embedded .nw-metrics');
+    var embBtn2 = document.querySelector('.overview-hero .nw-card.is-embedded [data-act="toggleNw"]');
+    if (embBtn2) { embBtn2.click(); await sleep(140); }
+    out.nwEmbedded.recollapsed = !!document.querySelector('.overview-hero .nw-card.is-embedded.collapsed .nw-mini');
+  }
+
   /* ---- 持仓卡价格行：主位涨跌% / 次位现价 / 价差已删除 ---- */
   var pxRow = document.querySelector('.hc-intra');
   var pxChg = document.querySelector('.hc-px .chg-lg');
@@ -795,6 +811,11 @@ try {
   else {
     if (out.coverRemoved) ok('② 持仓页已移除「分红覆盖」模块');
     else bad('持仓页仍残留「分红覆盖」模块');
+
+    const ne = out.nwEmbedded || {};
+    if (ne.insideHero && ne.noStandaloneCard && ne.collapsedInit && ne.expanded && ne.recollapsed)
+      ok('★ 资产走势已融入预计年度分红卡片（无独立卡、点击展开/收起正常）');
+    else bad('资产走势融入检查异常 ' + JSON.stringify(ne));
 
     const px = out.price || {};
     if (px.rowExists && px.chgText && /[+-]?\d/.test(px.chgText)) ok('② 价格行始终显示（涨跌% 主位：' + px.chgText + '）');
