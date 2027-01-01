@@ -3831,7 +3831,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .nw-card.is-embedded .nw-gran button{ padding:4px 8px; font-size:12px; }
 .nw-card.is-embedded .nw-amount{
-  font-size:clamp(22px, 6vw, 30px); margin:8px 0 3px;
+  font-size:clamp(22px, 6vw, 27px); margin:8px 0 3px;
 }
 .nw-card.is-embedded .nw-ranges{ gap:5px; }
 .nw-card.is-embedded .nw-ranges .chip{
@@ -5919,3 +5919,18 @@ body{
   border:1px solid var(--ds-sep); padding:5px 8px;
   font-family:var(--font); font-weight:650;
 }
+
+/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ---- */
+.gx-node{ overflow:visible; }
+.gx-badge{
+  position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%);
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:1px 6px; border-radius:999px;
+  font-family:var(--font); font-size:10px; font-weight:650; line-height:1.45;
+  letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
+  color:var(--ds-text); background:var(--ds-card);
+  border:1px solid var(--ds-sep);
+  box-shadow:0 1px 4px rgba(15,23,42,.10);
+  pointer-events:none;
+}
+.gx-badge.is-dim{ color:var(--ds-text-3); font-weight:600; }
