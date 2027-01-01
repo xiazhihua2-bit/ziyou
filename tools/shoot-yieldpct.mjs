@@ -167,18 +167,25 @@ const PROBE = `(async () => {
   await sleep(500);
 
   var body = document.getElementById('view-body');
-  out.rows = Array.prototype.slice.call(body.querySelectorAll('.wl-row')).map(function (r) {
-    var y = r.querySelector('.wl-yld');
-    return {
-      sym: r.getAttribute('data-sym'),
-      code: (r.querySelector('.wl-code') || {}).textContent || null,
+  var gNodes = Array.prototype.slice.call(body.querySelectorAll('.wl-galaxy .gx-node'));
+  out.rows = [];
+  for (var gi = 0; gi < gNodes.length; gi++) {
+    var gSym = gNodes[gi].getAttribute('data-sym');
+    var curNode = body.querySelector('.wl-galaxy .gx-node[data-sym="' + gSym + '"]');
+    if (curNode) curNode.click();
+    await sleep(60);
+    var rEl = body.querySelector('.wl-row[data-sym="' + gSym + '"]');
+    var y = rEl ? rEl.querySelector('.wl-yld') : null;
+    out.rows.push({
+      sym: gSym,
+      code: (rEl && rEl.querySelector('.wl-code') || {}).textContent || null,
       text: y ? y.textContent.replace(/\\s+/g, ' ').trim() : null,
       hasYld: !!y,
       pct: !!(y && y.querySelector('.wl-pct')),
       pctTxt: (y && y.querySelector('.wl-pct')) ? y.querySelector('.wl-pct').textContent : null,
       pctClass: (y && y.querySelector('.wl-pct')) ? y.querySelector('.wl-pct').className : null,
-    };
-  });
+    });
+  }
   out.win = XJ.store.state.settings.yieldPctWin;
 
   /* 预先写入 A股 & 港股 PE/PB 估值缓存（断网环境），验证详情页 PE/PB 分位卡片 */
@@ -201,7 +208,9 @@ const PROBE = `(async () => {
     },
   };
 
-  /* 点进 A股行 → 详情页分位区块 */
+  /* 点进 A股星体 → 预览卡片 → 详情页分位区块 */
+  var gnCn = body.querySelector('.wl-galaxy .gx-node[data-sym="sh601398"]');
+  if (gnCn) { gnCn.click(); await sleep(120); }
   var row = body.querySelector('.wl-row[data-sym="sh601398"]');
   if (row) row.click();
   await sleep(700);
@@ -263,14 +272,18 @@ const PROBE = `(async () => {
     nums: Array.prototype.slice.call(valCardHk.querySelectorAll('.val-num')).map(function (el) { return el.textContent; }),
     labels: Array.prototype.slice.call(valCardHk.querySelectorAll('.val-lbl')).map(function (el) { return el.textContent; }),
   } : null;
-  /* 回持仓页看卡片徽标 */
-  XJ.store.setUI({ tab: 'overview', subPage: null });
+  /* 回持仓页点星体看卡片徽标 */
+  XJ.store.setUI({ tab: 'overview', subPage: null, holdGalaxySel: 'sh600036' });
   await sleep(500);
   var badge = document.querySelector('.hc-main[data-symbol="sh600036"] .hc-pct');
   out.badge = badge ? { txt: badge.textContent, cls: badge.className, title: badge.getAttribute('title') } : null;
+  XJ.store.setUI({ holdGalaxySel: 'hk00941' });
+  await sleep(160);
   var hkBadge = document.querySelector('.hc-main[data-symbol="hk00941"] .hc-pct');
   var hkYld = document.querySelector('.hc-main[data-symbol="hk00941"] [data-anim-key="hk00941:yld"]');
   var hkDiv = document.querySelector('.hc-main[data-symbol="hk00941"] [data-anim-key="hk00941:div"]');
+  XJ.store.setUI({ holdGalaxySel: 'sh600036' });
+  await sleep(120);
   out.hkCard = hkBadge ? {
     txt: hkBadge.textContent,
     cls: hkBadge.className,
@@ -317,7 +330,7 @@ const PROBE = `(async () => {
   await sleep(200);
 
   /* —— 新增 1：样本不足要写出来，不能留空 —— */
-  XJ.store.setUI({ tab: 'watchlist', subPage: null });
+  XJ.store.setUI({ tab: 'watchlist', subPage: null, wlGalaxySel: 'sz301999' });
   await sleep(400);
   var thin = document.querySelector('.wl-row[data-sym="sz301999"] .wl-pct');
   out.thin = thin ? { txt: thin.textContent, cls: thin.className } : null;
@@ -345,6 +358,7 @@ const PROBE = `(async () => {
   out.callsInCooldown = calls;
   /* 冷却过期后重试 → 成功填上分位 */
   XJ.store.ui.pctTriedAt['sh601288'] = Date.now() - 21 * 60000;
+  XJ.store.setUI({ wlGalaxySel: 'sh601288' });
   XJ.app.ensurePctData('sh601288');
   await sleep(900);
   out.retryCalls = calls;
