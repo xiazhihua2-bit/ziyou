@@ -491,6 +491,8 @@ XJ.galaxy = (function () {
     var M = 20;
     var rawW = (maxX - minX) + M * 2;
     var rawH = (maxY - minY) + M * 2;
+    /* 星体下方带指标标签（如自选按「股息率 / 百分位」排序）时，底部多留一条空间，标签不会贴边/被裁 */
+    if (items.some(function (it) { return !!it.badge; })) rawH += 12;
     var W = Math.max(336, rawW);
     var H = Math.max(230, rawH);
     var offX = (W - (maxX - minX)) / 2 - minX;
@@ -580,6 +582,10 @@ XJ.galaxy = (function () {
       var img = it.logo
         ? '<img class="av-img" src="' + U.esc(it.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=&quot;none&quot;">'
         : '';
+      /* 行星下方的当前指标值（仅排序激活时由视图层传入，如「分位 85」「息 5.62%」） */
+      var badge = it.badge
+        ? '<span class="gx-badge' + (it.badgeDim ? ' is-dim' : '') + '">' + U.esc(it.badge) + '</span>'
+        : '';
       return '<button type="button" class="' + cls + '" data-act="' + U.esc(opts.act || '') +
         '" data-symbol="' + U.esc(it.symbol) + '" data-sym="' + U.esc(it.symbol) +
         '" data-rank="' + i + '" data-r="' + pt.r.toFixed(1) +
@@ -587,7 +593,7 @@ XJ.galaxy = (function () {
         '" aria-pressed="' + (isSel ? 'true' : 'false') +
         '" style="left:' + leftPct + '%;top:' + topPct + '%;width:' + wPct + '%;height:' + hPct + '%">' +
         '<span class="gx-ico" style="background:' + bg + '"><span class="av-txt">' + U.esc(mono) + '</span>' + img + '</span>' +
-        '</button>';
+        badge + '</button>';
     }).join('');
 
     return '<div class="gx-card">' +
