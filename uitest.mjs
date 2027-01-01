@@ -65,6 +65,9 @@ const seed = {
     id: 'app_settings', quoteRefreshMs: 60000, planCacheTTLMs: 604800000,
     defaultAccountId: 'acc_1', reminderLeadDays: 3,
     lastQuoteAt: '2026-09-10T15:00:00Z', lastPlanAt: '2026-09-10T15:00:00Z', onboarded: true,
+    /* 测试固定注入一把假 Key：不依赖构建时是否注入了真实 OCR Key，
+       否则 dist/自由.html 在未设置 ZIYOU_OCR_KEY 时会走到「先填设置」分支。 */
+    ocr: { apiKey: 'probe-ocr-key-0123456789abcdef0123456789', model: 'glm-4v-flash', agreed: false, lastUsedAt: null },
   },
   quoteCache: {},
 };
@@ -187,6 +190,8 @@ const PROBE = `
   /* 注入种子数据（与存储方式无关，直接替换内存状态并落盘） */
   XJ.store.init(XJ.model.fromImport(SEED_JSON));
   XJ.store.ui.accountId = XJ.calc.ALL;
+  /* 首页持仓默认是星系漩涡视图；本套用例断言的是卡片列表（.hold-card / .hold-list），显式切过去 */
+  XJ.store.ui.holdView = 'list';
   XJ.storage.save(XJ.store.state);
   XJ.store.notify();
 
@@ -295,15 +300,26 @@ const PROBE = `
       }
       s.priceHistory[sym] = { at: new Date().toISOString().slice(0, 10), points: pts };
     });
-    /* 指数日线（含 OHLC，K线模式要用）：造 180 根，走势与组合不同以便肉眼分辨 */
+    /* 指数日线：从最早一笔交易日起逐日造到「今天」。
+       资产走势按「组合最早日期」取共同起点，指数日线必须覆盖到同一天，
+       只造最近 180 根会因为没有更早的锚点而被整条丢弃（改版后统一起点口径）。 */
     s.indexHistory = {};
+    var barBeg = (s.transactions || []).map(function (t) { return t.date; }).sort()[0] || '';
+    var barStartD = barBeg ? new Date(barBeg + 'T00:00:00') : (function () {
+      var x = new Date(); x.setDate(x.getDate() - 179); return x;
+    })();
+    if (barBeg) barStartD.setDate(barStartD.getDate() - 7);   // 多留一周，保证有「共同起点之前」的锚点K线
+    var barToday = new Date(); barToday.setHours(0, 0, 0, 0);
+    barStartD.setHours(0, 0, 0, 0);
+    var barDays = Math.max(180, Math.round((barToday - barStartD) / 86400000) + 1);
     XJ.market.INDICES.forEach(function (def, k) {
       var bars = [], base = 3000 + k * 800;
-      for (var i = 179; i >= 0; i--) {
+      for (var i = barDays - 1; i >= 0; i--) {
         var d = new Date();
         d.setDate(d.getDate() - i);
         var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        var drift = (179 - i) * (def.key === 'ixic' ? 0.0016 : 0.0006);
+        var step = barDays - 1 - i;
+        var drift = step * (def.key === 'ixic' ? 0.0016 : 0.0006);
         var wave = Math.sin((i + k * 5) / 11) * 0.03;
         var c = base * (1 + drift + wave);
         bars.push({
@@ -378,7 +394,7 @@ const PROBE = `
   /* 首页：持仓总市值曲线（历史行情已在前面备好，离线也要能画出真曲线） */
   try {
     seedHistoryData();
-    XJ.store.setUI({ tab: 'overview', subPage: null, floatOpen: false, nwRange: 'all', nwGran: 'day', nwMetric: 'mv', nwMode: 'line', nwCollapsed: false });
+    XJ.store.setUI({ tab: 'overview', subPage: null, floatOpen: false, nwRange: 'all', nwGran: 'day', nwMetric: 'mv', nwCollapsed: false });
     XJ.store.commitNow(null);
     await sleep(120);
     out.subviews.nw = measure();
@@ -455,13 +471,15 @@ const PROBE = `
       out.subviews.nwNwText = ((document.querySelector('.nw-amount') || {}).textContent) || '';
       out.subviews.nwNwLegend = ((document.querySelector('.nw-legend') || {}).textContent) || '';
       out.subviews.nwDeltaNw = ((document.querySelector('.nw-delta') || {}).textContent) || '';
-      out.subviews.nwNoteNw = ((document.querySelector('.nw-card .note-line') || {}).textContent) || '';
+      /* 口径说明在可折叠的 .nw-method 里，缺口警告在 .note-line 里，两边都读 */
+      out.subviews.nwNoteNw = (((document.querySelector('.nw-card .nw-method') || {}).textContent) || '') +
+        ' ' + (((document.querySelector('.nw-card .note-line') || {}).textContent) || '');
       out.subviews.nwLegendColor = (function () {
         var el = document.querySelector('.nw-legend i');
         return el ? getComputedStyle(el).backgroundColor : '';
       })();
       out.subviews.nwLineColor = (function () {
-        var p = document.querySelector('svg[data-chart="cmp"] path[stroke]');
+        var p = document.querySelector('svg[data-chart="cmp"] path[style*="stroke"]');
         return p ? getComputedStyle(p).stroke : '';
       })();
       /* 拖动读数在净资产模式下也应工作 */
@@ -491,13 +509,13 @@ const PROBE = `
       out.subviews.retIdxOn = document.querySelectorAll('[data-act="toggleIndex"].on').length;
       out.subviews.retIdxNames = Array.prototype.slice.call(
         document.querySelectorAll('[data-act="toggleIndex"]')).map(function (b) { return b.textContent.trim(); }).join(',');
-      out.subviews.retLines = document.querySelectorAll('svg[data-chart="cmp"] path[stroke]').length;
+      out.subviews.retLines = document.querySelectorAll('svg[data-chart="cmp"] path[style*="stroke"]').length;
       out.subviews.retAxis = Array.prototype.slice.call(
         document.querySelectorAll('svg[data-chart="cmp"] text')).map(function (t) { return t.textContent; })
         .filter(function (t) { return /%$/.test(t); }).length;
       out.subviews.retVsItems = document.querySelectorAll('.nw-vsitem').length;
-      out.subviews.retNoteText = ((document.querySelector('.nw-card .note-line') || {}).textContent) || '';
-      out.subviews.retModeChips = document.querySelectorAll('[data-act="setNwMode"]').length;
+      out.subviews.retNoteText = (((document.querySelector('.nw-card .nw-method') || {}).textContent) || '') +
+        ' ' + (((document.querySelector('.nw-card .note-line') || {}).textContent) || '');
       (function dragRet() {
         var svg = document.querySelector('svg[data-chart="cmp"]');
         if (!svg) return;
@@ -535,15 +553,6 @@ const PROBE = `
         !document.querySelector('[data-act="toggleIndex"][data-v="n225"]') &&
         !document.querySelector('[data-act="toggleIndex"][data-v="twii"]') &&
         !document.querySelector('[data-act="toggleIndex"][data-v="ks11"]');
-      var cBtn = document.querySelector('[data-act="setNwMode"][data-v="candle"]');
-      if (cBtn) {
-        cBtn.click(); await sleep(170);
-        out.subviews.retMode = XJ.store.ui.nwMode;
-        out.subviews.retCandles = document.querySelectorAll('svg[data-chart="cmp"] rect[stroke]').length;
-        out.subviews.retCandleNote = ((document.querySelector('.nw-card .note-line') || {}).textContent) || '';
-        var lBtn = document.querySelector('[data-act="setNwMode"][data-v="line"]');
-        if (lBtn) { lBtn.click(); await sleep(140); }
-      }
       var tBtn = document.querySelector('[data-act="setNwRange"][data-v="today"]');
       if (tBtn) {
         tBtn.click(); await sleep(170);
@@ -572,7 +581,7 @@ const PROBE = `
           var mBtn = document.querySelector('[data-act="setNwMetric"][data-v="' + mk + '"]');
           if (!mBtn) { out.subviews.todayMetrics[mk] = { error: 'no button' }; continue; }
           mBtn.click(); await sleep(170);
-          var paths = document.querySelectorAll('svg[data-chart="cmp"] path[stroke]');
+          var paths = document.querySelectorAll('svg[data-chart="cmp"] path[style*="stroke"]');
           out.subviews.todayMetrics[mk] = {
             metric: XJ.store.ui.nwMetric,
             chart: document.querySelectorAll('svg[data-chart="cmp"]').length,
@@ -1303,7 +1312,7 @@ const PROBE = `
     out.subviews.yjCard = !!document.querySelector('.yj-card');
     out.subviews.yjTitleOk = /股息率/.test(((document.querySelector('.yj-card .card-head') || {}).textContent) || '');
     out.subviews.yjChartSvg = document.querySelectorAll('.yj-chart svg[data-chart="yield"]').length;
-    out.subviews.yjCurve = document.querySelectorAll('.yj-chart svg[data-chart="yield"] path[stroke]').length;
+    out.subviews.yjCurve = document.querySelectorAll('.yj-chart svg[data-chart="yield"] path[style*="stroke"]').length;
     /* ★ 除权除息日散点：三年三条（其中一条与另一条同日则少一个，这里互不相同应为 3） */
     out.subviews.yjMarks = document.querySelectorAll('.yj-chart .xjc-marks circle').length;
     out.subviews.yjBrush = document.querySelectorAll('.yj-brush svg[data-brush="yield"]').length;
@@ -1335,7 +1344,7 @@ const PROBE = `
       var hl = document.querySelector('.yj-brush .xjc-brush-hl');
       var hr = document.querySelector('.yj-brush .xjc-brush-hr');
       var sel = document.querySelector('.yj-brush .xjc-brush-sel');
-      var pp = document.querySelector('.yj-chart svg[data-chart="yield"] path[stroke]');
+      var pp = document.querySelector('.yj-chart svg[data-chart="yield"] path[style*="stroke"]');
       return {
         hl: hl ? hl.getAttribute('transform') : null,
         hr: hr ? hr.getAttribute('transform') : null,
@@ -1347,7 +1356,7 @@ const PROBE = `
     };
     var snapBefore = yjSnap();
     var dBefore = (function () {
-      var p = document.querySelector('.yj-chart svg[data-chart="yield"] path[stroke]');
+      var p = document.querySelector('.yj-chart svg[data-chart="yield"] path[style*="stroke"]');
       return p ? String(p.getAttribute('d')) : '';
     })();
     var svgBrush = document.querySelector('.yj-brush svg[data-brush="yield"]');
@@ -1375,7 +1384,7 @@ const PROBE = `
       var pOpen = hx.indexOf('('), pComma = hx.indexOf(',');
       if (pOpen >= 0 && pComma > pOpen) { hxVal = Number(hx.slice(pOpen + 1, pComma)); }
       out.subviews.yjDragMovedHandle = hxVal > 100;
-      var pathAfter = document.querySelector('svg[data-chart="yield"] path[stroke]');
+      var pathAfter = document.querySelector('svg[data-chart="yield"] path[style*="stroke"]');
       var dAfter = pathAfter ? String(pathAfter.getAttribute('d')) : '';
       out.subviews.yjDragRedrewMain = !!pathAfter && dAfter !== dBefore;
       out.subviews.yjDragDbg = { rect: { l: Math.round(r.left), w: Math.round(r.width) },
@@ -1481,7 +1490,7 @@ const PROBE = `
       /* ★ 产品红线：这张卡里不许出现建议性字眼 */
       out.subviews.yjNoAdvice = !/(买入|卖出|建议|推荐)/.test(((document.querySelector('.yj-card') || {}).textContent) || '');
 
-      var yjPaths = function () { return document.querySelectorAll('.yj-chart svg[data-chart="yield"] path[stroke]'); };
+      var yjPaths = function () { return document.querySelectorAll('.yj-chart svg[data-chart="yield"] path[style*="stroke"]'); };
       var yjAvgPath = function (i) { var p = yjPaths()[i]; return p ? p.getAttribute('d') : ''; };
       var dYear = yjAvgPath(1);
       var avgBtn = document.querySelector('[data-act="switchYieldAvg"]');
@@ -1509,7 +1518,11 @@ const PROBE = `
       (!ovBody || (ovBody.textContent || '').indexOf('分红覆盖') < 0);
   } catch (e) { out.subviews.coverGone = { error: String(e && e.message) }; }
 
-  /* 发现页：分红汇总入口卡的位置 / 旧区块已移除 / 点进去能到汇总页 */
+  /* 发现页：分红汇总入口卡的位置 / 旧区块已移除 / 点进去能到汇总页。
+     本段把「今天」固定到种子数据所在的 2026-09-10：否则跨年后「今年」档位没有到账记录，
+     按标的列表不会出现，断言会随系统日期漂移。 */
+  var __dsRealToday = XJ.util.today;
+  XJ.util.today = function () { return '2026-09-10'; };
   try {
     XJ.store.setUI({ tab: 'find', subPage: null, floatOpen: false });
     await sleep(120);
@@ -1557,7 +1570,8 @@ const PROBE = `
     /* 复原，别影响后面的用例 */
     XJ.store.setUI({ tab: 'overview', subPage: null, divsumOpen: '', divsumRange: 'year' });
     await sleep(90);
-  } catch (e) { out.subviews.dsErr = String(e && e.message) }; 
+  } catch (e) { out.subviews.dsErr = String(e && e.message); }
+  XJ.util.today = __dsRealToday;
 
   /* 平板布局：≥768 持仓两列；≥1024 日历/分析分栏 */
   try {
@@ -1679,6 +1693,9 @@ const VIEWPORTS = [
   [1280, 900, '桌面'],
 ];
 
+const ONLY_VP = process.env.XJ_VP ? Number(process.env.XJ_VP) : null;
+const RUN_VPS = ONLY_VP ? VIEWPORTS.filter(function (v) { return v[0] === ONLY_VP; }) : VIEWPORTS;
+
 let totalFail = 0;
 let browser, sessionId, targetId;
 /* 安装链接那一节用的隔离浏览器上下文与本地站点服务器（见文件末尾） */
@@ -1793,7 +1810,7 @@ try {
 
   const url = pathToFileURL(SRC).href;
 
-  for (const [w, h, label] of VIEWPORTS) {
+  for (const [w, h, label] of RUN_VPS) {
     console.log('\n[' + w + '×' + h + '] ' + label);
 
     await browser.send('Emulation.setDeviceMetricsOverride', {
@@ -2283,7 +2300,7 @@ try {
     if (r.subviews && r.subviews.nwMetricChips === 3) {
       if (r.subviews.nwActiveMetricAfter === 'nw' &&
         r.subviews.nwNwText !== r.subviews.nwMvText &&
-        /累计收益/.test(r.subviews.nwNwLegend || '') &&
+        /区间收益/.test(r.subviews.nwNwLegend || '') &&
         /^¥/.test((r.subviews.nwNwText || '').trim()) &&
         /区间收益 = 区间末累计总收益/.test(r.subviews.nwNoteNw || '') &&
         /区间收益率/.test(r.subviews.nwDeltaNw || '')) {
@@ -2295,6 +2312,7 @@ try {
           chips: r.subviews.nwMetricChips, after: r.subviews.nwActiveMetricAfter,
           mv: r.subviews.nwMvText, nw: r.subviews.nwNwText,
           legend: r.subviews.nwNwLegend, note: (r.subviews.nwNoteNw || '').slice(0, 40),
+          delta: (r.subviews.nwDeltaNw || '').slice(0, 60),
         }));
       }
       if (r.subviews.nwNwMarker && /^¥/.test(r.subviews.nwNwMarker.trim())) {
@@ -2366,8 +2384,8 @@ try {
       else bad('收益率纵轴不是百分比：' + sb.retAxis);
       if (sb.retVsItems === 3) console.log('      ✓ 卡片上逐条列出与指数的高低差（' + sb.retVsItems + ' 项）');
       else bad('指数对比摘要项数异常：' + sb.retVsItems);
-      if (/时间加权收益率（TWR）/.test(sb.retNoteText || '')) console.log('      ✓ 口径说明写明 TWR 剔除加仓影响');
-      else bad('缺少 TWR 口径说明：' + (sb.retNoteText || '').slice(0, 60));
+      if (/时间加权收益率/.test(sb.retNoteText || '')) console.log('      ✓ 口径说明写明时间加权按日估算（TWR，剔除申赎影响）');
+      else bad('缺少时间加权口径说明：' + (sb.retNoteText || '').slice(0, 60));
       if (sb.retBubbleWidth >= 120 && sb.retBubbleRowsAll === 4) {
         console.log('      ✓ 拖动气泡宽度自适应（' + sb.retBubbleWidth + 'px，4 行完整显示，不再截断）');
       } else {
@@ -2388,11 +2406,7 @@ try {
       } else {
         bad('无数据源指数仍出现在图例里: ' + JSON.stringify({ gone: sb.retNoDataGone }));
       }
-      if (sb.retModeChips === 2 && sb.retMode === 'candle' && sb.retCandles > 10 && /蜡烛/.test(sb.retCandleNote || '')) {
-        console.log('      ✓ 曲线收益率 / K线收益率 可切换（蜡烛 ' + sb.retCandles + ' 根）');
-      } else {
-        bad('曲线/K线切换异常: ' + JSON.stringify({ chips: sb.retModeChips, mode: sb.retMode, candles: sb.retCandles }));
-      }
+      /* （K 线收益率画法已在改版中移除，资产走势统一为折线；这里不再断言 setNwMode） */
       if (sb.retTodayRange === 'today' && sb.retIdxDisabled === 2) {
         console.log('      ✓ 区间含「当日」（7 档）；当日下 2 个无分时的美股指数自动置灰');
       } else {
