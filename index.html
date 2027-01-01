@@ -14,7 +14,7 @@
 <!-- 部署版（dist/pwa/）会在此注入静态 manifest 与 apple-touch-icon；单文件版保持为空 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="1ec65db5";</script>
+<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="3a662a00";</script>
 <meta name="format-detection" content="telephone=no">
 <title>SPACEX · 轨道股息遥测</title>
 <style>
@@ -3952,6 +3952,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 html[data-privacy="1"] .ad-amount,
 html[data-privacy="1"] .earning-number,
 html[data-privacy="1"] .earning-rate,
+html[data-privacy="1"] .earning-pace .ep-val,
 html[data-privacy="1"] .hd-daily-amount,
 html[data-privacy="1"] .hd-receipts-amount:not(.is-empty),
 html[data-privacy="1"] .ad-metric [data-anim-key="receivedThisYear"],
@@ -4989,7 +4990,8 @@ html{
   .view-enter > .card, .view-push > .card{
     animation:none !important;
   }
-  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after{
+  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after,
+  .earning-pace, .earning-pace .ep-swap{
     transition:none !important;
   }
 }
@@ -5274,6 +5276,27 @@ body{
 .earning-amount{ margin-top:8px; letter-spacing:-.8px; }
 .earning-caption{ font-size:11px; color:var(--ds-text-3); margin-top:6px; }
 .earning-rate{ font-size:13px; color:var(--ds-text-2); }
+.earning-rate-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; row-gap:6px; flex-wrap:wrap;
+}
+.earning-pace{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; max-width:100%;
+  padding:3px 9px 3px 10px; border-radius:999px;
+  background:var(--ds-fill); border:1px solid var(--ds-sep);
+  color:var(--ds-text-2); font-size:11px; line-height:1.35; cursor:pointer;
+  transition:background .15s ease, border-color .15s ease, transform .08s ease;
+}
+.earning-pace .ep-label{ font-weight:550; color:var(--ds-text-2); letter-spacing:.01em; }
+.earning-pace .ep-val{ font-size:12px; font-weight:650; color:var(--ds-text); font-variant-numeric:tabular-nums; }
+.earning-pace.is-idle .ep-val{ color:var(--ds-text-3); }
+.earning-pace .ep-swap{
+  display:inline-flex; align-items:center; color:var(--ds-text-3);
+  transition:transform .2s var(--ease-out);
+}
+.earning-pace.is-hour .ep-swap{ transform:rotate(180deg); }
+.earning-pace:active{ transform:scale(.96); background:var(--ds-sep); }
+.earning-pace:focus-visible{ outline:2px solid var(--dividend); outline-offset:2px; }
 .earning-note{ font-size:12.5px; color:var(--ds-text-2); line-height:1.55; margin-top:10px; }
 
 /* ---- 首页主卡 ②：预计年度分红（指标六宫格降为无框静默数据） ---- */
@@ -20991,8 +21014,50 @@ XJ.views.overview = (function () {
     var ms = now === undefined ? Date.now() : now;
     var shifted = ms + 8 * 3600000;
     var elapsed = ((shifted % 86400000) + 86400000) % 86400000;
-    var rate = Math.max(0, U.num(annual) || 0) / 365 / 86400;
-    return { rate: rate, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+    var perDay = Math.max(0, U.num(annual) || 0) / 365;
+    var perHour = perDay / 24;
+    var rate = perDay / 86400;
+    return { rate: rate, daily: perDay, hourly: perHour, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+  }
+
+  var PACE_KEY = 'xj.clock.pace';
+  function getEarningPace() {
+    try { return localStorage.getItem(PACE_KEY) === 'hour' ? 'hour' : 'day'; } catch (e) { return 'day'; }
+  }
+  function setEarningPace(unit) {
+    var v = unit === 'hour' ? 'hour' : 'day';
+    try { localStorage.setItem(PACE_KEY, v); } catch (e) { /* 忽略 */ }
+    return v;
+  }
+  function formatPaceValue(val, unavailable) {
+    if (unavailable) return '—';
+    return '¥' + U.money(val, (val > 0 && val < 0.01) ? 4 : 2);
+  }
+  function earningPaceInner(clock, unit, unavailable) {
+    var isHour = unit === 'hour';
+    var label = isHour ? '时收入' : '日收入';
+    var val = isHour ? clock.hourly : clock.daily;
+    return '<span class="ep-label">' + label + '</span>' +
+      '<span class="ep-val">' + formatPaceValue(val, unavailable) + '</span>' +
+      '<span class="ep-swap" aria-hidden="true">' +
+      '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M3 5.5h10M10.5 3l2.5 2.5-2.5 2.5M13 10.5H3M5.5 8L3 10.5 5.5 13"/></svg></span>';
+  }
+  function toggleEarningPace(btn) {
+    var next = setEarningPace(getEarningPace() === 'hour' ? 'day' : 'hour');
+    var el = btn || document.querySelector('.earning-pace');
+    if (el) {
+      var card = el.closest ? el.closest('.earnings-card') : document.querySelector('.earnings-card');
+      var raw = card ? card.getAttribute('data-annual') : '';
+      var unavailable = raw === '';
+      var clock = dividendClock(unavailable ? 0 : Number(raw));
+      el.innerHTML = earningPaceInner(clock, next, unavailable);
+      el.setAttribute('data-unit', next);
+      el.setAttribute('aria-label', '切换日收入与时收入，当前' + (next === 'hour' ? '时收入' : '日收入'));
+      el.classList.toggle('is-hour', next === 'hour');
+      el.classList.toggle('is-idle', unavailable || !clock.rate);
+    }
+    return next;
   }
 
   function clockNumberHtml(text) {
@@ -21009,6 +21074,7 @@ XJ.views.overview = (function () {
 
   function earningsCard(s) {
     var clock = dividendClock(s.totalPredicted);
+    var paceUnit = getEarningPace();
     var st = XJ.store;
     var cumulative = XJ.calc.dividendAccrual(st.state, st.acc());
     var unavailable = s.missingFx;
@@ -21018,7 +21084,7 @@ XJ.views.overview = (function () {
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
       '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">实时 · 分红时钟' +
-      C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
+      C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。日收入按预测年度分红 ÷ 365，时收入按日收入 ÷ 24，点击右侧胶囊可切换。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
       '<span class="earning-number" id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
@@ -21028,8 +21094,13 @@ XJ.views.overview = (function () {
       '<span class="earning-number" id="earning-total-number">' + clockNumberHtml(cumulative.missingFx ? '—' : U.money(cumulative.amount, 4)) + '</span></div>' +
       '<div class="earning-caption">' + (cumulative.missingFx ? '补齐历史标的汇率后可计算' :
         (cumulative.from ? '自 ' + cumulative.from + ' 建仓起估算' : '添加持仓后开始累计')) + '</div></div></div>' +
+      '<div class="earning-rate-row">' +
       '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
       (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
+      '<button type="button" class="earning-pace' + (paceUnit === 'hour' ? ' is-hour' : '') + (unavailable || !clock.rate ? ' is-idle' : '') +
+      '" data-act="toggleEarningPace" data-unit="' + paceUnit + '" aria-label="切换日收入与时收入，当前' + (paceUnit === 'hour' ? '时收入' : '日收入') + '">' +
+      earningPaceInner(clock, paceUnit, unavailable) + '</button>' +
+      '</div>' +
       (XJ.spacex && XJ.spacex.propellantDayBar ? XJ.spacex.propellantDayBar() : '') +
       '<p class="earning-note">' + note + '</p></section>';
   }
@@ -21706,6 +21777,7 @@ XJ.views.overview = (function () {
     bind: bind,
     unbind: unbind,
     dividendClock: dividendClock,
+    toggleEarningPace: toggleEarningPace,
     updateSearch: updateSearch,
     sortHoldings: sortHoldings,
     holdingCard: holdingCard,
@@ -29903,6 +29975,11 @@ XJ.nativeUpdate = (function () {
   });
 
   UI.on('togglePrivacy', togglePrivacy);
+
+  UI.on('toggleEarningPace', function (node) {
+    haptic(6);
+    if (XJ.views.overview && XJ.views.overview.toggleEarningPace) XJ.views.overview.toggleEarningPace(node);
+  });
 
   UI.on('setAllocMode', function (node) {
     var v = node.getAttribute('data-v');
