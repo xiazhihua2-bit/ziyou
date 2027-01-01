@@ -234,7 +234,7 @@ XJ.views.watchlist = (function () {
    */
   function ensureRowLogos() {
     if (!XJ.app || !XJ.app.ensureLogosFor) return;
-    var syms = Array.prototype.slice.call(document.querySelectorAll('.wl-row[data-sym]'))
+    var syms = Array.prototype.slice.call(document.querySelectorAll('.gx-node[data-sym], .wl-row[data-sym]'))
       .map(function (el) { return el.getAttribute('data-sym'); })
       .filter(Boolean);
     if (!syms.length) return;
@@ -270,7 +270,7 @@ XJ.views.watchlist = (function () {
   var yieldObserver = null;
   function bindYield() {
     if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
-    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'))
+    var spots = Array.prototype.slice.call(document.querySelectorAll('.gx-node[data-sym], .wl-yld[data-yld]'))
       .map(function (el) { return el.closest('.wl-row') || el; });
     if (!spots.length) return;
     var ask = function (el) {
@@ -403,9 +403,63 @@ XJ.views.watchlist = (function () {
   }
 
   function listHtml(st, cur, rows) {
+    var sortState = XJ.wlSort.stateOf(cur);
+    var ctx = sortCtx(st);
+    var selSym = st.ui.wlGalaxySel && rows.some(function (it) { return it.symbol === st.ui.wlGalaxySel; })
+      ? st.ui.wlGalaxySel : null;
+    var selIdx = selSym ? rows.findIndex(function (it) { return it.symbol === selSym; }) : -1;
+    var selItem = selIdx >= 0 ? rows[selIdx] : null;
+
+    var modeLabel = sortState.field === 'yld' ? '股息率' : (sortState.field === 'pct' ? '百分位' : '默认排序');
+    var caption = sortState.field
+      ? '漩涡中心 → 外缘：' + modeLabel + (sortState.dir === 'asc' ? '由低到高' : '由高到低') + ' · 圆面积 ∝ ' + modeLabel
+      : '星系视图 · 点击上方「股息率 / 百分位」按指标重排漩涡与面积';
+
+    var gItems = rows.map(function (it, idx) {
+      var sym = it.symbol;
+      var name = st.symbolName(sym);
+      var m = XJ.wlSort.metricsOf(ctx, sym);
+      var q = quoteOf(sym);
+      var chg = q && q.price != null && q.prevClose != null ? q.price - q.prevClose : null;
+      var dir = chg === null ? '' : (chg >= 0 ? 'up' : 'down');
+      var val = sortState.field === 'pct' ? m.pct : m.yld;
+      var vTxt = sortState.field === 'pct'
+        ? (m.pct !== null ? '分位 ' + Math.round(m.pct) : '—')
+        : (m.yld !== null ? '息 ' + U.pct(m.yld) : '—');
+      return {
+        symbol: sym,
+        name: name,
+        logo: C.logoFor(sym),
+        val: val,
+        dir: dir,
+        title: '#' + (idx + 1) + ' ' + name + ' · ' + vTxt,
+      };
+    });
+
+    var preview = '';
+    if (selItem) {
+      var sName = st.symbolName(selItem.symbol);
+      preview = '<div class="gx-preview">' +
+        '<div class="gx-pv-head">' +
+        '<span class="gx-pv-tag">#' + (selIdx + 1) + ' · ' + U.esc(sName) + '</span>' +
+        '<span class="gx-pv-hint">再点下方卡片进入详情 ›</span>' +
+        '<button type="button" class="gx-pv-close" data-act="closeWlGalaxy" aria-label="收起卡片">' + UI.icon('close', 12) + '</button>' +
+        '</div>' +
+        rowHtml(st, selItem) +
+        '</div>';
+    }
+
     return XJ.wlSort.headerHtml(cur) +
-      '<div class="wl-list" data-wl-group="' + U.esc(cur) + '">' +
-      rows.map(function (it) { return rowHtml(st, it); }).join('') + '</div>';
+      '<div class="wl-galaxy gx-wrap" data-wl-group="' + U.esc(cur) + '">' +
+      XJ.galaxy.renderHtml(gItems, {
+        id: 'wl-' + cur,
+        act: 'pickWlGalaxy',
+        selected: selSym,
+        areaMode: sortState.field ? 'value' : 'rank',
+        caption: caption,
+        hint: selSym ? '' : '轻点星体查看行情卡片 · 再点卡片进入个股详情',
+      }) +
+      preview + '</div>';
   }
 
   /** 就地换行序：按新顺序搬动已有 DOM 节点，不重建整页（不闪、不跳滚动） */
@@ -438,19 +492,7 @@ XJ.views.watchlist = (function () {
     var cur = groupId || st.ui.wlGroup || 'all';
     if (cur !== (st.ui.wlGroup || 'all')) return;               // 不在这个分组上：只记状态
     XJ.wlSort.cycle(cur, field);
-    var base = baseRows(cur);
-    var rows = sortedRows(st, cur, base);
-    if (applyOrder(cur, rows)) {
-      /* 只换头部的箭头与高亮，其余不动 */
-      var bar = document.querySelector('.wl-sortbar');
-      if (bar) {
-        var wrap = document.createElement('div');
-        wrap.innerHTML = XJ.wlSort.headerHtml(cur);
-        if (wrap.firstChild) bar.parentNode.replaceChild(wrap.firstChild, bar);
-      }
-      return;
-    }
-    st.setUI({ wlSortTick: Date.now() });                       // 兜底：换行序失败就整页重绘
+    st.setUI({ wlSortTick: Date.now() });                       // 漩涡位置与圆面积按新序重算
   }
 
   /** 股票池入口：独立子页，不参与本页分组 / 排序 / 行情逻辑 */
