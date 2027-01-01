@@ -51,6 +51,9 @@ XJ.ui = (function () {
     eye: '<path d="M2.4 12s3.6-6.2 9.6-6.2S21.6 12 21.6 12s-3.6 6.2-9.6 6.2S2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="2.8"/>',
     eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 5.8c6 0 9.6 6.2 9.6 6.2a16.7 16.7 0 0 1-3.2 3.8"/><path d="M6.4 8.2A16.5 16.5 0 0 0 2.4 12s3.6 6.2 9.6 6.2c1.4 0 2.7-.3 3.9-.8"/>',
     arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    galaxy: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(32 12 12)" opacity=".6"/>',
+    list: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
     cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z"/>',
 
     /* ---- 底部 Tab 填充式图标（SpaceX 航天实底几何字形，currentColor 着色） ---- */
