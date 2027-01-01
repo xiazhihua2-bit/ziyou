@@ -160,6 +160,146 @@ XJ.spacex = (function () {
     return '<g class="sx-sat-group sx-train">' + nodes + '</g>';
   }
 
+  /* ---------------- 宇宙与星系背景层（日间星图太阳仪 / 夜间银河弯月星云） ---------------- */
+  function buildCosmosSvg() {
+    function spiralArm(arms, turns, rStart, rEnd, step, phase) {
+      var pts = [];
+      for (var i = 0; i <= step; i++) {
+        var t = i / step;
+        var ang = t * Math.PI * 2 * turns + phase;
+        var r = rStart + (rEnd - rStart) * Math.pow(t, 1.08);
+        pts.push((r * Math.cos(ang)).toFixed(1) + ',' + (r * Math.sin(ang)).toFixed(1));
+      }
+      return 'M' + pts.join(' L');
+    }
+
+    var gal1Arms = '';
+    for (var a = 0; a < 4; a++) {
+      var ph = a * Math.PI / 2;
+      gal1Arms += '<path d="' + spiralArm(4, 1.35, 10, 148, 34, ph) + '" fill="none" stroke="' +
+        (a % 2 === 0 ? 'var(--cos-gal-arm)' : 'var(--cos-gal-arm2)') +
+        '" stroke-width="' + (a % 2 === 0 ? '2.4' : '1.4') + '" stroke-linecap="round"/>';
+    }
+    var gal2Arms =
+      '<path d="' + spiralArm(2, 1.15, 6, 82, 26, 0) + '" fill="none" stroke="var(--cos-gal-arm2)" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="' + spiralArm(2, 1.15, 6, 82, 26, Math.PI) + '" fill="none" stroke="var(--cos-gal-arm)" stroke-width="1.5" stroke-linecap="round"/>';
+
+    /* 日间太阳仪刻度（24 条细射线） */
+    var sunTicks = '';
+    for (var st = 0; st < 24; st++) {
+      var sa = st * Math.PI / 12;
+      var r0 = st % 3 === 0 ? 48 : 54;
+      var r1 = st % 3 === 0 ? 74 : 64;
+      sunTicks += '<line x1="' + (r0 * Math.cos(sa)).toFixed(1) + '" y1="' + (r0 * Math.sin(sa)).toFixed(1) +
+        '" x2="' + (r1 * Math.cos(sa)).toFixed(1) + '" y2="' + (r1 * Math.sin(sa)).toFixed(1) +
+        '" stroke="rgba(217,119,6,.36)" stroke-width="' + (st % 3 === 0 ? '1.3' : '0.8') + '"/>';
+    }
+
+    /* 夜间闪烁深空繁星（36 颗确定性分布） */
+    var nightStars = '';
+    for (var ns = 0; ns < 36; ns++) {
+      var nx = (((ns * 97.3 + 41.2) % 100) / 100 * 1440).toFixed(1);
+      var ny = (((ns * 61.7 + 17.9) % 100) / 100 * 900).toFixed(1);
+      var nr = (0.8 + (ns % 4) * 0.48).toFixed(2);
+      var dur = (2.6 + (ns % 5) * 0.7).toFixed(1);
+      var delay = (-((ns * 0.73) % 4)).toFixed(2);
+      nightStars += '<circle class="sx-star-tw" cx="' + nx + '" cy="' + ny + '" r="' + nr +
+        '" fill="var(--cos-star)" style="animation-duration:' + dur + 's;animation-delay:' + delay + 's"/>';
+    }
+
+    return '<svg class="sx-bg-cosmos" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<defs>' +
+      '<radialGradient id="sxCosGalCore1" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="var(--cos-gal-core)" stop-opacity="1"/>' +
+      '<stop offset="42%" stop-color="var(--cos-gal-arm)" stop-opacity="0.38"/>' +
+      '<stop offset="100%" stop-color="var(--cos-gal-arm2)" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="sxCosGalCore2" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="var(--cos-gal-arm2)" stop-opacity="0.72"/>' +
+      '<stop offset="100%" stop-color="var(--cos-gal-arm2)" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="sxCosSunGlow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="rgba(245,158,11,.50)"/>' +
+      '<stop offset="35%" stop-color="rgba(251,191,36,.22)"/>' +
+      '<stop offset="100%" stop-color="rgba(251,191,36,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="sxCosMoonGlow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="rgba(226,232,240,.30)"/>' +
+      '<stop offset="55%" stop-color="rgba(147,197,253,.12)"/>' +
+      '<stop offset="100%" stop-color="rgba(147,197,253,0)"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="sxCosMilkyWay" x1="0" y1="1" x2="1" y2="0">' +
+      '<stop offset="0%" stop-color="rgba(56,189,248,0)"/>' +
+      '<stop offset="28%" stop-color="rgba(99,102,241,.14)"/>' +
+      '<stop offset="55%" stop-color="rgba(148,197,255,.18)"/>' +
+      '<stop offset="82%" stop-color="rgba(192,132,252,.13)"/>' +
+      '<stop offset="100%" stop-color="rgba(192,132,252,0)"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="sxCosMeteorGrad" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0%" stop-color="rgba(255,255,255,0)"/>' +
+      '<stop offset="100%" stop-color="rgba(226,242,255,.95)"/>' +
+      '</linearGradient>' +
+      '<mask id="sxCosMoonMask">' +
+      '<rect x="-50" y="-50" width="100" height="100" fill="white"/>' +
+      '<circle cx="11" cy="-9" r="24" fill="black"/>' +
+      '</mask>' +
+      '</defs>' +
+
+      /* ---- 夜间专属：银河星带 / 闪烁星海 / 弯月 / 流星 ---- */
+      '<g class="sx-cos-night">' +
+      '<polygon points="-120,860 320,980 1540,40 1120,-80" fill="url(#sxCosMilkyWay)"/>' +
+      nightStars +
+      '<g transform="translate(1245 128)">' +
+      '<circle r="92" fill="url(#sxCosMoonGlow)"/>' +
+      '<circle r="27" fill="rgba(241,245,249,.88)" mask="url(#sxCosMoonMask)"/>' +
+      '</g>' +
+      '<line class="sx-meteor sx-m1" x1="180" y1="110" x2="360" y2="195" stroke="url(#sxCosMeteorGrad)" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<line class="sx-meteor sx-m2" x1="920" y1="240" x2="1110" y2="335" stroke="url(#sxCosMeteorGrad)" stroke-width="1.3" stroke-linecap="round"/>' +
+      '</g>' +
+
+      /* ---- 日间专属：太阳星盘 / 日冕光晕 / 黄道星图 ---- */
+      '<g class="sx-cos-day">' +
+      '<g transform="translate(1240 124)">' +
+      '<circle r="150" fill="url(#sxCosSunGlow)"/>' +
+      '<circle r="34" fill="rgba(245,158,11,.24)" stroke="rgba(217,119,6,.42)" stroke-width="1.2"/>' +
+      '<circle r="18" fill="rgba(245,158,11,.42)"/>' +
+      '<circle r="68" fill="none" stroke="rgba(217,119,6,.24)" stroke-width="0.9" stroke-dasharray="4 6"/>' +
+      '<g class="sx-gal-spin-slow">' + sunTicks + '</g>' +
+      '</g>' +
+      '<circle cx="195" cy="705" r="145" fill="none" stroke="rgba(2,132,199,.14)" stroke-width="0.9" stroke-dasharray="2 7"/>' +
+      '<circle cx="195" cy="705" r="210" fill="none" stroke="rgba(100,116,139,.11)" stroke-width="0.8"/>' +
+      '</g>' +
+
+      /* ---- 双态共享：倾斜螺旋星系 ×2 + 土星环行星 + 星座连线 ---- */
+      '<g class="sx-cos-galaxy-1" transform="translate(1110 255) rotate(-22) scale(1 0.44)">' +
+      '<circle r="150" fill="url(#sxCosGalCore1)"/>' +
+      '<g class="sx-gal-spin">' + gal1Arms + '</g>' +
+      '<circle r="12" fill="var(--cos-gal-core)"/>' +
+      '</g>' +
+
+      '<g class="sx-cos-galaxy-2" transform="translate(225 695) rotate(26) scale(1 0.48)">' +
+      '<circle r="86" fill="url(#sxCosGalCore2)"/>' +
+      '<g class="sx-gal-spin-rev">' + gal2Arms + '</g>' +
+      '<circle r="7" fill="var(--cos-gal-arm)"/>' +
+      '</g>' +
+
+      '<g class="sx-cos-planet" transform="translate(182 212) rotate(-18)">' +
+      '<ellipse cx="0" cy="0" rx="58" ry="14" fill="none" stroke="var(--cos-planet-ring)" stroke-width="2.2" opacity="0.55"/>' +
+      '<circle r="24" fill="var(--cos-planet)" stroke="var(--cos-planet-ring)" stroke-width="1"/>' +
+      '<ellipse cx="0" cy="0" rx="44" ry="10" fill="none" stroke="var(--cos-planet-ring)" stroke-width="1.2" opacity="0.8"/>' +
+      '</g>' +
+
+      '<g class="sx-cos-constellation" fill="var(--cos-const)" stroke="var(--cos-const)" stroke-width="0.9">' +
+      '<polyline points="72,380 128,430 196,408 248,468 292,438" fill="none" opacity="0.72"/>' +
+      '<circle cx="72" cy="380" r="2.6"/><circle cx="128" cy="430" r="2.1"/><circle cx="196" cy="408" r="2.8"/>' +
+      '<circle cx="248" cy="468" r="2.2"/><circle cx="292" cy="438" r="2.5"/>' +
+      '<polyline points="1165,520 1230,565 1295,535 1352,602 1285,648" fill="none" opacity="0.68"/>' +
+      '<circle cx="1165" cy="520" r="2.4"/><circle cx="1230" cy="565" r="2.9"/><circle cx="1295" cy="535" r="2.1"/>' +
+      '<circle cx="1352" cy="602" r="2.6"/><circle cx="1285" cy="648" r="2.0"/>' +
+      '</g>' +
+      '</svg>';
+  }
+
   /* ---------------- 高频深空轨道背景（星链 / 星舰 / 猎鹰9 / 卫星） ---------------- */
   function mountBackdrop() {
     if (!document.getElementById('sx-space-bg')) {
@@ -167,8 +307,10 @@ XJ.spacex = (function () {
       el.id = 'sx-space-bg';
       el.setAttribute('aria-hidden', 'true');
       el.innerHTML =
+        '<div class="sx-bg-nebula"></div>' +
         '<div class="sx-bg-grid"></div>' +
         '<div class="sx-bg-stars"></div>' +
+        buildCosmosSvg() +
         '<div class="sx-bg-limb"></div>';
       var app = document.getElementById('app');
       if (app && app.parentNode) app.parentNode.insertBefore(el, app);
