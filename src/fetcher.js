@@ -919,7 +919,7 @@ XJ.fetcher = (function () {
     /* 美股：先查核实过的官方域名表。东财 F10 对 BRK 与 ETF 一律返回空，
        没有这层兜底这些标的永远拿不到域名 → 只能显示中文头像。 */
     list = list.filter(function (sym) {
-      var d = XJ.market.usOfficialDomain(sym);
+      var d = XJ.market.usOfficialDomain(sym) || (XJ.market.hkOfficialDomain && XJ.market.hkOfficialDomain(sym));
       if (!d) return true;
       out[sym] = d;
       return false;
@@ -1409,9 +1409,16 @@ XJ.fetcher = (function () {
    * 每次调整判定规则都要 +1：缓存里低于当前版本的结论会被视为过期并重新解析，
    * 否则用户当天看到的旧结论（尤其是 'bad'）会一直保留到第二天。
    */
-  var LOGO_ALGO = 5;
+  var LOGO_ALGO = 6;
+
+  /* 精选高清/矢量内嵌图标（全市场优先命中：港股/美股/A股均生效） */
+  var HD_BUNDLED_LOGOS = {
+    /* 中国民航信息网络（00696.HK / TravelSky）— 官方红框矢量徽标，906B 无限清晰 */
+    hk00696: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0iI0ZGRkZGRiIvPjxyZWN0IHg9IjgiIHk9IjI4IiB3aWR0aD0iMTEyIiBoZWlnaHQ9IjcyIiByeD0iMiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQzgxRTFFIiBzdHJva2Utd2lkdGg9IjQuNSIvPjxyZWN0IHg9IjE0IiB5PSIzNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIzMCIgZmlsbD0iI0M4MUUxRSIvPjx0ZXh0IHg9IjY0IiB5PSI1NS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkZGRkZGIiBmb250LWZhbWlseT0iUGluZ0ZhbmcgU0MsTWljcm9zb2Z0IFlhSGVpLE5vdG8gU2FucyBTQyxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE5LjUiIGZvbnQtd2VpZ2h0PSI5MDAiIGxldHRlci1zcGFjaW5nPSIzLjUiPuS4reWbveiIquS/oTwvdGV4dD48dGV4dCB4PSI2NCIgeT0iODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxRTRCOEYiIGZvbnQtZmFtaWx5PSJBcmlhbCBCbGFjayxIZWx2ZXRpY2EgTmV1ZSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2LjUiIGZvbnQtd2VpZ2h0PSI5MDAiIGxldHRlci1zcGFjaW5nPSItMC4zIj5UcmF2ZWxTa3k8L3RleHQ+PC9zdmc+',
+  };
 
   function bundledLogo(symbol) {
+    if (symbol && HD_BUNDLED_LOGOS[symbol]) return HD_BUNDLED_LOGOS[symbol];
     if (XJ.market.assetType(symbol) !== 'stock') return '';
     var pool = XJ.pool515450 && XJ.pool515450.ITEMS;
     var item = pool && pool.find(function (row) { return row.s === symbol; });
@@ -1454,10 +1461,18 @@ XJ.fetcher = (function () {
             return (m && m[symbol]) || null;
           }).catch(function () { return null; });
         }
+        if (XJ.market.assetType(symbol) === 'hk' && XJ.market.hkOfficialDomain) {
+          var hkPreset = XJ.market.hkOfficialDomain(symbol);
+          if (hkPreset) return hkPreset;
+        }
         return null;
       });
       return resolveDomain.then(function (d) {
         var cands = XJ.market.logoCandidates(symbol, d);
+        if (d) {
+          var root = XJ.market.rootDomain(d) || d;
+          cands.push('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(root) + '&sz=256');
+        }
         var idx = 0;
         function next() {
           if (idx >= cands.length) return Promise.resolve(null);
@@ -1496,11 +1511,24 @@ XJ.fetcher = (function () {
       return next();
     };
 
+    var hkCands = XJ.market.hkLogoCandidates ? XJ.market.hkLogoCandidates(symbol) : [];
+    var hkStep = function () {
+      var idx = 0;
+      function next() {
+        if (idx >= hkCands.length) return Promise.resolve(null);
+        var url = hkCands[idx++];
+        return imageLoads(url).then(function (ok) {
+          return ok ? { symbol: symbol, url: url, source: 'hk-cdn', algo: LOGO_ALGO } : next();
+        });
+      }
+      return next();
+    };
+
     /* A股个股：同花顺在前（更可靠）；美股：按 ticker 直取品牌图标在前，域名通道兜底；
-       其它市场（港股等）：直接走域名通道 */
+       港股：域名通道优先（正规官网更精准），高清/矢量 ticker 通道兜底 */
     var steps = XJ.market.thsF10Url(symbol)
       ? [thsStep, domainStep]
-      : (usCands.length ? [usStep, domainStep] : [domainStep]);
+      : (usCands.length ? [usStep, domainStep] : (hkCands.length ? [domainStep, hkStep] : [domainStep]));
     var i = 0;
     function run() {
       if (i >= steps.length) return Promise.resolve(null);
