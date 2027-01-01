@@ -253,12 +253,30 @@
       '<div class="topbar-scan' + (S.ui.busy ? ' is-busy' : '') + '" aria-hidden="true"></div>';
   }
 
+  var payoutDotMemo = { key: '', val: false };
+  function hasUpcomingPayout7() {
+    var today = U.today();
+    var key = S.revision + '|' + today + '|' + S.acc();
+    if (payoutDotMemo.key === key) return payoutDotMemo.val;
+    var has = false;
+    try {
+      var end = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      var evs = C.calendarEvents(S.state, S.acc(), today, end);
+      has = evs.some(function (e) { return e.type === 'payout' && e.date >= today && e.date <= end; });
+    } catch (e) { has = false; }
+    payoutDotMemo = { key: key, val: has };
+    return has;
+  }
+
   function tabsHtml() {
     if (S.ui.subPage) return '';
+    var calDot = hasUpcomingPayout7();
     return tabOrderList().map(function (t) {
       var act = S.ui.tab === t.id;
+      var dot = (t.id === 'calendar' && calDot) ? '<i class="tab-dot" title="7天内有分红派息" aria-hidden="true"></i>' : '';
       return '<button class="tab' + (act ? ' active' : '') + '" data-act="gotoTab" data-tab="' + t.id + '" aria-label="' + t.label + '"' + (act ? ' aria-current="page"' : '') + '>' +
         '<i class="tab-laser" aria-hidden="true"></i>' +
+        dot +
         UI.icon(t.icon, 22) +
         '<span>' + t.label + '</span></button>';
     }).join('');
@@ -1720,6 +1738,219 @@
     applyTargetYield(node.getAttribute('data-symbol'), node.value);
   });
 
+  UI.on('setDripYears', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    var y = Number(node.getAttribute('data-y')) || 10;
+    if (!sym) return;
+    haptic(6);
+    if (!S.ui.dripYearsMap) S.ui.dripYearsMap = {};
+    S.ui.dripYearsMap[sym] = y;
+    if (XJ.views.symbol && typeof XJ.views.symbol.updateDrip === 'function') {
+      XJ.views.symbol.updateDrip(sym, y);
+    }
+  });
+
+  /* ==================== 组合战报卡片（隐私脱敏 + Canvas PNG + 复制文本） ==================== */
+  var shareMaskOn = false;
+  function buildShareData() {
+    var acc = S.acc();
+    var s = C.summary(S.state, acc);
+    var cov = C.coverage(s.totalPredicted, S.state.expenses, 7);
+    var ySum = C.dividendSummary(S.state, acc, { type: 'year' });
+    var hs = (s.holdings || []).slice().sort(function (a, b) { return (b.marketValueCny || 0) - (a.marketValueCny || 0); });
+    var totalMv = Math.max(0, U.n0(s.totalMarketValue));
+    var top3 = hs.slice(0, 3).map(function (h) {
+      return { name: h.name, pct: totalMv > 0 ? Math.max(0, U.n0(h.marketValueCny)) / totalMv * 100 : 0 };
+    });
+    return {
+      accName: S.accountName(acc),
+      date: U.today(),
+      count: s.count,
+      mv: s.totalMarketValue,
+      yieldPct: s.marketYield,
+      predYear: s.totalPredicted,
+      predMonth: s.totalPredicted / 12,
+      receivedYear: ySum.total || 0,
+      unrealizedPct: s.totalUnrealizedPct,
+      coverPct: Math.round(cov.overallProgress || 0),
+      top3: top3,
+    };
+  }
+  function shareCardInnerHtml(d, masked) {
+    var mvTxt = masked ? '¥ ****' : U.moneySign(d.mv, 0);
+    var predTxt = masked ? '¥ ****' : U.moneySign(d.predYear, 0);
+    var moTxt = masked ? '¥ ****' : U.moneySign(d.predMonth, 0);
+    var recTxt = masked ? '¥ ****' : U.moneySign(d.receivedYear, 0);
+    var yldTxt = d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct);
+    var retTxt = d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct);
+    var topHtml = d.top3.map(function (x) {
+      return '<div class="sc-top-row"><span>' + U.esc(x.name) + '</span>' +
+        '<div class="sc-top-bar"><i style="width:' + U.clamp(x.pct, 2, 100).toFixed(1) + '%"></i></div>' +
+        '<b>' + x.pct.toFixed(1) + '%</b></div>';
+    }).join('');
+    return '<div class="sc-poster-head">' +
+      '<div><div class="sc-brand">自由 · 股息投资战报</div><div class="sc-sub">' + U.esc(d.accName) + ' · ' + U.esc(d.date) + '</div></div>' +
+      '<span class="sc-pill">' + d.count + ' 只持仓</span></div>' +
+      '<div class="sc-hero">' +
+      '<div><span class="sc-lbl">预计年度分红</span><b class="sc-big">' + predTxt + '</b></div>' +
+      '<div class="sc-hero-r"><span class="sc-lbl">综合股息率</span><b class="sc-yld">' + U.esc(yldTxt) + '</b></div>' +
+      '</div>' +
+      '<div class="sc-kpis">' +
+      '<div><span>总市值</span><b>' + mvTxt + '</b></div>' +
+      '<div><span>月均分红</span><b>' + moTxt + '</b></div>' +
+      '<div><span>今年已收</span><b class="c-receipt">' + recTxt + '</b></div>' +
+      '<div><span>浮动盈亏</span><b>' + U.esc(retTxt) + '</b></div>' +
+      '</div>' +
+      (topHtml ? '<div class="sc-top"><div class="sc-lbl">前三大持仓权重</div>' + topHtml + '</div>' : '') +
+      '<div class="sc-foot"><span>生活费覆盖率 <b>' + d.coverPct + '%</b></span><span>ziyou · 仅作个人记录</span></div>';
+  }
+  function shareTextOf(d, masked) {
+    var lines = [
+      '【自由 · 股息投资战报】' + d.accName + ' · ' + d.date,
+      '持仓标的：' + d.count + ' 只',
+      '综合股息率：' + (d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct)),
+      '预计年分红：' + (masked ? '****' : U.moneySign(d.predYear, 0)) + '（月均 ' + (masked ? '****' : U.moneySign(d.predMonth, 0)) + '）',
+      '今年已到账：' + (masked ? '****' : U.moneySign(d.receivedYear, 0)),
+      '浮动盈亏率：' + (d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct)),
+      '生活费覆盖：' + d.coverPct + '%',
+    ];
+    if (d.top3.length) {
+      lines.push('前三大权重：' + d.top3.map(function (x) { return x.name + ' ' + x.pct.toFixed(1) + '%'; }).join(' / '));
+    }
+    return lines.join('\n');
+  }
+  function downloadSharePng(d, masked) {
+    var W = 750, H = 920;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return UI.toast('当前环境不支持生成图片');
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0B1220'); bg.addColorStop(0.55, '#070A12'); bg.addColorStop(1, '#111827');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    // Subtle decorative nebula circles
+    var rad = ctx.createRadialGradient(580, 180, 10, 580, 180, 260);
+    rad.addColorStop(0, 'rgba(56,189,248,0.22)'); rad.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText('自由 · 股息投资战报', 76, 118);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText(d.accName + ' · ' + d.date + ' · ' + d.count + ' 只持仓', 76, 158);
+
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('预计年度分红', 76, 250);
+    ctx.fillStyle = '#FF5A3C'; ctx.font = 'bold 64px system-ui, sans-serif';
+    ctx.fillText(masked ? '¥ ****' : U.moneySign(d.predYear, 0), 76, 326);
+
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('综合股息率', 510, 250);
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 46px system-ui, sans-serif';
+    ctx.fillText(d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct), 510, 316);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.moveTo(76, 378); ctx.lineTo(W - 76, 378); ctx.stroke();
+
+    var kpis = [
+      ['总市值', masked ? '¥ ****' : U.moneySign(d.mv, 0), '#F8FAFC'],
+      ['月均分红', masked ? '¥ ****' : U.moneySign(d.predMonth, 0), '#F8FAFC'],
+      ['今年已收', masked ? '¥ ****' : U.moneySign(d.receivedYear, 0), '#FF4D4F'],
+      ['浮动盈亏', d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct), '#38BDF8'],
+    ];
+    kpis.forEach(function (k, idx) {
+      var col = idx % 2, row = Math.floor(idx / 2);
+      var x = 76 + col * 320, y = 438 + row * 104;
+      ctx.fillStyle = '#94A3B8'; ctx.font = '20px system-ui, sans-serif'; ctx.fillText(k[0], x, y);
+      ctx.fillStyle = k[2]; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText(k[1], x, y + 44);
+    });
+
+    if (d.top3.length) {
+      ctx.fillStyle = '#94A3B8'; ctx.font = '20px system-ui, sans-serif';
+      ctx.fillText('前三大持仓权重', 76, 668);
+      d.top3.forEach(function (it, idx) {
+        var y = 708 + idx * 42;
+        ctx.fillStyle = '#E2E8F0'; ctx.font = '22px system-ui, sans-serif';
+        ctx.fillText(it.name, 76, y);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(250, y - 16, 330, 14);
+        ctx.fillStyle = '#FF5A3C'; ctx.fillRect(250, y - 16, Math.max(8, 3.3 * U.clamp(it.pct, 0, 100)), 14);
+        ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText(it.pct.toFixed(1) + '%', 602, y);
+      });
+    }
+
+    ctx.fillStyle = '#64748B'; ctx.font = '20px system-ui, sans-serif';
+    ctx.fillText('生活费覆盖率 ' + d.coverPct + '%  ·  仅作个人记录，不构成投资建议', 76, 856);
+    var url = cv.toDataURL('image/png');
+    var a = document.createElement('a');
+    a.href = url; a.download = 'ziyou-report-' + d.date + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    UI.toast('已生成并下载战报图片');
+  }
+  function openShareCard() {
+    shareMaskOn = isPrivacyOn();
+    var d = buildShareData();
+    UI.openSheet({
+      title: '生成组合战报',
+      hist: 'shareCard',
+      html: '<div class="share-sheet">' +
+        '<div class="sc-poster" id="sc-poster">' + shareCardInnerHtml(d, shareMaskOn) + '</div>' +
+        '<label class="sc-mask-row"><input type="checkbox" data-act="toggleShareMask"' + (shareMaskOn ? ' checked' : '') + '>' +
+        '<span>隐藏具体金额（隐私脱敏，仅保留息率与占比）</span></label>' +
+        '<div class="sc-actions">' +
+        '<button type="button" class="btn-block" data-act="downloadSharePng">' + UI.icon('download', 15) + ' 保存高清图片</button>' +
+        '<button type="button" class="btn-block ghost" data-act="copyShareText">' + UI.icon('copy', 15) + ' 复制文本战报</button>' +
+        '</div></div>',
+    });
+  }
+  UI.on('openShareCard', openShareCard);
+  UI.on('toggleShareMask', function (node) {
+    shareMaskOn = !!node.checked;
+    var el = document.getElementById('sc-poster');
+    if (el) el.innerHTML = shareCardInnerHtml(buildShareData(), shareMaskOn);
+  });
+  UI.on('downloadSharePng', function () { haptic(8); downloadSharePng(buildShareData(), shareMaskOn); });
+  UI.on('copyShareText', function () {
+    haptic(6);
+    var txt = shareTextOf(buildShareData(), shareMaskOn);
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      } catch (e) {}
+      UI.toast('已复制文本战报');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { UI.toast('已复制文本战报'); }).catch(fb);
+    } else fb();
+  });
+
+  /* ==================== 快捷键帮助面板（?） ==================== */
+  function openShortcuts() {
+    var rows = [
+      ['⌘K / Ctrl+K', '打开全局快捷命令面板'],
+      ['/', '快速搜索股票与功能'],
+      ['1 – 5', '切换底部 5 个主页面'],
+      ['P', '一键开启 / 关闭隐私模式'],
+      ['T', '一键切换深浅色主题'],
+      ['R', '立即刷新行情与分红'],
+      ['[ / ]', '个股详情页切换上一只 / 下一只'],
+      ['Esc', '关闭弹层或返回上一页'],
+      ['?', '打开本快捷键帮助'],
+    ];
+    UI.openSheet({
+      title: '键盘快捷键',
+      hist: 'shortcuts',
+      html: '<div class="kb-list">' + rows.map(function (r) {
+        return '<div class="kb-row"><kbd>' + U.esc(r[0]) + '</kbd><span>' + U.esc(r[1]) + '</span></div>';
+      }).join('') + '</div>',
+    });
+  }
+  UI.on('openShortcuts', openShortcuts);
+
   /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
   var cmdkState = { open: false, q: '', sel: 0, items: [] };
 
@@ -1734,6 +1965,8 @@
       { group: '快捷操作', title: '刷新全部行情与分红', sub: '同步最新股价与汇率', icon: 'refresh', act: 'refresh', kw: 'sync refresh shuaxin' },
       { group: '快捷操作', title: isPrivacyOn() ? '关闭隐私模式' : '开启隐私模式（隐藏金额）', sub: '快捷键 P', icon: isPrivacyOn() ? 'eye' : 'eyeOff', fn: togglePrivacy, kw: 'privacy hide blur yinsi' },
       { group: '快捷操作', title: '切换深浅主题', sub: '快捷键 T', icon: 'palette', act: 'quickToggleTheme', kw: 'theme dark light zhuti' },
+      { group: '快捷操作', title: '生成组合战报卡片', sub: '支持隐私脱敏与 PNG 导出', icon: 'share', fn: openShareCard, kw: 'share report poster zhanbao' },
+      { group: '快捷操作', title: '查看快捷键说明', sub: '快捷键 ?', icon: 'keyboard', fn: openShortcuts, kw: 'shortcut key help kuaijiejian' },
       { group: '快捷操作', title: '展开 / 收起资产走势', sub: '持仓页预计年度分红卡内嵌图', icon: 'chart', fn: function () {
         var cur = S.ui.nwCollapsed;
         S.setUI({ tab: 'overview', subPage: null, nwCollapsed: !cur });
@@ -5559,6 +5792,7 @@
           if (nx) { e.preventDefault(); nx.click(); }
           return;
         }
+        if (e.key === '?' || (e.shiftKey && e.key === '/')) { e.preventDefault(); openShortcuts(); return; }
         if (k === '/') { e.preventDefault(); openCmdK(); return; }
         if (k === 'p') { togglePrivacy(); return; }
         if (k === 't') {
