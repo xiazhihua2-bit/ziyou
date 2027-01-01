@@ -17,7 +17,7 @@
 | 线上唯一地址 | `https://xiazhihua2-bit.github.io/ziyou/` |
 | GitHub 仓库 | `xiazhihua2-bit/ziyou`（Pages legacy 分支模式，产物放仓库根） |
 | **废弃仓库（禁碰）** | `xiazhihua2-bit/xiji`（`https://xiazhihua2-bit.github.io/xiji/`）已废弃，切勿部署或修改 |
-| 当前线上内核版本 | `69e922c5`（设计系统 v2 · Round 2 上线版；同时作为 `sw.js` 版本、`window.ziyouWebVersion` 与 `ota.json.webVersion`） |
+| 当前线上内核版本 | `1e1cd3aa`（设计系统 v2 · Round 3 上线版；同时作为 `sw.js` 版本、`window.ziyouWebVersion` 与 `ota.json.webVersion`） |
 | 开源协议 | MIT（`LICENSE`） |
 
 ### 三种交付产物
