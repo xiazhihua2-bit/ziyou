@@ -2,6 +2,71 @@
 XJ.views.analysis = (function () {
   var U = XJ.util, UI = XJ.ui, C = XJ.views.common;
 
+  /* ---------------- 组合健康体检仪（0–100 分 + 4 维诊断） ---------------- */
+  function healthScoreCard(an, s) {
+    var cc = an.concentration || {};
+    var top1 = Number(cc.top1) || 0;
+    var hhi = cc.hhi === null || cc.hhi === undefined ? 0.5 : Number(cc.hhi);
+    var divScore = top1 <= 20 ? 25 : Math.max(4, Math.round(25 - (top1 - 20) * 0.42 - Math.max(0, hhi - 0.15) * 18));
+    divScore = U.clamp(divScore, 0, 25);
+
+    var yld = s.marketYield === null || s.marketYield === undefined ? null : Number(s.marketYield);
+    var yldScore = 10;
+    if (yld !== null) {
+      if (yld >= 3 && yld <= 7) yldScore = 25;
+      else if (yld < 3) yldScore = U.clamp(Math.round(8 + (yld / 3) * 17), 4, 24);
+      else yldScore = U.clamp(Math.round(25 - (yld - 7) * 2.2), 10, 24);
+    }
+
+    var mktCnt = (an.byAssetType || []).length;
+    var mktScore = mktCnt >= 3 ? 25 : (mktCnt === 2 ? 19 : (mktCnt === 1 ? 13 : 0));
+
+    var pnlCnt = (an.gainCount || 0) + (an.lossCount || 0);
+    var winRate = pnlCnt > 0 ? (an.gainCount || 0) / pnlCnt : 0.5;
+    var uPct = s.totalUnrealizedPct === null || s.totalUnrealizedPct === undefined ? 0 : Number(s.totalUnrealizedPct);
+    var pnlScore = U.clamp(Math.round(winRate * 15 + U.clamp((uPct + 15) / 30, 0, 1) * 10), 4, 25);
+
+    var total = divScore + yldScore + mktScore + pnlScore;
+    var grade = total >= 82 ? '优秀' : (total >= 64 ? '良好' : '需关注');
+    var gradeCls = total >= 82 ? 'is-good' : (total >= 64 ? 'is-mid' : 'is-warn');
+
+    var dims = [
+      { key: '分散度', val: divScore, tip: '单只最大 ' + top1.toFixed(1) + '%' },
+      { key: '股息均衡', val: yldScore, tip: yld === null ? '待同步' : '息率 ' + yld.toFixed(2) + '%' },
+      { key: '市场多元', val: mktScore, tip: mktCnt + ' 类品种' },
+      { key: '盈利安全', val: pnlScore, tip: pnlCnt ? ('盈利 ' + an.gainCount + '/' + pnlCnt) : '待行情' },
+    ];
+    var lowest = dims.slice().sort(function (a, b) { return a.val - b.val; })[0];
+    var advice = total >= 82
+      ? '组合分散度、股息率与跨市场结构均较均衡，继续保持纪律再平衡。'
+      : ('短板在「' + lowest.key + '」（' + lowest.tip + '），可优先关注并逐步优化。');
+
+    var r = 34, circ = 2 * Math.PI * r;
+    var dash = (total / 100) * circ;
+    return '<section class="card an-health-card" aria-label="组合健康体检仪">' +
+      '<div class="card-head" style="margin-bottom:10px"><h2>组合健康体检</h2>' +
+      '<span class="an-grade-pill ' + gradeCls + '">' + grade + '</span></div>' +
+      '<div class="an-health-body">' +
+      '<div class="an-ring-wrap">' +
+      '<svg viewBox="0 0 84 84" class="an-ring-svg" aria-hidden="true">' +
+      '<circle cx="42" cy="42" r="' + r + '" fill="none" stroke="var(--fill)" stroke-width="7"/>' +
+      '<circle cx="42" cy="42" r="' + r + '" fill="none" class="an-ring-val ' + gradeCls + '" stroke-width="7" ' +
+      'stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 42 42)"/>' +
+      '</svg>' +
+      '<div class="an-ring-txt"><b>' + total + '</b><span>/ 100</span></div>' +
+      '</div>' +
+      '<div class="an-dims">' +
+      dims.map(function (d) {
+        return '<div class="an-dim">' +
+          '<div class="an-dim-top"><span>' + d.key + '</span><em>' + d.val + '/25</em></div>' +
+          '<div class="an-dim-bar"><i style="width:' + (d.val / 25 * 100).toFixed(0) + '%"></i></div>' +
+          '</div>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="an-health-tip">' + UI.icon('spark', 12) + '<span>' + U.esc(advice) + '</span></div>' +
+      '</section>';
+  }
+
   function render() {
     var st = XJ.store;
     var acc = st.acc();
@@ -28,7 +93,9 @@ XJ.views.analysis = (function () {
     /* ② 总资产（深色卡） */
     var unrealized = s.totalUnrealized;
     html += '<div class="hero-dark" style="margin-bottom:12px">' +
-      '<div class="hd-status"><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
+      '<div class="hd-status" style="justify-content:space-between;flex-wrap:wrap">' +
+      '<span><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</span>' +
+      '<button type="button" class="hd-share-btn" data-act="openShareCard">' + UI.icon('share', 12) + ' 战报</button></div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalMarketValue) + '</div>' +
       (delta
         ? '<div class="hd-status" style="margin-top:6px">较上次记录 <b>' + U.signMoney(delta.mv, 0) + '</b>' +
@@ -51,6 +118,9 @@ XJ.views.analysis = (function () {
       '<div class="metric"><div class="k">综合股息率</div><div class="v c-div" data-anim="B">' +
       (s.marketYield === null ? '—' : U.pct(s.marketYield)) + '</div><div class="s">预测分红/市值</div></div>' +
       '</div>';
+
+    /* ③b 组合健康体检仪（0–100 分 + 4 维诊断） */
+    html += healthScoreCard(an, s);
 
     /* ④ 资产走势（与首页同一张卡：持仓市值 / 净资产 / 收益率，区间/粒度/指数/收起齐全）
        控件状态用独立实例（ns='an'），不会与首页那张互相影响。
