@@ -21,7 +21,7 @@ const SRC_FILES = [
   'src/transfer.js', 'src/sync-core.js', 'src/usdiv.js', 'src/fetcher.js', 'src/ocr.js',
   'src/chart.js', 'src/calc.js', 'src/ui.js', 'src/spacex-fx.js', 'src/app.js',
   'src/views/overview.js', 'src/views/symbol.js', 'src/views/analysis.js',
-  'src/views/plan.js', 'src/views/networth.js', 'src/views/divsummary.js', 'src/views/mine.js',
+  'src/views/plan.js', 'src/views/networth.js', 'src/views/divsummary.js', 'src/views/report.js', 'src/views/mine.js',
   'src/pool-515450.js', 'src/views/pool.js',
   'src/holder-515450.js', 'src/holder-sort.js', 'src/holder-chart.js', 'src/views/holder.js',
 ];
@@ -2585,7 +2585,10 @@ section('【28】公司图标解析顺序与缓存失效');
   const MK = XJ.market, F = XJ.fetcher;
 
   /* 判定规则版本：升级后旧缓存必须失效，否则用户当天看不到修复效果 */
-  eq('图标规则升级后重新检查旧缓存', F.LOGO_ALGO, 5);
+  eq('图标规则升级后重新检查旧缓存', F.LOGO_ALGO, 6);
+  eq('港股中国民航信息网络（hk00696）内嵌高清矢量图标', F.bundledLogo('hk00696').indexOf('data:image/svg+xml;base64,') === 0, true);
+  eq('港股官网域名兜底表命中中国民航信息网络', MK.hkOfficialDomain('hk00696'), 'www.travelskyir.com');
+  eq('hkLogoCandidates · hk00696 返回 4 个候选（SVG 优先）', MK.hkLogoCandidates('hk00696').length, 4);
 
   /* 美股按 ticker 直取图标候选 */
   const usAapl = MK.usLogoCandidates('usAAPL');
