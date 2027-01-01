@@ -52,6 +52,7 @@ const JS_FILES = [
   'src/views/mine.js',
   'src/views/analysis.js',
   'src/views/symbol.js',
+  'src/native-update.js',  // 安卓原生壳热更新与返回键桥接（非原生环境零开销空操作）
   'src/app.js',
 ];
 
@@ -135,14 +136,51 @@ for (const name of ['pool', 'holder']) {
 const onlineCode = JS_FILES.filter(f => !/^src\/(pool|holder)-515450\.js$/.test(f))
   .map(f => read(f)).join('\n');
 const onlineBundle = '(function(){\n"use strict";\n' + onlineCode + '\n})();';
+const swTemplate = read('assets/sw.template.js');
+const version = createHash('sha1').update(onlineBundle + css + JSON.stringify(snapshots) + swTemplate).digest('hex').slice(0, 8);
 const head = [
   '<link rel="manifest" href="./manifest.webmanifest">',
   '<link rel="apple-touch-icon" href="./apple-touch-icon.png">',
-  '<script>window.ziyouSnapshots=' + JSON.stringify(snapshots) + ';</script>',
+  '<script>window.ziyouSnapshots=' + JSON.stringify(snapshots) + ';window.ziyouWebVersion=' + JSON.stringify(version) + ';</script>',
 ].join('\n');
 const onlineHtml = renderHtml(null, head, onlineBundle);
 fs.writeFileSync(path.join(pwaDir, 'index.html'), onlineHtml, 'utf8');
-const version = createHash('sha1').update(onlineHtml + read('assets/sw.template.js')).digest('hex').slice(0, 8);
+
+/* 读取安卓原生壳发版元信息（生成 dist/pwa/ota.json 供 App 热更新与大版本检测） */
+let nativeRelease = {
+  versionCode: 1,
+  versionName: '1.0.0',
+  minNativeVersion: 1,
+  latestNativeVersion: 1,
+  latestNativeVersionName: '1.0.0',
+  apkUrl: '',
+  releaseNotes: '',
+};
+const releaseJsonPath = path.join(ROOT, 'mobile', 'release.json');
+if (fs.existsSync(releaseJsonPath)) {
+  try { nativeRelease = { ...nativeRelease, ...JSON.parse(fs.readFileSync(releaseJsonPath, 'utf8')) }; } catch (e) { /* keep defaults */ }
+}
+const otaFiles = ['index.html', ...Object.values(snapshots).map(s => s.url.replace(/^\.\//, ''))].map((relPath) => {
+  const bytes = fs.readFileSync(path.join(pwaDir, relPath));
+  return {
+    path: relPath,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length,
+  };
+});
+const otaManifest = {
+  schema: 1,
+  webVersion: version,
+  builtAt: new Date().toISOString(),
+  baseUrl: 'https://xiazhihua2-bit.github.io/ziyou/',
+  minNativeVersion: Number(nativeRelease.minNativeVersion) || 1,
+  latestNativeVersion: Number(nativeRelease.latestNativeVersion) || 1,
+  latestNativeVersionName: String(nativeRelease.latestNativeVersionName || nativeRelease.versionName || '1.0.0'),
+  apkUrl: String(nativeRelease.apkUrl || ''),
+  releaseNotes: String(nativeRelease.releaseNotes || ''),
+  files: otaFiles,
+};
+fs.writeFileSync(path.join(pwaDir, 'ota.json'), JSON.stringify(otaManifest, null, 2), 'utf8');
 const manifest = {
   name: APP_NAME,
   short_name: SHORT_NAME,
