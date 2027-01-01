@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "webVersion": "3a662a00",
-  "builtAt": "2027-01-01T15:40:18.873Z",
+  "webVersion": "eba010f3",
+  "builtAt": "2027-01-01T15:45:54.221Z",
   "baseUrl": "https://xiazhihua2-bit.github.io/ziyou/",
   "minNativeVersion": 1,
   "latestNativeVersion": 1,
@@ -11,8 +11,8 @@
   "files": [
     {
       "path": "index.html",
-      "sha256": "adae0c9c9a1bd277d76f1c2db220dfef152c2581b2a7d09da9cb9a3194f86ee3",
-      "size": 1666840
+      "sha256": "e7928feebe356cd24d0e7f3f7f5b3652983d49dcc8049301279ebe06638e8216",
+      "size": 1666841
     },
     {
       "path": "pool-3abfde52d812e8b0.js",
