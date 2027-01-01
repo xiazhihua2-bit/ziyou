@@ -242,7 +242,9 @@ const PROBE = `(async () => {
     backToTop: !!document.getElementById('back-to-top'),
   };
 
-  /* ---- 持仓卡价格行：主位涨跌% / 次位现价 / 价差已删除 ---- */
+  /* ---- 持仓卡价格行：点开星体后检查预览卡主位涨跌% / 次位现价 / 价差已删除 ---- */
+  var holdNode = document.querySelector('.hold-galaxy .gx-node[data-symbol="sh600036"]') || document.querySelector('.hold-galaxy .gx-node');
+  if (holdNode) { holdNode.click(); await sleep(120); }
   var pxRow = document.querySelector('.hc-intra');
   var pxChg = document.querySelector('.hc-px .chg-lg');
   var pxb = document.querySelector('.hc-px b');
@@ -393,11 +395,13 @@ const PROBE = `(async () => {
     assert(document.activeElement === input, '持仓搜索丢失焦点');
   }
   searchFor('招商');
-  assert(document.querySelectorAll('#holding-results .hc-main').length === 1, '中文名称搜索失败');
+  assert(document.querySelectorAll('#holding-results .gx-node').length === 1 &&
+    document.querySelectorAll('#holding-results .hc-main').length === 1, '中文名称搜索失败');
   searchFor('SH600036');
-  assert(document.querySelectorAll('#holding-results .hc-main').length === 1, '代码搜索失败');
+  assert(document.querySelectorAll('#holding-results .gx-node').length === 1 &&
+    document.querySelectorAll('#holding-results .hc-main').length === 1, '代码搜索失败');
   searchFor('无匹配 <test>');
-  assert(document.querySelectorAll('#holding-results .hc-main').length === 0 &&
+  assert(document.querySelectorAll('#holding-results .gx-node').length === 0 &&
     document.getElementById('holding-results').textContent.includes('没有找到'), '搜索空态失败');
   document.querySelector('.holding-search button').click();
   assert(!S.ui.holdingQuery && document.querySelector('#holding-results .hc-main'), '清除搜索失败');
@@ -483,6 +487,11 @@ const PROBE = `(async () => {
   assert(document.documentElement.scrollWidth <= innerWidth, '手机页面横向溢出');
   document.activeElement.blur();
   var stock = document.querySelector('.hc-main');
+  if (!stock) {
+    var gn0 = document.querySelector('.hold-galaxy .gx-node');
+    if (gn0) { gn0.click(); await sleep(120); }
+    stock = document.querySelector('.hc-main');
+  }
   stock.scrollIntoView({block:'center'});
   await sleep(100);
   var listY = window.scrollY;
@@ -945,13 +954,13 @@ try {
       });
       XJ.store.init(s);
       XJ.store.setUI({ tab: 'overview', subPage: null, accountId: XJ.calc.ALL, marketFilter: 'us' });
-      var listEl = document.querySelector('.hold-list');
+      var listEl = document.querySelector('.hold-galaxy');
       if (listEl) listEl.scrollIntoView({ block: 'start' });
       function readRows() {
         return stocks.map(function(item) {
           var sym = item[0];
-          var card = document.querySelector('.hc-main[data-symbol="' + sym + '"]');
-          var img = card && card.querySelector('.avatar .av-img');
+          var node = document.querySelector('.hold-galaxy .gx-node[data-symbol="' + sym + '"]');
+          var img = node && node.querySelector('.av-img');
           var rec = XJ.store.state.symbols[sym] || {};
           return {
             symbol: sym,
@@ -966,7 +975,7 @@ try {
       }
       var rows = readRows();
       for (var i = 0; i < 60; i++) {
-        var el = document.querySelector('.hold-list');
+        var el = document.querySelector('.hold-galaxy');
         if (el) el.scrollIntoView({ block: 'start' });
         rows = readRows();
         var allOk = rows.every(function(r){ return r.logoState === 'ok' && r.hasImg && r.complete && r.naturalWidth > 0; });
