@@ -111,6 +111,14 @@
   --pnl-today-up:#FF6B6B;
   --pnl-today-down:#34D399;
   --receipt-red:#D92D20;
+  --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(56,120,210,.09) 0%, rgba(241,245,249,.92) 56%, rgba(248,250,252,.98) 100%);
+  --gx-arm:rgba(37,99,235,.22);
+  --gx-arm-2:rgba(100,116,139,.13);
+  --gx-core:rgba(232,70,31,.20);
+  --gx-star:rgba(71,85,105,.32);
+  --gx-node-bg:#FFFFFF;
+  --gx-node-ring:rgba(15,23,42,.18);
+  --gx-node-shadow:0 4px 12px rgba(15,23,42,.12);
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -204,6 +212,14 @@
     --pnl-today-up:#B91C1C;
     --pnl-today-down:#047857;
     --receipt-red:#FF4D4F;
+    --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(30,58,138,.36) 0%, rgba(9,13,26,.94) 55%, rgba(4,6,12,.99) 100%);
+    --gx-arm:rgba(96,165,250,.28);
+    --gx-arm-2:rgba(148,163,184,.14);
+    --gx-core:rgba(255,90,60,.28);
+    --gx-star:rgba(226,232,240,.55);
+    --gx-node-bg:#0D111C;
+    --gx-node-ring:rgba(255,255,255,.26);
+    --gx-node-shadow:0 6px 18px rgba(0,0,0,.55);
   }
 }
 
@@ -4220,3 +4236,83 @@ button.alloc-seg:hover{ opacity:.85; }
 }
 :focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
 #cmdk-input:focus-visible{ outline:none; }
+
+/* ==================== 星系漩涡股票矩阵（持仓 & 自选全分组） ==================== */
+.gx-wrap{ margin-bottom:12px; }
+.gx-card{
+  background:var(--gx-bg); border:1px solid var(--line); border-radius:12px;
+  padding:12px 10px 10px; overflow:hidden; position:relative;
+}
+.gx-cap{
+  font-size:11px; color:var(--text-2); text-align:center;
+  margin-bottom:6px; letter-spacing:.02em; font-variant-numeric:tabular-nums;
+}
+.gx-stage{
+  position:relative; width:100%; max-width:520px; margin:0 auto;
+}
+.gx-bg{
+  position:absolute; inset:0; width:100%; height:100%;
+  display:block; pointer-events:none;
+}
+.gx-node{
+  position:absolute; transform:translate(-50%,-50%);
+  border-radius:50%; padding:2px;
+  background:var(--gx-node-bg); border:1.5px solid var(--gx-node-ring);
+  box-shadow:var(--gx-node-shadow); cursor:pointer;
+  transition:transform .22s var(--ease-out), box-shadow .22s ease, border-color .22s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.gx-node:hover{ transform:translate(-50%,-50%) scale(1.07); z-index:12; }
+.gx-node.is-core{
+  border-color:var(--ad-graphite);
+  box-shadow:0 0 0 3px var(--ad-graphite-soft), var(--gx-node-shadow);
+  z-index:4;
+}
+.gx-node.is-sel{
+  transform:translate(-50%,-50%) scale(1.13);
+  border-color:var(--ad-graphite);
+  box-shadow:0 0 0 4px var(--ad-graphite-soft), 0 0 22px rgba(232,70,31,.42);
+  z-index:20;
+}
+.gx-node.is-up:not(.is-core):not(.is-sel){ border-color:rgba(224,49,47,.42); }
+.gx-node.is-down:not(.is-core):not(.is-sel){ border-color:rgba(18,161,80,.42); }
+.gx-ico{
+  position:relative; display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%; border-radius:50%; overflow:hidden;
+  font-weight:700; color:#FFFFFF; font-size:clamp(11px, 3vw, 15px);
+}
+.gx-ico .av-txt{ position:relative; z-index:1; line-height:1; }
+.gx-ico .av-img{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; border-radius:50%; background:#FFFFFF; z-index:2;
+}
+.gx-hint{
+  font-size:11px; color:var(--text-3); text-align:center;
+  margin-top:8px; letter-spacing:.01em;
+}
+.gx-preview{
+  margin-top:10px; padding:10px 10px 4px;
+  border-radius:10px; background:var(--card-2); border:1px solid var(--line);
+  animation:fadeIn .18s var(--ease-out);
+}
+.gx-pv-head{
+  display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:0 2px;
+}
+.gx-pv-tag{
+  font-family:var(--mono); font-size:11px; font-weight:700; color:var(--ad-graphite);
+  background:var(--ad-graphite-soft); padding:2px 7px; border-radius:999px;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.gx-pv-hint{
+  flex:1; min-width:0; font-size:11px; color:var(--text-3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.gx-pv-close{
+  width:24px; height:24px; border-radius:50%; flex:0 0 24px;
+  display:inline-flex; align-items:center; justify-content:center;
+  color:var(--text-3); background:var(--card); border:1px solid var(--line-2);
+  cursor:pointer;
+}
+.gx-pv-close:hover{ color:var(--text); }
+.gx-preview .hold-card{ margin-bottom:6px; }
+.gx-preview .wl-row{ margin-bottom:6px; }
