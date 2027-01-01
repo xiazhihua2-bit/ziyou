@@ -4014,3 +4014,209 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .fc-leg-item i{ display:inline-block; width:8px; height:8px; border-radius:2px; flex:0 0 8px; margin-right:0; }
 .fc-leg-nm{ max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fc-sym-dot{ display:inline-block; width:8px; height:8px; border-radius:2px; flex:0 0 8px; margin-right:5px; vertical-align:0; }
+
+/* ==================== 1) 顶栏：实时交易时段 / 隐私开关 / ⌘K 触发 / 窄屏防溢出 ==================== */
+.icon-btn.is-on{
+  color:var(--ad-graphite); border-color:var(--ad-graphite); background:var(--ad-graphite-soft);
+}
+.sx-live-dot.is-open{
+  background:#10B981; box-shadow:0 0 6px rgba(16,185,129,.7);
+}
+.sx-live-dot.is-closed{
+  background:var(--text-3); box-shadow:none; animation:none; opacity:.7;
+}
+.cmdk-trigger{
+  display:none; align-items:center; gap:6px; height:34px; padding:0 10px;
+  border-radius:var(--radius); background:var(--card-2); border:1px solid var(--line);
+  color:var(--text-2); font-size:12px; font-weight:500; cursor:pointer;
+  transition:border-color .15s ease, color .15s ease, background .15s ease;
+}
+.cmdk-trigger kbd{
+  font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-3);
+  padding:1px 5px; border-radius:3px; background:var(--card); border:1px solid var(--line-2);
+}
+@media (min-width:860px){
+  .cmdk-trigger{ display:inline-flex; }
+  .cmdk-trigger:hover{ border-color:var(--text-3); color:var(--text); }
+}
+.top-title-line h1{ white-space:nowrap; }
+@media (max-width:440px){
+  .top-title-line .sx-feed-tag{ display:none; }
+  .top-heading{ min-width:0; overflow:hidden; }
+  .top-heading .sub{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+@media (max-width:360px){
+  .topbar-row{ gap:4px; }
+  .topbar-row .icon-btn,
+  .topbar-row .sx-hud-btn{ width:30px; height:30px; flex:0 0 30px; }
+}
+
+/* ==================== 2) 资产隐私模式（一键模糊金额） ==================== */
+html[data-privacy="1"] .ad-amount,
+html[data-privacy="1"] .earning-number,
+html[data-privacy="1"] .earning-rate,
+html[data-privacy="1"] .hd-daily-amount,
+html[data-privacy="1"] .hd-receipts-amount:not(.is-empty),
+html[data-privacy="1"] .ad-metric [data-anim-key="receivedThisYear"],
+html[data-privacy="1"] .ad-metric [data-anim-key="totalCost"],
+html[data-privacy="1"] .ad-metric [data-anim-key="totalMarketValue"],
+html[data-privacy="1"] .ad-metric [data-anim-key="monthlyDividend"],
+html[data-privacy="1"] .ad-sub-item b,
+html[data-privacy="1"] .ad-today-val,
+html[data-privacy="1"] .hc-div,
+html[data-privacy="1"] .hc-daypnl,
+html[data-privacy="1"] .hc-grid [data-anim-key$=":div"],
+html[data-privacy="1"] .nw-amount,
+html[data-privacy="1"] .nw-mini-v,
+html[data-privacy="1"] .nw-delta,
+html[data-privacy="1"] .ds-total,
+html[data-privacy="1"] .ds-amt,
+html[data-privacy="1"] .ds-rec-a,
+html[data-privacy="1"] .ds-year-amt,
+html[data-privacy="1"] .ds-kv > span.c-receipt:last-child,
+html[data-privacy="1"] .sx-ann-div-val,
+html[data-privacy="1"] .sx-ann-avg-val,
+html[data-privacy="1"] .annual-forecast-total,
+html[data-privacy="1"] .annual-forecast-heading strong,
+html[data-privacy="1"] .np-amt,
+html[data-privacy="1"] .cal-pnl-val,
+html[data-privacy="1"] .cal-pnl,
+html[data-privacy="1"] .cdp-total,
+html[data-privacy="1"] .cdp-amt,
+html[data-privacy="1"] .top-heading .sub{
+  filter:blur(7px); user-select:none; transition:filter .18s ease;
+}
+
+/* ==================== 3) 持仓仓位 & 股息贡献双视角分布条 ==================== */
+.alloc-card{ padding:14px 16px; margin-bottom:10px; }
+.alloc-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.alloc-hl{ display:flex; align-items:center; gap:8px; min-width:0; flex:1; }
+.alloc-title{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:650; color:var(--text); }
+.alloc-conc{
+  font-size:10.5px; font-weight:600; color:var(--text-2);
+  padding:2px 8px; border-radius:999px; background:var(--card-2); border:1px solid var(--line-2);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.alloc-conc.is-warn{ color:#B45309; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.32); }
+.alloc-tabs{
+  display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:var(--card-2);
+  border:1px solid var(--line-2); margin-bottom:10px;
+}
+.alloc-tabs button{
+  padding:3px 10px; border-radius:4px; font-size:11.5px; font-weight:600; color:var(--text-2);
+  transition:background .15s ease, color .15s ease;
+}
+.alloc-tabs button.active{ background:var(--card); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+.alloc-bar{
+  display:flex; width:100%; height:10px; border-radius:5px; overflow:hidden; gap:2px; background:var(--fill);
+}
+.alloc-seg{
+  display:block; height:100%; min-width:4px; padding:0; border:0; cursor:pointer;
+  transition:opacity .15s ease, transform .15s ease;
+}
+button.alloc-seg:hover{ opacity:.85; }
+.alloc-legend{
+  display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:10px;
+}
+.alloc-leg-it{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.alloc-leg-it i{ width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
+.alloc-leg-nm{ max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.alloc-leg-it b{ color:var(--text); font-weight:650; }
+
+/* ==================== 4) 分红日历：下一笔派息倒计时横幅 ==================== */
+.next-payout-card{
+  width:100%; display:flex; align-items:center; gap:10px; padding:12px 14px;
+  margin-bottom:10px; text-align:left; cursor:pointer;
+  border-left:3px solid var(--receipt-red);
+  transition:border-color .16s ease, transform .16s ease, background .16s ease;
+}
+.next-payout-card.is-today{ border-left-color:var(--payout); }
+.np-badge{
+  flex:0 0 auto; font-family:var(--mono); font-size:11px; font-weight:700;
+  color:var(--receipt-red); background:rgba(220,38,38,.12);
+  padding:4px 8px; border-radius:4px; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.np-badge.is-today{ color:var(--payout); background:var(--down-soft); }
+.np-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.np-kicker{ font-family:var(--mono); font-size:9px; letter-spacing:.08em; color:var(--text-3); }
+.np-title{ font-size:13px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.np-title b{ color:var(--text); font-weight:650; }
+.np-date{ font-family:var(--mono); font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.np-amt{ flex:0 0 auto; font-size:14px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.np-chev{ flex:0 0 auto; color:var(--text-3); display:inline-flex; }
+
+/* ==================== 5) 全局快捷命令面板（⌘K / Ctrl+K） ==================== */
+.cmdk-mask{
+  position:fixed; inset:0; z-index:1200; padding:10vh 16px 24px;
+  display:flex; align-items:flex-start; justify-content:center;
+  background:var(--scrim); backdrop-filter:var(--blur-soft);
+  animation:fadeIn .14s ease;
+}
+.cmdk-box{
+  width:100%; max-width:540px; max-height:74vh;
+  display:flex; flex-direction:column; overflow:hidden;
+  background:var(--bg-elev); border:1px solid var(--line); border-radius:10px;
+  box-shadow:var(--glass-shadow-lg);
+}
+.cmdk-head{
+  display:flex; align-items:center; gap:10px; padding:12px 14px;
+  border-bottom:1px solid var(--line-2); color:var(--text-2);
+}
+#cmdk-input{
+  flex:1; min-width:0; border:0; background:transparent; outline:none;
+  font-size:15px; color:var(--text);
+}
+.cmdk-esc{
+  font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-3);
+  padding:2px 6px; border-radius:4px; border:1px solid var(--line); background:var(--card-2);
+}
+.cmdk-list{ flex:1 1 auto; overflow-y:auto; padding:6px; }
+.cmdk-group{
+  padding:8px 10px 4px; font-size:10.5px; font-weight:650; color:var(--text-3);
+  letter-spacing:.04em;
+}
+.cmdk-item{
+  width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px;
+  border-radius:6px; text-align:left; cursor:pointer; color:var(--text);
+}
+.cmdk-item.is-sel,
+.cmdk-item:hover{ background:var(--fill); }
+.cmdk-ico{
+  width:28px; height:28px; border-radius:6px; flex:0 0 28px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--card-2); border:1px solid var(--line-2); color:var(--text-2);
+}
+.cmdk-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.cmdk-main b{ font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cmdk-main small{ font-size:11px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cmdk-enter{ font-size:12px; color:var(--text-3); opacity:0; }
+.cmdk-item.is-sel .cmdk-enter{ opacity:1; }
+.cmdk-empty{ padding:26px 12px; text-align:center; font-size:13px; color:var(--text-3); }
+.cmdk-foot{
+  display:flex; gap:14px; justify-content:flex-end; padding:8px 14px;
+  border-top:1px solid var(--line-2); font-size:11px; color:var(--text-3);
+  background:var(--card-2);
+}
+
+/* ==================== 6) 智能回到顶部悬浮钮 & 桌面交互质感 ==================== */
+.btt-btn{
+  position:fixed; right:16px; bottom:calc(82px + var(--safe-b)); z-index:45;
+  width:40px; height:40px; border-radius:999px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--glass-bg-strong); backdrop-filter:var(--blur);
+  border:1px solid var(--line); color:var(--text);
+  box-shadow:var(--glass-shadow-lg);
+  opacity:0; pointer-events:none; transform:translateY(10px) scale(.92);
+  transition:opacity .2s ease, transform .2s ease, border-color .15s ease;
+}
+.btt-btn.is-show{ opacity:1; pointer-events:auto; transform:translateY(0) scale(1); }
+@media (hover: hover){
+  .hold-card:hover{ border-color:var(--text-3); transform:translateY(-1px); transition:border-color .15s ease, transform .15s ease; }
+  .next-payout-card:hover{ border-color:var(--text-3); transform:translateY(-1px); }
+  .btt-btn:hover{ border-color:var(--text-3); }
+}
+:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+#cmdk-input:focus-visible{ outline:none; }
