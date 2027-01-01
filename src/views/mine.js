@@ -382,13 +382,13 @@ XJ.views.mine = (function () {
       '<span class="mine-q-ico">' + UI.icon('chart', 18) + '</span><span>账户分析</span></button>' +
       '<button type="button" class="mine-q-btn" data-act="openDivSum">' +
       '<span class="mine-q-ico">' + UI.icon('calendar', 18) + '</span><span>分红汇总</span></button>' +
+      '<button type="button" class="mine-q-btn" data-act="openReport" data-mode="monthly">' +
+      '<span class="mine-q-ico">' + UI.icon('mail', 18) + '</span><span>投资报告</span></button>' +
       (hasPool
         ? '<button type="button" class="mine-q-btn" data-act="poolEnter">' +
           '<span class="mine-q-ico">' + UI.icon('layers', 18) + '</span><span>股票池</span></button>'
-        : '<button type="button" class="mine-q-btn" data-act="exportJson">' +
-          '<span class="mine-q-ico">' + UI.icon('download', 18) + '</span><span>导出备份</span></button>') +
-      '<button type="button" class="mine-q-btn" data-act="openTransfer">' +
-      '<span class="mine-q-ico">' + UI.icon('globe', 18) + '</span><span>跨设备搬运</span></button>' +
+        : '<button type="button" class="mine-q-btn" data-act="openTransfer">' +
+          '<span class="mine-q-ico">' + UI.icon('globe', 18) + '</span><span>跨设备搬运</span></button>') +
       '</div></div>';
     html += renderAccounts();
     html += '<div class="section-title">交易记录</div>';
