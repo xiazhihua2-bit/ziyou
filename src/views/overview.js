@@ -471,8 +471,10 @@ XJ.views.overview = (function () {
     return { text: sig.text, cls: sig.cls };
   }
 
-  function holdingCard(h) {
+  function holdingCard(h, totalMv) {
     var state = XJ.store.state;
+    var wPct = (typeof totalMv === 'number' && totalMv > 0 && h.marketValueCny > 0)
+      ? (h.marketValueCny / totalMv * 100) : null;
     var chg = h.changePct;
     var dir = (chg === null || chg === undefined) ? 'flat' : U.direction(chg);
     /* 成本口径标签（分红摊薄 / 加权平均 / 摊薄成本）不再挂在名字旁 —— 太占地方，
@@ -557,7 +559,7 @@ XJ.views.overview = (function () {
       '</div>' +
       '<div class="hc-right">' +
       '<div class="hc-div" data-anim="A" data-anim-key="' + U.esc(h.symbol) + ':market">' + XJ.usdiv.moneyText(state, h.symbol, h.marketValue, mvDec) + '</div>' +
-      '<div class="hc-div-lbl">市值</div>' +
+      '<div class="hc-div-lbl">市值' + (wPct !== null ? ' · 占 ' + wPct.toFixed(1) + '%' : '') + '</div>' +
       '</div>' +
       '</div>' +
       intra +
@@ -599,6 +601,60 @@ XJ.views.overview = (function () {
     }).join('') + '</div>';
   }
 
+  /* ---------------- 持仓仓位 & 股息贡献双视角分布条（Apple Storage / Futu 风格） ---------------- */
+  var ALLOC_PALETTE = ['#3B82F6', '#F59E0B', '#10B981', '#EC4899', '#8B5CF6', '#94A3B8'];
+  function allocationStrip(st, all) {
+    if (!all || all.length < 2) return '';
+    var mode = st.ui.allocMode === 'div' ? 'div' : 'mv';
+    var items = all.map(function (h) {
+      var val = mode === 'div'
+        ? (h.predictedDividendCny > 0 ? h.predictedDividendCny : 0)
+        : (h.marketValueCny > 0 ? h.marketValueCny : 0);
+      return { symbol: h.symbol, name: h.name, val: val };
+    }).filter(function (x) { return x.val > 0; })
+      .sort(function (a, b) { return b.val - a.val; });
+    var total = U.sum(items, function (x) { return x.val; });
+    var head = '<div class="alloc-head">' +
+      '<div class="alloc-hl"><span class="alloc-title"><i class="ad-tick" aria-hidden="true"></i>组合结构</span>';
+    var tabs = '<div class="alloc-tabs" role="group" aria-label="分布维度">' +
+      '<button type="button" class="' + (mode === 'mv' ? 'active' : '') + '" data-act="setAllocMode" data-v="mv">市值占比</button>' +
+      '<button type="button" class="' + (mode === 'div' ? 'active' : '') + '" data-act="setAllocMode" data-v="div">分红贡献</button>' +
+      '</div></div>';
+    if (!(total > 0)) {
+      if (mode === 'mv') return '';
+      return '<section class="card alloc-card" aria-label="持仓分布">' + head + '</div>' + tabs +
+        '<div class="tiny" style="padding:4px 0 2px">暂无可统计的分红预测</div></section>';
+    }
+    var top1Pct = items[0].val / total * 100;
+    var top3Val = U.sum(items.slice(0, 3), function (x) { return x.val; });
+    var top3Pct = top3Val / total * 100;
+    var warn = top1Pct >= 40 || top3Pct >= 75;
+    var topN = items.slice(0, 5);
+    var rest = items.slice(5);
+    var restSum = U.sum(rest, function (x) { return x.val; });
+    var segs = topN.map(function (x, i) {
+      return { symbol: x.symbol, name: x.name, val: x.val, pct: x.val / total * 100, color: ALLOC_PALETTE[i] };
+    });
+    if (restSum > 0) {
+      segs.push({ symbol: null, name: '其他 ' + rest.length + ' 只', val: restSum, pct: restSum / total * 100, color: ALLOC_PALETTE[5] });
+    }
+    var concBadge = '<span class="alloc-conc' + (warn ? ' is-warn' : '') + '">前' +
+      Math.min(3, items.length) + '大占 ' + top3Pct.toFixed(1) + '%</span>';
+    var barHtml = '<div class="alloc-bar">' + segs.map(function (sg) {
+      var tip = U.esc(sg.name + ' · ' + sg.pct.toFixed(1) + '%');
+      var stAttr = 'style="flex-grow:' + sg.val.toFixed(4) + ';background:' + sg.color + '"';
+      return sg.symbol
+        ? '<button type="button" class="alloc-seg" data-act="openSymbol" data-symbol="' + U.esc(sg.symbol) + '" title="' + tip + '" aria-label="' + tip + '" ' + stAttr + '></button>'
+        : '<span class="alloc-seg" title="' + tip + '" ' + stAttr + '></span>';
+    }).join('') + '</div>';
+    var legHtml = '<div class="alloc-legend">' + segs.map(function (sg) {
+      return '<span class="alloc-leg-it"><i style="background:' + sg.color + '" aria-hidden="true"></i>' +
+        '<span class="alloc-leg-nm">' + U.esc(sg.name) + '</span>' +
+        '<b>' + sg.pct.toFixed(1) + '%</b></span>';
+    }).join('') + '</div>';
+    return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
+  }
+
   function holdingResults(st, all) {
     var filter = st.ui.marketFilter || 'all';
     var query = String(st.ui.holdingQuery || '').trim().toLocaleLowerCase();
@@ -606,6 +662,7 @@ XJ.views.overview = (function () {
     var rows = marketRows.filter(function (h) {
       return !query || [h.name, h.symbol, XJ.market.displayCode(h.symbol)].join(' ').toLocaleLowerCase().indexOf(query) >= 0;
     });
+    var totalMv = U.sum(all, function (h) { return h.marketValueCny > 0 ? h.marketValueCny : 0; });
     var html = '<div class="holding-result-count tiny" role="status">' +
       (query ? '找到 ' + rows.length + ' / ' + marketRows.length + ' 只持仓' : '') + '</div>';
     if (!rows.length) {
@@ -615,7 +672,7 @@ XJ.views.overview = (function () {
         : UI.emptyState('📭', '当前市场暂无持仓', '切换市场，或添加一笔新的持仓。',
           '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>'));
     }
-    return html + '<div class="hold-list">' + rows.map(holdingCard).join('') + '</div>';
+    return html + '<div class="hold-list">' + rows.map(function (h) { return holdingCard(h, totalMv); }).join('') + '</div>';
   }
 
   function updateSearch(node) {
@@ -662,6 +719,8 @@ XJ.views.overview = (function () {
 
     html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
+
+    html += allocationStrip(st, all);
 
     html += '<div class="chips overview-sort" role="group" aria-label="持仓排序">' + [['dividend', '分红'], ['marketValue', '市值'], ['yield', '股价息'], ['costYield', '成本息率'], ['pl', '盈亏']].map(function (o) {
       var selected = st.ui.sortMode === o[0];
