@@ -134,19 +134,30 @@ XJ.ui = (function () {
       '</div></div>';
   }
 
-  /* ---------------- Toast ---------------- */
+  /* ---------------- Toast（语义玻璃药丸 + 倒计时进度条） ---------------- */
   function toast(msg, ms) {
     var root = document.getElementById('toast-root');
     if (!root) return;
+    var dur = ms || 1900;
+    var text = String(msg || '');
+    var kind = 'info', ico = 'info';
+    if (/成功|已复制|已保存|已生成|已更新|已同步|完成|已重置|已恢复|已添加/.test(text)) {
+      kind = 'ok'; ico = 'check';
+    } else if (/失败|异常|错误|无法|缺少|未|请先|不支持|超出/.test(text)) {
+      kind = 'warn'; ico = 'warn';
+    }
     var d = document.createElement('div');
-    d.className = 'toast';
-    d.textContent = msg;
+    d.className = 'toast is-' + kind;
+    d.innerHTML = '<span class="toast-ico" aria-hidden="true">' + icon(ico, 14, 2) + '</span>' +
+      '<span class="toast-msg">' + U.esc(text) + '</span>' +
+      '<i class="toast-bar" aria-hidden="true" style="animation-duration:' + dur + 'ms"></i>';
     root.replaceChildren(d);
     setTimeout(function () {
-      d.style.transition = 'opacity .2s ease';
+      d.style.transition = 'opacity .2s ease, transform .2s ease';
       d.style.opacity = '0';
+      d.style.transform = 'translateY(6px) scale(.97)';
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 220);
-    }, ms || 1900);
+    }, dur);
   }
 
   /* ---------------- 弹层 ---------------- */
@@ -219,6 +230,49 @@ XJ.ui = (function () {
         (focusable[ev.shiftKey ? focusable.length - 1 : 0] || sheet).focus();
       }
     });
+    /* iOS 底部抽屉下拉手势关闭（仅 grip / 顶部 56px 区域且未滚动） */
+    (function bindSheetDrag() {
+      var startY = 0, lastY = 0, startT = 0, dragging = false;
+      function canStart(ev) {
+        if (!ev.touches || ev.touches.length !== 1) return false;
+        if (sheet.scrollTop > 0) return false;
+        var tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('input,select,textarea,button[data-act="close"]')) return false;
+        var rect = sheet.getBoundingClientRect();
+        var ty = ev.touches[0].clientY;
+        return (tgt && tgt.closest && tgt.closest('.sheet-grip')) || (ty - rect.top <= 56);
+      }
+      sheet.addEventListener('touchstart', function (ev) {
+        if (!canStart(ev)) { dragging = false; return; }
+        startY = lastY = ev.touches[0].clientY;
+        startT = Date.now();
+        dragging = true;
+        sheet.classList.add('is-dragging');
+      }, { passive: true });
+      sheet.addEventListener('touchmove', function (ev) {
+        if (!dragging || !ev.touches || !ev.touches.length) return;
+        lastY = ev.touches[0].clientY;
+        var dy = Math.max(0, lastY - startY);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+        mask.style.backgroundColor = 'rgba(0,0,0,' + Math.max(0.08, 0.52 * (1 - dy / 340)).toFixed(3) + ')';
+      }, { passive: true });
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        sheet.classList.remove('is-dragging');
+        var dy = Math.max(0, lastY - startY);
+        var vy = dy / Math.max(1, Date.now() - startT);
+        if (dy > 84 || vy > 0.55) {
+          try { if (navigator && navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+          closeSheet();
+        } else {
+          sheet.style.transform = '';
+          mask.style.backgroundColor = '';
+        }
+      }
+      sheet.addEventListener('touchend', endDrag, { passive: true });
+      sheet.addEventListener('touchcancel', endDrag, { passive: true });
+    })();
     if (opts.onMount) opts.onMount(sheet);
     if (!sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
     /* 入栈 sheet 被无栈 sheet 顶替（如分组选择里点「新建分组」开表单）：
@@ -259,7 +313,7 @@ XJ.ui = (function () {
     if (fn) { ev.preventDefault(); fn(node, ev); }
   }
 
-  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.cover-head,.cover-cat,.hero-swatch,.sx-ai-head';
+  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.cover-head,.cover-cat,.hero-swatch,.gx-node,.mine-q-btn,.ov-pulse-pill,.ty-chip,.view-toggle button,.drip-seg button,.rp-top-row,.cal-rp-link,.hd-share-btn';
   function spawnTapPulse(ev) {
     if (ev.button && ev.button !== 0) return;
     if (XJ.anim && XJ.anim.reduced()) return;
