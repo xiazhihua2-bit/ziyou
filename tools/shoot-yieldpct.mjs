@@ -188,6 +188,127 @@ const PROBE = `(async () => {
   }
   out.win = XJ.store.state.settings.yieldPctWin;
 
+  /* ★ 星系视图：按「百分位 / 股息率」排序时，星体下方应出现该股当前指标值；取消排序后消失 */
+  XJ.store.setUI({ wlGalaxySel: null });
+  await sleep(160);
+  var gxNodes = function () { return Array.prototype.slice.call(document.querySelectorAll('.wl-galaxy .gx-node')); };
+  var gxBadgeMap = function () {
+    var o = {};
+    gxNodes().forEach(function (n) {
+      var b = n.querySelector('.gx-badge');
+      o[n.getAttribute('data-sym')] = b ? { txt: b.textContent, dim: b.classList.contains('is-dim') } : null;
+    });
+    return o;
+  };
+  var expectBadges = function (field) {
+    var ctx = {
+      state: XJ.store.state, win: out.win || 3,
+      price: function (s) { var q = XJ.store.state.quoteCache && XJ.store.state.quoteCache[s]; return q && q.price != null ? q.price : null; },
+    };
+    var map = gxBadgeMap(), bads = [];
+    gxNodes().forEach(function (n) {
+      var sym = n.getAttribute('data-sym');
+      var m = XJ.wlSort.metricsOf(ctx, sym);
+      var v = field === 'pct' ? m.pct : m.yld;
+      var want = v === null || v === undefined
+        ? '—'
+        : (field === 'pct' ? '分位 ' + Math.round(v) : '息 ' + XJ.util.pct(v));
+      var got = map[sym];
+      if (!got || got.txt !== want || got.dim !== (v === null)) bads.push({ sym: sym, want: want, got: got });
+    });
+    return { map: map, bads: bads };
+  };
+  out.gxBadge = { before: gxNodes().filter(function (n) { return !!n.querySelector('.gx-badge'); }).length };
+  var gpBtn = document.querySelector('.wl-sortbtn[data-f="pct"]');
+  if (gpBtn) { gpBtn.click(); await sleep(340); }
+  out.gxBadge.pctOn = XJ.wlSort.stateOf(XJ.store.ui.wlGroup || 'all');
+  var ep = expectBadges('pct');
+  out.gxBadge.pctCount = gxNodes().filter(function (n) { return !!n.querySelector('.gx-badge'); }).length;
+  out.gxBadge.pctMismatch = ep.bads;
+  out.gxBadge.pctTexts = ep.map;
+  /* 标签确实位于圆形星体下方：比较星体圆框与标签的 bounding box */
+  out.gxBadge.below = (function () {
+    var okAll = true;
+    gxNodes().forEach(function (n) {
+      var b = n.querySelector('.gx-badge'); if (!b) return;
+      var nr = n.getBoundingClientRect(), br = b.getBoundingClientRect();
+      if (!(br.top >= nr.bottom - 1 && Math.abs((br.left + br.right) / 2 - (nr.left + nr.right) / 2) <= 2)) okAll = false;
+    });
+    return okAll;
+  })();
+  var gyBtn = document.querySelector('.wl-sortbtn[data-f="yld"]');
+  if (gyBtn) { gyBtn.click(); await sleep(340); }
+  out.gxBadge.yldOn = XJ.wlSort.stateOf(XJ.store.ui.wlGroup || 'all');
+  var ey = expectBadges('yld');
+  out.gxBadge.yldCount = gxNodes().filter(function (n) { return !!n.querySelector('.gx-badge'); }).length;
+  out.gxBadge.yldMismatch = ey.bads;
+  out.gxBadge.yldTexts = ey.map;
+  /* 再点一下切到升序仍在排序中 → 标签仍保留；第三下取消 → 标签全部消失 */
+  var gy2 = document.querySelector('.wl-sortbtn[data-f="yld"]');
+  if (gy2) { gy2.click(); await sleep(340); }
+  out.gxBadge.ascOn = XJ.wlSort.stateOf(XJ.store.ui.wlGroup || 'all');
+  out.gxBadge.ascCount = gxNodes().filter(function (n) { return !!n.querySelector('.gx-badge'); }).length;
+  var gy3 = document.querySelector('.wl-sortbtn[data-f="yld"]');
+  if (gy3) { gy3.click(); await sleep(340); }
+  out.gxBadge.offState = XJ.wlSort.stateOf(XJ.store.ui.wlGroup || 'all');
+  out.gxBadge.afterOff = gxNodes().filter(function (n) { return !!n.querySelector('.gx-badge'); }).length;
+
+  /* ★ A方案就地回填：分位数据晚到 → fillYield 只补 badge 文字，星体位置/大小不动 */
+  var fbSym = 'sh601398';
+  var fbHist = XJ.store.state.yieldHistory[fbSym];
+  delete XJ.store.state.yieldHistory[fbSym];
+  var fbBtn = document.querySelector('.wl-sortbtn[data-f="pct"]');
+  if (fbBtn) { fbBtn.click(); await sleep(340); }
+  var fbNode = document.querySelector('.wl-galaxy .gx-node[data-sym="' + fbSym + '"]');
+  var fbBadge = fbNode ? fbNode.querySelector('.gx-badge') : null;
+  out.fillBack = {
+    before: fbBadge ? fbBadge.textContent : null,
+    dimBefore: fbBadge ? fbBadge.classList.contains('is-dim') : null,
+    styleBefore: fbNode ? fbNode.getAttribute('style') : null,
+  };
+  XJ.store.state.yieldHistory[fbSym] = fbHist;
+  XJ.views.watchlist.fillYield(fbSym);
+  await sleep(60);
+  var fbNode2 = document.querySelector('.wl-galaxy .gx-node[data-sym="' + fbSym + '"]');
+  var fbBadge2 = fbNode2 ? fbNode2.querySelector('.gx-badge') : null;
+  var fbCtx = {
+    state: XJ.store.state, win: out.win || 3,
+    price: function (s) { var q = XJ.store.state.quoteCache[s]; return q && q.price != null ? q.price : null; },
+  };
+  var fbM = XJ.wlSort.metricsOf(fbCtx, fbSym);
+  out.fillBack.after = fbBadge2 ? fbBadge2.textContent : null;
+  out.fillBack.dimAfter = fbBadge2 ? fbBadge2.classList.contains('is-dim') : null;
+  out.fillBack.styleKept = out.fillBack.styleBefore === (fbNode2 ? fbNode2.getAttribute('style') : null);
+  out.fillBack.expect = (fbM && fbM.pct !== null && fbM.pct !== undefined) ? '分位 ' + Math.round(fbM.pct) : null;
+
+  /* ★ 休市口径：实时价拿不到 → 按上一交易日收盘价照常显示分位 / 股息率 */
+  var cmQuote = XJ.store.state.quoteCache[fbSym];
+  XJ.store.state.quoteCache[fbSym] = { symbol: fbSym, price: null, prevClose: null };
+  XJ.store.setUI({ wlSortTick: Date.now() });
+  await sleep(340);
+  var cmBadge = document.querySelector('.wl-galaxy .gx-node[data-sym="' + fbSym + '"] .gx-badge');
+  var cmPlans = XJ.calc.plansOf(XJ.store.state, fbSym);
+  var cmRef = fbHist.day[fbHist.day.length - 1][1];
+  var cmR = XJ.calc.yieldPercentile(cmPlans, fbHist.day, { years: out.win || 3, today: XJ.util.today(), price: null });
+  var cmY = XJ.calc.yieldNow(cmPlans, cmRef, XJ.util.today());
+  out.closedMkt = {
+    badgePct: cmBadge ? cmBadge.textContent : null,
+    dim: cmBadge ? cmBadge.classList.contains('is-dim') : null,
+    ref: cmRef,
+    expectPct: (cmR && typeof cmR.pct === 'number') ? '分位 ' + Math.round(cmR.pct) : null,
+    expectYld: cmY !== null ? '息 ' + XJ.util.pct(cmY) : null,
+  };
+  var cyBtn = document.querySelector('.wl-sortbtn[data-f="yld"]');
+  if (cyBtn) { cyBtn.click(); await sleep(340); }
+  var cyBadge = document.querySelector('.wl-galaxy .gx-node[data-sym="' + fbSym + '"] .gx-badge');
+  out.closedMkt.badgeYld = cyBadge ? cyBadge.textContent : null;
+  /* 恢复：排序清零（yld desc→asc→none）+ 行情缓存还原，不污染后续探针段 */
+  var cmBtn = document.querySelector('.wl-sortbtn[data-f="yld"]');
+  if (cmBtn) { cmBtn.click(); await sleep(220); cmBtn.click(); await sleep(220); }
+  XJ.store.state.quoteCache[fbSym] = cmQuote;
+  XJ.store.setUI({ wlSortTick: Date.now() });
+  await sleep(160);
+
   /* 预先写入 A股 & 港股 PE/PB 估值缓存（断网环境），验证详情页 PE/PB 分位卡片 */
   var valDaily = [];
   var refNow = Date.now();
@@ -484,6 +605,37 @@ try {
       ok('★ 港股详情页 PE/PB 历史分位：' + out.hkVal.labels.map((l, i) => l + ' ' + out.hkVal.nums[i]).join(' · '));
     else bad('港股详情页 PE/PB 异常 ' + JSON.stringify(out.hkVal));
 
+    /* ★ 自选星系：排序后星体下方的当前分位 / 股息率标签 */
+    const gb = out.gxBadge || {};
+    if (gb.before === 0 && gb.pctOn && gb.pctOn.field === 'pct' &&
+      gb.pctCount >= 5 && (!gb.pctMismatch || gb.pctMismatch.length === 0) && gb.below === true) {
+      const pctSample = Object.keys(gb.pctTexts || {}).slice(0, 4)
+        .map((s) => s + '=' + (gb.pctTexts[s] ? gb.pctTexts[s].txt : '')).join(' · ');
+      ok('★ 点「百分位」后星体下方出现当前分位（' + gb.pctCount + ' 颗：' + pctSample + '…，位置在圆下方）');
+    } else bad('星体下方分位标签异常 ' + JSON.stringify({ before: gb.before, on: gb.pctOn, n: gb.pctCount, bad: gb.pctMismatch, below: gb.below }));
+    if (gb.yldOn && gb.yldOn.field === 'yld' && gb.yldCount >= 5 &&
+      (!gb.yldMismatch || gb.yldMismatch.length === 0) && gb.ascCount === gb.yldCount &&
+      gb.offState && gb.offState.field === null && gb.afterOff === 0) {
+      const yldSample = Object.keys(gb.yldTexts || {}).slice(0, 4)
+        .map((s) => s + '=' + (gb.yldTexts[s] ? gb.yldTexts[s].txt : '')).join(' · ');
+      ok('★ 点「股息率」后星体下方换成当前股息率（' + gb.yldCount + ' 颗：' + yldSample + '…）');
+      ok('★ 升序仍保留标签（' + gb.ascCount + ' 颗），取消排序后标签全部消失');
+    } else bad('星体下方股息率标签异常 ' + JSON.stringify({ on: gb.yldOn, n: gb.yldCount, bad: gb.yldMismatch, asc: gb.ascCount, off: gb.offState, afterOff: gb.afterOff }));
+
+    /* ★ A方案就地回填 + 休市按上一交易日收盘价显示 */
+    const fb = out.fillBack || {};
+    if (fb.before === '—' && fb.dimBefore === true && fb.after && /^分位 \d+$/.test(fb.after) &&
+      fb.after === fb.expect && fb.dimAfter === false && fb.styleKept === true)
+      ok('★ 数据晚到就地回填：badge「—」→ ' + fb.after + '，星体位置/大小不动（A方案）');
+    else bad('就地回填异常 ' + JSON.stringify(fb));
+    const cm = out.closedMkt || {};
+    if (cm.badgePct && cm.expectPct && cm.badgePct === cm.expectPct && cm.dim === false)
+      ok('★ 休市无实时价：分位按上一交易日收盘 ' + cm.ref + ' 照常显示（badge = ' + cm.badgePct + '）');
+    else bad('休市分位回退异常 ' + JSON.stringify(cm));
+    if (cm.badgeYld && cm.expectYld && cm.badgeYld === cm.expectYld)
+      ok('★ 休市无实时价：股息率按上一交易日收盘照常显示（badge = ' + cm.badgeYld + '）');
+    else bad('休市股息率回退异常 ' + JSON.stringify({ badgeYld: cm.badgeYld, expectYld: cm.expectYld }));
+
     if (out.pctBox && /^\d+%$/.test(out.pctNum || '')) ok('★ 详情页分位大数字 = ' + out.pctNum);
     else bad('详情页分位区块异常 ' + JSON.stringify({ box: out.pctBox, num: out.pctNum }));
     if (out.segLabels && out.segLabels.join('/') === '近1年/近2年/近3年/近5年/近10年' && out.segOn === '近3年') ok('★ 窗口切换按钮 = ' + out.segLabels.join('/') + '，当前 3年');
@@ -536,6 +688,8 @@ try {
     if (data) { fs.writeFileSync(path.join(dir, name + '.png'), Buffer.from(data, 'base64')); console.log('  📸 shots/yieldpct/' + name + '.png'); }
   };
   await shoot("XJ.store.setUI({ tab: 'watchlist', subPage: null });", 'watchlist');
+  await shoot("document.querySelector('.wl-sortbtn[data-f=\"pct\"]').click();", 'watchlist-pct');
+  await shoot("document.querySelector('.wl-sortbtn[data-f=\"yld\"]').click();", 'watchlist-yld');
   await shoot("document.querySelector('.wl-row[data-sym=\"sh601398\"]').click();", 'symbol');
   await shoot("XJ.app.openSymbolPage('hk00700');", 'symbol-hk');
   await shoot("XJ.store.setUI({ tab: 'overview', subPage: null });", 'overview1');
