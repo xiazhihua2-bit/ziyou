@@ -258,6 +258,8 @@ XJ.spacex = (function () {
 
   /* ---------------- 全屏 SpaceX 发射直播级助推器回收（星链 + 卫星 + AI GNC） ---------------- */
   function playIntro(force) {
+    /* 开屏火箭回收动画已按需求关闭 */
+    return;
     if (introRunning) return;
     if (!force && shouldSkipAuto()) return;
     if (force) {
