@@ -5766,6 +5766,7 @@
   /* ---------------- Service Worker（只有部署版才有；file:// 必须静默跳过） ---------------- */
   function registerSW() {
     if (!('serviceWorker' in navigator)) return;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;   // file:// 跳过
     try {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
@@ -5990,6 +5991,7 @@
       checkPairHash();
 
       render();
+      if (XJ.nativeUpdate && typeof XJ.nativeUpdate.init === 'function') XJ.nativeUpdate.init();
       /* 首屏等一次对齐（最多 4 秒）：配对后先拉一次，用户看到的就是对齐后的数据 */
       XJ.sync.isFirstPaintSynced();
       XJ.sync.start();
