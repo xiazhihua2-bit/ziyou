@@ -671,7 +671,9 @@ XJ.fetcher = (function () {
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
   }
 
-  /** 从方案文案里抠出每股现金分红（港币）。人民币派息时优先取括号里的港币折算值 */
+  /** 从方案文案里抠出每股现金分红（港币）。人民币派息时优先取括号里的港币折算值。
+   *  注意 SS 合订证券 / REITs 的措辞是「每份合订单位 / 每份基金单位派港币X元」，
+   *  不是「每股派」——漏了它们会让港灯-SS / 香港电讯-SS 这类标的永远没有息率与分位。 */
   function parseHkPerShare(text) {
     if (!text) return null;
     var t = String(text);
@@ -689,6 +691,9 @@ XJ.fetcher = (function () {
     if (m) return U.num(m[1]);
     // ⑤ 「每股派人民币X元」（无港币折算值时的兜底）
     m = t.match(/每股派人民币\s*([\d.]+)\s*元/);
+    if (m) return U.num(m[1]);
+    // ⑥ SS 合订证券 / REITs：「每份合订单位派港币0.1594元」「每份基金单位派港币X元」
+    m = t.match(/每.{0,8}?派发?港[元币]\s*([\d.]+)\s*元/);
     if (m) return U.num(m[1]);
     return null;
   }
