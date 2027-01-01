@@ -293,7 +293,7 @@ XJ.views.report = (function () {
     var html = '';
     /* 封面卡 */
     html += '<section class="card rp-cover">' +
-      '<div class="rp-cov-top"><span class="rp-kicker">MONTHLY REPORT</span><span class="rp-mood">' + U.esc(d.mood) + '</span></div>' +
+      '<div class="rp-cov-top"><span class="rp-kicker">月度报告</span><span class="rp-mood">' + U.esc(d.mood) + '</span></div>' +
       '<h2 class="rp-title">' + U.esc(d.title) + '</h2>' +
       '<div class="rp-sub">' + U.esc(d.accName) + '</div>' +
       '<div class="rp-metrics">' +
@@ -349,7 +349,7 @@ XJ.views.report = (function () {
   function renderAnnualBody(st, d) {
     var html = '';
     html += '<section class="card rp-cover is-annual">' +
-      '<div class="rp-cov-top"><span class="rp-kicker">ANNUAL REPORT</span><span class="rp-mood">' + U.esc(d.mood) + '</span></div>' +
+      '<div class="rp-cov-top"><span class="rp-kicker">年度报告</span><span class="rp-mood">' + U.esc(d.mood) + '</span></div>' +
       '<h2 class="rp-title">' + U.esc(d.title) + '</h2>' +
       '<div class="rp-sub">' + U.esc(d.accName) + ' · 关键词：' + U.esc(d.tags.join(' / ')) + '</div>' +
       '<div class="rp-metrics">' +
