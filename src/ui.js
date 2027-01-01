@@ -127,7 +127,6 @@ XJ.ui = (function () {
     return '<div class="card empty-card"><div class="empty">' +
       '<div class="ico hud-emblem" aria-hidden="true">' +
       '<span class="hud-ring"></span><span class="hud-sweep"></span>' + icon(key, 22, 1.5) + '</div>' +
-      '<div class="hud-status">NO SIGNAL // ORBITAL STANDBY</div>' +
       '<h3>' + U.esc(title) + '</h3>' +
       '<p>' + U.esc(desc) + '</p>' +
       (actionHtml || '') +
