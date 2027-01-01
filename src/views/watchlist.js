@@ -519,8 +519,10 @@ XJ.views.watchlist = (function () {
         act: 'pickWlGalaxy',
         selected: selSym,
         areaMode: sortState.field ? 'value' : 'rank',
-        /* 星体下方有指标标签时，星体间距放宽一点，避免标签压到相邻星体 */
-        pad: sortState.field ? 15 : 8,
+        /* 星体下方有指标标签：带标签的星体碰撞半径 + 底边留白一起放大（badgeSpace），
+           标签不再压到相邻星体；星体本体大小不变 */
+        pad: sortState.field ? 10 : 8,
+        badgeSpace: sortState.field ? 14 : 0,
         caption: caption,
         hint: selSym ? '' : '轻点星体查看行情卡片 · 再点卡片进入个股详情',
       }) +
