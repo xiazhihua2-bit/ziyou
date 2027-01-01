@@ -55,7 +55,7 @@ const PROBE = `(async () => {
   if (tabWl) tabWl.click();
   await sleep(420);
   var body = document.getElementById('view-body');
-  out.wl = { rows: body.querySelectorAll('.wl-row').length, entry: !!body.querySelector('.pool-enter') };
+  out.wl = { rows: body.querySelectorAll('.wl-galaxy .gx-node, .wl-row').length, entry: !!body.querySelector('.pool-enter') };
 
   /* ① 真实 click 进股票池 */
   var pe0 = body.querySelector('.pool-enter');
