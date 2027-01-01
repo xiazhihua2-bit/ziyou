@@ -55,6 +55,7 @@ const FILES = [
   ['src/views/analysis.js', 'src/views/analysis.js'],
   ['src/views/calendar.js', 'src/views/calendar.js'],
   ['src/views/divsummary.js', 'src/views/divsummary.js'],
+  ['src/views/report.js', 'src/views/report.js'],
   ['src/views/mine.js', 'src/views/mine.js'],
   ['src/views/symbol.js', 'src/views/symbol.js'],
   ['build.mjs', 'build.mjs'],
