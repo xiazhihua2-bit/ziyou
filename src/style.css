@@ -4330,3 +4330,286 @@ button.alloc-seg:hover{ opacity:.85; }
   .ty-price{ font-size:23px; }
   .mine-q-btn{ font-size:11px; padding:8px 2px; }
 }
+
+/* ==================== 同行优秀设计第二批：健康体检 / 52周区间 / DRIP / 广度 / 脉冲 / 节奏 / 里程碑 / 战报 ==================== */
+
+/* ---- 底部日历 Tab 7天派息红点 ---- */
+.tab{ position:relative; }
+.tab-dot{
+  position:absolute; top:5px; right:calc(50% - 14px);
+  width:6px; height:6px; border-radius:50%;
+  background:var(--receipt-red); box-shadow:0 0 0 2px var(--bg);
+  pointer-events:none;
+}
+
+/* ---- 账户分析：组合健康体检仪 ---- */
+.hd-share-btn{
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 9px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08);
+  color:#FFFFFF; font-size:11px; font-weight:600; cursor:pointer;
+}
+.hd-share-btn:hover{ background:rgba(255,255,255,.16); }
+.an-health-card{ margin-bottom:12px; padding:14px 16px; }
+.an-grade-pill{
+  font-size:11px; font-weight:650; padding:2px 8px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--fill); color:var(--text-2);
+}
+.an-grade-pill.is-good{ color:#FFFFFF; background:#10B981; border-color:#10B981; }
+.an-grade-pill.is-mid{ color:#FFFFFF; background:#3B82F6; border-color:#3B82F6; }
+.an-grade-pill.is-warn{ color:#FFFFFF; background:#F59E0B; border-color:#F59E0B; }
+.an-health-body{
+  display:flex; align-items:center; gap:16px;
+}
+.an-ring-wrap{ position:relative; width:84px; height:84px; flex:0 0 84px; }
+.an-ring-svg{ width:84px; height:84px; display:block; }
+.an-ring-val.is-good{ stroke:#10B981; }
+.an-ring-val.is-mid{ stroke:#3B82F6; }
+.an-ring-val.is-warn{ stroke:#F59E0B; }
+.an-ring-txt{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  line-height:1;
+}
+.an-ring-txt b{ font-size:22px; font-weight:760; color:var(--text); font-variant-numeric:tabular-nums; }
+.an-ring-txt span{ font-size:9.5px; color:var(--text-3); margin-top:2px; }
+.an-dims{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:7px; }
+.an-dim-top{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11.5px; color:var(--text-2); margin-bottom:3px;
+}
+.an-dim-top em{ font-style:normal; font-family:var(--mono); font-size:10.5px; color:var(--text); font-variant-numeric:tabular-nums; }
+.an-dim-bar{ height:4px; border-radius:999px; background:var(--fill); overflow:hidden; }
+.an-dim-bar i{ display:block; height:100%; border-radius:999px; background:var(--dividend); }
+.an-health-tip{
+  margin-top:11px; padding:7px 10px; border-radius:6px;
+  background:var(--card-2); border:1px solid var(--line-2);
+  display:flex; align-items:center; gap:6px;
+  font-size:11.5px; color:var(--text-2); line-height:1.45;
+}
+.an-health-tip svg{ flex:0 0 auto; color:var(--dividend); }
+
+/* ---- 个股详情：52周价格区间条 ---- */
+.sym-52w{
+  margin-top:12px; padding-top:10px; border-top:1px solid var(--line-2);
+}
+.sym-52w-hd, .sym-52w-ft{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums;
+}
+.sym-52w-hd b{ color:var(--text); }
+.sym-52w-bar{
+  position:relative; height:5px; border-radius:999px;
+  background:var(--fill); margin:7px 0 5px;
+}
+.sym-52w-bar i{
+  position:absolute; left:0; top:0; bottom:0; border-radius:999px;
+  background:linear-gradient(90deg, var(--down), var(--dividend));
+}
+.sym-52w-bar u{
+  position:absolute; top:50%; transform:translate(-50%,-50%);
+  width:11px; height:11px; border-radius:50%;
+  background:var(--text); border:2px solid var(--card);
+  box-shadow:0 1px 3px rgba(0,0,0,.3); text-decoration:none;
+}
+
+/* ---- 个股详情：连续分红年数 & CAGR 徽章 ---- */
+.sym-div-badges{
+  display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px;
+}
+.sym-dbadge{
+  display:inline-flex; align-items:center; gap:3px;
+  padding:2px 8px; border-radius:999px;
+  background:var(--fill); border:1px solid var(--line-2);
+  font-size:11px; color:var(--text-2); font-variant-numeric:tabular-nums;
+}
+.sym-dbadge b{ color:var(--text); font-weight:650; }
+.sym-dbadge.is-up b{ color:var(--receipt-red); }
+.sym-dbadge.is-dn b{ color:var(--down); }
+
+/* ---- 个股详情：DRIP 股息复利雪球 ---- */
+.drip-card{ margin-bottom:12px; padding:14px 16px; }
+.drip-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;
+}
+.drip-title{ font-size:14px; font-weight:680; color:var(--text); }
+.drip-seg{
+  display:inline-flex; padding:2px; gap:2px; border-radius:7px;
+  background:var(--fill); border:1px solid var(--line-2);
+}
+.drip-seg button{
+  border:none; background:transparent; color:var(--text-3);
+  font-size:11px; font-weight:600; padding:3px 8px; border-radius:5px; cursor:pointer;
+}
+.drip-seg button.active{
+  color:var(--bg); background:var(--text);
+}
+.drip-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.drip-box{
+  border:1px solid var(--line-2); border-radius:8px; padding:10px 11px;
+  background:var(--card-2); display:flex; flex-direction:column; gap:3px; min-width:0;
+}
+.drip-box.is-drip{ border-color:var(--receipt-red); }
+.drip-box .k{ font-size:10.5px; color:var(--text-3); }
+.drip-box .k em{ font-style:normal; }
+.drip-box .v{ font-size:19px; font-weight:750; color:var(--text); font-variant-numeric:tabular-nums; }
+.drip-box.is-drip .v{ color:var(--receipt-red); }
+.drip-box .s{ font-size:10.5px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.drip-bar{
+  display:flex; height:6px; border-radius:999px; overflow:hidden;
+  margin-top:10px; background:var(--fill);
+}
+.drip-bar .db-base{ background:var(--text-3); opacity:.45; }
+.drip-bar .db-bonus{ background:var(--receipt-red); }
+.drip-note{ margin-top:7px; line-height:1.5; }
+
+/* ---- 持仓页：快捷亮点脉冲条 ---- */
+.ov-pulse-bar{
+  display:flex; align-items:center; gap:6px; margin:8px 0 4px;
+  overflow-x:auto; scrollbar-width:none; padding-bottom:2px;
+}
+.ov-pulse-bar::-webkit-scrollbar{ display:none; }
+.ov-pulse-pill{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  padding:5px 10px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--card);
+  color:var(--text-2); font-size:11.5px; cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.ov-pulse-pill:hover{ border-color:var(--line); background:var(--card-2); }
+.ov-pulse-pill .opp-k{ color:var(--text-3); font-size:10.5px; }
+.ov-pulse-pill .opp-nm{ color:var(--text); font-weight:620; }
+.ov-pulse-pill .opp-v{ font-style:normal; font-weight:650; font-variant-numeric:tabular-nums; }
+.ov-pulse-pill.is-share{ color:var(--text); font-weight:600; }
+
+/* ---- 自选页：分组实时涨跌广度条 ---- */
+.wl-breadth{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:2px 2px 8px; padding:7px 11px; border-radius:8px;
+  background:var(--card); border:1px solid var(--line-2);
+}
+.wl-b-left{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px; }
+.wl-b-stat{
+  display:flex; align-items:center; gap:8px; font-size:11px;
+  font-variant-numeric:tabular-nums; flex-wrap:wrap;
+}
+.wl-b-stat em{ font-style:normal; font-weight:600; }
+.wl-b-yld{ color:var(--dividend); font-weight:620; }
+.wl-b-bar{ display:flex; height:4px; border-radius:999px; overflow:hidden; gap:1.5px; }
+.wl-b-bar .is-up{ background:var(--up); }
+.wl-b-bar .is-flat{ background:var(--text-3); opacity:.4; }
+.wl-b-bar .is-dn{ background:var(--down); }
+.wl-b-lead{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  padding:4px 8px; border-radius:6px; border:1px solid var(--line-2);
+  background:var(--card-2); font-size:11px; color:var(--text-2); cursor:pointer;
+  white-space:nowrap;
+}
+.wl-b-lead b{ font-variant-numeric:tabular-nums; }
+
+/* ---- 日历：年度月度节奏洞察条 & 回到今天高亮 ---- */
+.cal-today-btn.is-accent{
+  color:var(--dividend); font-weight:650;
+}
+.ann-rhythm-card{ margin:10px 0 12px; padding:11px 12px; }
+.ann-rhythm-grid{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+}
+.rhy-cell{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;
+  min-width:0;
+}
+.rhy-k{ font-size:10.5px; color:var(--text-3); white-space:nowrap; }
+.rhy-v{ font-size:12px; font-weight:680; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rhy-dots{ display:flex; align-items:center; gap:2.5px; height:16px; }
+.rhy-dot{ width:5px; height:5px; border-radius:50%; background:var(--fill); border:1px solid var(--line-2); }
+.rhy-dot.on{ background:var(--receipt-red); border-color:var(--receipt-red); }
+
+/* ---- 分红汇总：里程碑速览 & 年度同比 YoY ---- */
+.ds-ms-strip{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+  padding:10px 8px; margin-bottom:12px;
+}
+.ds-ms-cell{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px;
+  padding:4px 2px; border:none; background:transparent; min-width:0;
+}
+.ds-ms-cell.is-btn{ cursor:pointer; border-radius:6px; }
+.ds-ms-cell.is-btn:hover{ background:var(--fill); }
+.ds-ms-k{
+  font-size:10px; color:var(--text-3); max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ds-ms-v{ font-size:13.5px; font-weight:720; color:var(--text); font-variant-numeric:tabular-nums; }
+.ds-yoy{
+  display:inline-block; margin-left:6px; padding:1px 5px; border-radius:4px;
+  font-style:normal; font-size:10px; font-weight:650; font-variant-numeric:tabular-nums;
+}
+.ds-yoy.is-up{ color:var(--receipt-red); background:rgba(217,45,32,.12); }
+.ds-yoy.is-dn{ color:var(--down); background:rgba(16,185,129,.12); }
+
+/* ---- 组合战报弹层 & 快捷键帮助 ---- */
+.share-sheet{ display:flex; flex-direction:column; gap:12px; }
+.sc-poster{
+  border-radius:14px; padding:18px;
+  background:linear-gradient(155deg,#0B1220 0%,#070A12 58%,#111827 100%);
+  color:#F8FAFC; border:1px solid rgba(255,255,255,.14);
+}
+.sc-poster-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.sc-brand{ font-size:16px; font-weight:760; letter-spacing:.02em; }
+.sc-sub{ font-size:11px; color:#94A3B8; margin-top:2px; }
+.sc-pill{
+  font-size:10.5px; padding:2px 8px; border-radius:999px;
+  background:rgba(255,255,255,.10); color:#E2E8F0; white-space:nowrap;
+}
+.sc-hero{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,.10); }
+.sc-hero-r{ text-align:right; }
+.sc-lbl{ display:block; font-size:10.5px; color:#94A3B8; margin-bottom:3px; }
+.sc-big{ font-size:28px; font-weight:780; color:#FF5A3C; font-variant-numeric:tabular-nums; }
+.sc-yld{ font-size:21px; font-weight:740; color:#F8FAFC; font-variant-numeric:tabular-nums; }
+.sc-kpis{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.10); }
+.sc-kpis span{ display:block; font-size:10.5px; color:#94A3B8; }
+.sc-kpis b{ font-size:14.5px; font-weight:700; color:#F8FAFC; font-variant-numeric:tabular-nums; }
+.sc-kpis b.c-receipt{ color:#FF4D4F; }
+.sc-top{ padding:12px 0 6px; }
+.sc-top-row{
+  display:grid; grid-template-columns:68px minmax(0,1fr) 42px; align-items:center; gap:8px;
+  font-size:11.5px; margin-top:6px;
+}
+.sc-top-row span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#E2E8F0; }
+.sc-top-bar{ height:6px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+.sc-top-bar i{ display:block; height:100%; background:#FF5A3C; border-radius:999px; }
+.sc-top-row b{ text-align:right; font-variant-numeric:tabular-nums; font-size:11px; color:#F8FAFC; }
+.sc-foot{
+  margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.08);
+  display:flex; justify-content:space-between; font-size:10.5px; color:#94A3B8;
+}
+.sc-foot b{ color:#38BDF8; }
+.sc-mask-row{
+  display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-2); cursor:pointer;
+}
+.sc-mask-row input{ width:16px; height:16px; accent-color:var(--dividend); }
+.sc-actions{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.sc-actions .btn-block{ margin:0; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:13px; }
+.kb-list{ display:flex; flex-direction:column; gap:8px; }
+.kb-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 10px; border-radius:8px; background:var(--card-2); border:1px solid var(--line-2);
+  font-size:12.5px; color:var(--text-2);
+}
+.kb-row kbd{
+  font-family:var(--mono); font-size:11px; font-weight:650;
+  padding:2px 7px; border-radius:5px;
+  background:var(--card); border:1px solid var(--line); color:var(--text);
+  white-space:nowrap;
+}
+
+@media(max-width:360px){
+  .an-health-body{ gap:12px; }
+  .an-ring-wrap, .an-ring-svg{ width:72px; height:72px; flex-basis:72px; }
+  .drip-box .v{ font-size:16px; }
+  .ann-rhythm-grid{ gap:4px; }
+  .rhy-v{ font-size:11px; }
+  .ds-ms-v{ font-size:12px; }
+  .sc-big{ font-size:24px; }
+}
