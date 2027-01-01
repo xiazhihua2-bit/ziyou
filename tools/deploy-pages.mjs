@@ -36,6 +36,7 @@ const FILES = [
   ['src/store.js', 'src/store.js'],
   ['src/ui.js', 'src/ui.js'],
   ['src/spacex-fx.js', 'src/spacex-fx.js'],
+  ['src/native-update.js', 'src/native-update.js'],
   ['src/dnd.js', 'src/dnd.js'],
   ['src/style.css', 'src/style.css'],
   ['src/sync.js', 'src/sync.js'],
@@ -84,6 +85,10 @@ const FILES = [
   ['tools/sync-e2e.mjs', 'tools/sync-e2e.mjs'],
   ['tools/deploy-pages.mjs', 'tools/deploy-pages.mjs'],
   ['tools/make-icons.mjs', 'tools/make-icons.mjs'],
+  ['tools/test-ota.mjs', 'tools/test-ota.mjs'],
+  ['tools/make-android-icons.mjs', 'tools/make-android-icons.mjs'],
+  ['tools/build-android.mjs', 'tools/build-android.mjs'],
+  ['mobile/release.json', 'mobile/release.json'],
   ['manifest.webmanifest', 'dist/pwa/manifest.webmanifest'],
   ['icon-192.png', 'dist/pwa/icon-192.png'],
   ['icon-512.png', 'dist/pwa/icon-512.png'],
@@ -93,6 +98,7 @@ const FILES = [
     .map(f => [f, 'dist/pwa/' + f]),
   ['index.html', 'dist/pwa/index.html'],
   ['sw.js', 'dist/pwa/sw.js'],
+  ['ota.json', 'dist/pwa/ota.json'],
 ];
 
 /* 已下线、需要从仓库里删掉的文件（幂等：不存在就跳过）。
