@@ -119,11 +119,18 @@ XJ.views.calendar = (function () {
   /* ---------------- 顶部切换 ---------------- */
   function segSwitch(st) {
     var cur = st.ui.calView || 'calendar';
+    var isAnn = cur === 'annual';
+    var rpMode = isAnn ? 'annual' : 'monthly';
+    var rpPeriod = isAnn
+      ? String(st.ui.annualYear || U.yearOf(U.today()))
+      : (String(st.ui.calYear || U.yearOf(U.today())) + '-' + U.pad2(Number(st.ui.calMonth || U.monthOf(U.today()))));
     return '<div class="sx-cal-badge"><span class="hd-tag is-light">MISSION TIMELINE | 发射窗口</span></div>' +
-      '<div class="segmented" style="margin-bottom:12px">' +
+      '<div class="segmented" style="margin-bottom:8px">' +
       [['calendar', '日历'], ['annual', '年度总览']].map(function (o) {
         return '<button class="' + (o[0] === cur ? 'active' : '') + '" data-act="setCalView" data-v="' + o[0] + '">' + o[1] + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      '<button type="button" class="cal-rp-link" data-act="openReport" data-mode="' + rpMode + '" data-period="' + U.esc(rpPeriod) + '">' +
+      UI.icon('mail', 12) + '<span>' + (isAnn ? ('阅读 ' + rpPeriod + ' 年度报告 ›') : ('阅读 ' + rpPeriod + ' 月度报告 ›')) + '</span></button>';
   }
 
   /* ---------------- 分红方案舱（彻底重做：SpaceX PAYLOAD MANIFEST 工业风格） ---------------- */
