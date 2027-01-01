@@ -34,7 +34,7 @@ XJ.views.divsummary = (function () {
   function hero(sum, fun) {
     var n = sum.confirmedAmounts.missing || !sum.confirmedAmounts.total ? null : XJ.calc.funEquivalent(sum.confirmedAmounts.total, fun.monthly);
     return '<div class="card ds-hero">' +
-      '<div class="ds-cap"><span class="hd-tag is-light">DIVIDEND LEDGER</span>登记分红总额</div>' +
+      '<div class="ds-cap">登记分红总额</div>' +
       '<div class="ds-total" data-anim="S">' + XJ.calc.dividendAmountText(sum.amounts) + '</div>' +
       '<div class="ds-rule"></div>' +
       '<div class="ds-kv"><span>确认实收</span><span class="c-receipt" style="font-weight:700">' + XJ.calc.dividendAmountText(sum.confirmedAmounts) + '</span></div>' +
