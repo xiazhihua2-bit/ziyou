@@ -655,6 +655,23 @@ XJ.views.overview = (function () {
     return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
   }
 
+  function metricInfoOf(h, mode) {
+    if (mode === 'marketValue') {
+      return { val: h.marketValueCny, label: '市值', text: h.marketValueCny !== null ? U.moneySign(h.marketValueCny, 0) : '—' };
+    }
+    if (mode === 'yield') {
+      return { val: h.dividendYield, label: '股价息', text: h.dividendYield === null ? '—' : U.pct(h.dividendYield) };
+    }
+    if (mode === 'costYield') {
+      return { val: h.costYield, label: '成本息率', text: h.costYield === null ? '已回本' : U.pct(h.costYield) };
+    }
+    if (mode === 'pl') {
+      return { val: h.unrealizedPct, label: '盈亏', text: h.unrealizedPct === null ? '—' : U.signPct(h.unrealizedPct) };
+    }
+    var dv = h.predictedDividendCny !== undefined && h.predictedDividendCny !== null ? h.predictedDividendCny : h.predictedDividend;
+    return { val: dv, label: '预测分红', text: U.moneySign(dv, 0) };
+  }
+
   function holdingResults(st, all) {
     var filter = st.ui.marketFilter || 'all';
     var query = String(st.ui.holdingQuery || '').trim().toLocaleLowerCase();
@@ -672,7 +689,51 @@ XJ.views.overview = (function () {
         : UI.emptyState('📭', '当前市场暂无持仓', '切换市场，或添加一笔新的持仓。',
           '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>'));
     }
-    return html + '<div class="hold-list">' + rows.map(function (h) { return holdingCard(h, totalMv); }).join('') + '</div>';
+
+    var mode = st.ui.sortMode || 'dividend';
+    var modeLabel = metricInfoOf(rows[0], mode).label;
+    var selSym = st.ui.holdGalaxySel && rows.some(function (h) { return h.symbol === st.ui.holdGalaxySel; })
+      ? st.ui.holdGalaxySel
+      : (query && rows.length === 1 ? rows[0].symbol : null);
+    var selIdx = selSym ? rows.findIndex(function (h) { return h.symbol === selSym; }) : -1;
+    var selRow = selIdx >= 0 ? rows[selIdx] : null;
+
+    var gItems = rows.map(function (h, idx) {
+      var mi = metricInfoOf(h, mode);
+      var chg = h.changePct;
+      var dir = (chg === null || chg === undefined) ? '' : U.direction(chg);
+      return {
+        symbol: h.symbol,
+        name: h.name,
+        logo: C.logoOf(h),
+        val: mi.val,
+        dir: dir,
+        title: '#' + (idx + 1) + ' ' + h.name + ' · ' + mi.label + ' ' + mi.text,
+      };
+    });
+
+    var preview = '';
+    if (selRow) {
+      var smi = metricInfoOf(selRow, mode);
+      preview = '<div class="gx-preview">' +
+        '<div class="gx-pv-head">' +
+        '<span class="gx-pv-tag">#' + (selIdx + 1) + ' · ' + U.esc(smi.label) + ' ' + U.esc(smi.text) + '</span>' +
+        '<span class="gx-pv-hint">再点下方卡片进入详情 ›</span>' +
+        '<button type="button" class="gx-pv-close" data-act="closeHoldGalaxy" aria-label="收起卡片">' + UI.icon('close', 12) + '</button>' +
+        '</div>' +
+        holdingCard(selRow, totalMv) +
+        '</div>';
+    }
+
+    return html + '<div class="hold-galaxy gx-wrap">' +
+      XJ.galaxy.renderHtml(gItems, {
+        id: 'hold',
+        act: 'pickHoldGalaxy',
+        selected: selSym,
+        caption: '漩涡中心 → 外缘：' + modeLabel + '由高到低 · 圆面积 ∝ ' + modeLabel,
+        hint: selSym ? '' : '轻点星体查看持仓卡片 · 再点卡片进入个股详情',
+      }) +
+      preview + '</div>';
   }
 
   function updateSearch(node) {
