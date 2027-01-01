@@ -188,7 +188,6 @@ XJ.views.divsummary = (function () {
     });
     var fun = (st.state.settings && st.state.settings.dividendFun) || { name: '视频会员', monthly: 25 };
 
-    html += '<div class="ds-head">分红汇总</div>';
     html += chips(key);
     html += customRow(st);
 
