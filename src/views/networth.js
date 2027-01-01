@@ -122,18 +122,22 @@ XJ.views.networth = (function () {
         delete pendingSummaries[ns];
         var node = document.querySelector('.nw-card.collapsed[data-ns="' + ns + '"]');
         if (!node) return;
+        var embedded = node.classList.contains('is-embedded');
         build(XJ.store, ns);
-        node.outerHTML = render(ns);
+        node.outerHTML = render(ns, embedded ? { embedded: true } : null);
       }, {timeout: 1000});
     });
   }
 
-  function render(ns) {
+  function render(ns, opts) {
     ns = ns || '';
+    var embedded = !!(opts && opts.embedded);
     var st = XJ.store;
     var holdings = XJ.calc.holdings(st.state, st.acc());
     if (holdings.some(function (h) { return h.fxRate === null; })) {
-      return '<div class="card nw-card"><h2>资产走势</h2><p class="muted">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>';
+      return embedded
+        ? '<div class="nw-card is-embedded" data-ns="' + ns + '"><div class="nw-emb-head-static"><span class="nw-emb-title"><i class="ad-tick" aria-hidden="true"></i>资产走势</span></div><p class="muted" style="margin:6px 0 0;font-size:12px">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>'
+        : '<div class="card nw-card"><h2>资产走势</h2><p class="muted">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>';
     }
     var metricV = getUI(ns, 'metric');
     var metric = (metricV === 'nw' || metricV === 'ret') ? metricV : 'mv';
@@ -156,17 +160,28 @@ XJ.views.networth = (function () {
     var isToday = b.range === 'today';
     var retLabel = isToday ? '当日涨跌幅' : '收益率';
 
-    var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
+    var html = '<div class="' + (embedded ? 'nw-card is-embedded' : 'card nw-card') +
+      (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
-    /* 标题行（spacex.com 极简遥测 kicker） */
-    html += '<div class="card-head" style="margin-bottom:6px">' +
-      (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
-      '<h2>资产走势</h2><div class="spacer"></div>' +
-      '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
-      (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
-      '<button class="fold-head nw-fold" data-act="toggleNw" data-ns="' + ns + '" aria-label="展开或收起">' +
-      '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
-      '</button></div>';
+    /* 标题行（spacex.com 极简遥测 kicker；内嵌进年度分红大卡时使用紧凑一体化标题条） */
+    if (embedded) {
+      html += '<button type="button" class="nw-emb-head" data-act="toggleNw" data-ns="' + ns +
+        '" aria-expanded="' + (!collapsed) + '" aria-label="展开或收起资产走势">' +
+        '<span class="nw-emb-title"><i class="ad-tick" aria-hidden="true"></i>资产走势</span>' +
+        '<span class="nw-emb-meta">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
+        (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
+        '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+        '</button>';
+    } else {
+      html += '<div class="card-head" style="margin-bottom:6px">' +
+        (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
+        '<h2>资产走势</h2><div class="spacer"></div>' +
+        '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
+        (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
+        '<button class="fold-head nw-fold" data-act="toggleNw" data-ns="' + ns + '" aria-label="展开或收起">' +
+        '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+        '</button></div>';
+    }
 
     if (collapsed && isToday) {
       var minuteSeries = buildIntraday(st, metric).filter(function (item) { return item.key === metric; })[0];
