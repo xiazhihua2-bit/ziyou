@@ -252,6 +252,10 @@ XJ.util = (function () {
 
   /** 下载文本为文件 */
   function download(filename, text, mime) {
+    if (typeof window !== 'undefined' && window.XJ && window.XJ.native && typeof window.XJ.native.saveTextFile === 'function') {
+      window.XJ.native.saveTextFile(filename, '\ufeff' + text, mime || 'text/plain');
+      return;
+    }
     var blob = new Blob(['\ufeff' + text], { type: (mime || 'text/plain') + ';charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
