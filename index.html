@@ -131,6 +131,14 @@
   --pnl-today-up:#FF6B6B;
   --pnl-today-down:#34D399;
   --receipt-red:#D92D20;
+  --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(56,120,210,.09) 0%, rgba(241,245,249,.92) 56%, rgba(248,250,252,.98) 100%);
+  --gx-arm:rgba(37,99,235,.22);
+  --gx-arm-2:rgba(100,116,139,.13);
+  --gx-core:rgba(232,70,31,.20);
+  --gx-star:rgba(71,85,105,.32);
+  --gx-node-bg:#FFFFFF;
+  --gx-node-ring:rgba(15,23,42,.18);
+  --gx-node-shadow:0 4px 12px rgba(15,23,42,.12);
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -224,6 +232,14 @@
     --pnl-today-up:#B91C1C;
     --pnl-today-down:#047857;
     --receipt-red:#FF4D4F;
+    --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(30,58,138,.36) 0%, rgba(9,13,26,.94) 55%, rgba(4,6,12,.99) 100%);
+    --gx-arm:rgba(96,165,250,.28);
+    --gx-arm-2:rgba(148,163,184,.14);
+    --gx-core:rgba(255,90,60,.28);
+    --gx-star:rgba(226,232,240,.55);
+    --gx-node-bg:#0D111C;
+    --gx-node-ring:rgba(255,255,255,.26);
+    --gx-node-shadow:0 6px 18px rgba(0,0,0,.55);
   }
 }
 
@@ -4241,6 +4257,86 @@ button.alloc-seg:hover{ opacity:.85; }
 :focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
 #cmdk-input:focus-visible{ outline:none; }
 
+/* ==================== 星系漩涡股票矩阵（持仓 & 自选全分组） ==================== */
+.gx-wrap{ margin-bottom:12px; }
+.gx-card{
+  background:var(--gx-bg); border:1px solid var(--line); border-radius:12px;
+  padding:12px 10px 10px; overflow:hidden; position:relative;
+}
+.gx-cap{
+  font-size:11px; color:var(--text-2); text-align:center;
+  margin-bottom:6px; letter-spacing:.02em; font-variant-numeric:tabular-nums;
+}
+.gx-stage{
+  position:relative; width:100%; max-width:520px; margin:0 auto;
+}
+.gx-bg{
+  position:absolute; inset:0; width:100%; height:100%;
+  display:block; pointer-events:none;
+}
+.gx-node{
+  position:absolute; transform:translate(-50%,-50%);
+  border-radius:50%; padding:2px;
+  background:var(--gx-node-bg); border:1.5px solid var(--gx-node-ring);
+  box-shadow:var(--gx-node-shadow); cursor:pointer;
+  transition:transform .22s var(--ease-out), box-shadow .22s ease, border-color .22s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.gx-node:hover{ transform:translate(-50%,-50%) scale(1.07); z-index:12; }
+.gx-node.is-core{
+  border-color:var(--ad-graphite);
+  box-shadow:0 0 0 3px var(--ad-graphite-soft), var(--gx-node-shadow);
+  z-index:4;
+}
+.gx-node.is-sel{
+  transform:translate(-50%,-50%) scale(1.13);
+  border-color:var(--ad-graphite);
+  box-shadow:0 0 0 4px var(--ad-graphite-soft), 0 0 22px rgba(232,70,31,.42);
+  z-index:20;
+}
+.gx-node.is-up:not(.is-core):not(.is-sel){ border-color:rgba(224,49,47,.42); }
+.gx-node.is-down:not(.is-core):not(.is-sel){ border-color:rgba(18,161,80,.42); }
+.gx-ico{
+  position:relative; display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%; border-radius:50%; overflow:hidden;
+  font-weight:700; color:#FFFFFF; font-size:clamp(11px, 3vw, 15px);
+}
+.gx-ico .av-txt{ position:relative; z-index:1; line-height:1; }
+.gx-ico .av-img{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; border-radius:50%; background:#FFFFFF; z-index:2;
+}
+.gx-hint{
+  font-size:11px; color:var(--text-3); text-align:center;
+  margin-top:8px; letter-spacing:.01em;
+}
+.gx-preview{
+  margin-top:10px; padding:10px 10px 4px;
+  border-radius:10px; background:var(--card-2); border:1px solid var(--line);
+  animation:fadeIn .18s var(--ease-out);
+}
+.gx-pv-head{
+  display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:0 2px;
+}
+.gx-pv-tag{
+  font-family:var(--mono); font-size:11px; font-weight:700; color:var(--ad-graphite);
+  background:var(--ad-graphite-soft); padding:2px 7px; border-radius:999px;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.gx-pv-hint{
+  flex:1; min-width:0; font-size:11px; color:var(--text-3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.gx-pv-close{
+  width:24px; height:24px; border-radius:50%; flex:0 0 24px;
+  display:inline-flex; align-items:center; justify-content:center;
+  color:var(--text-3); background:var(--card); border:1px solid var(--line-2);
+  cursor:pointer;
+}
+.gx-pv-close:hover{ color:var(--text); }
+.gx-preview .hold-card{ margin-bottom:6px; }
+.gx-preview .wl-row{ margin-bottom:6px; }
+
 
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
  * 由「浅色 :root」与「@media (prefers-color-scheme: dark) 里的 :root」各复制一份，
@@ -4352,6 +4448,14 @@ button.alloc-seg:hover{ opacity:.85; }
   --pnl-today-up:#FF6B6B;
   --pnl-today-down:#34D399;
   --receipt-red:#D92D20;
+  --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(56,120,210,.09) 0%, rgba(241,245,249,.92) 56%, rgba(248,250,252,.98) 100%);
+  --gx-arm:rgba(37,99,235,.22);
+  --gx-arm-2:rgba(100,116,139,.13);
+  --gx-core:rgba(232,70,31,.20);
+  --gx-star:rgba(71,85,105,.32);
+  --gx-node-bg:#FFFFFF;
+  --gx-node-ring:rgba(15,23,42,.18);
+  --gx-node-shadow:0 4px 12px rgba(15,23,42,.12);
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -4442,6 +4546,14 @@ button.alloc-seg:hover{ opacity:.85; }
     --pnl-today-up:#B91C1C;
     --pnl-today-down:#047857;
     --receipt-red:#FF4D4F;
+    --gx-bg:radial-gradient(ellipse at 50% 48%, rgba(30,58,138,.36) 0%, rgba(9,13,26,.94) 55%, rgba(4,6,12,.99) 100%);
+    --gx-arm:rgba(96,165,250,.28);
+    --gx-arm-2:rgba(148,163,184,.14);
+    --gx-core:rgba(255,90,60,.28);
+    --gx-star:rgba(226,232,240,.55);
+    --gx-node-bg:#0D111C;
+    --gx-node-ring:rgba(255,255,255,.26);
+    --gx-node-shadow:0 6px 18px rgba(0,0,0,.55);
   }
 
 </style>
@@ -18105,6 +18217,212 @@ XJ.ui = (function () {
   };
 })();
 
+/* ==================== 星系漩涡布局引擎（持仓 & 自选共用） ==================== */
+XJ.galaxy = (function () {
+  var U = XJ.util;
+
+  function computeRadii(items, opts) {
+    var n = items.length;
+    if (n === 1) return [34];
+    var rMin = (opts && opts.rMin) || 19;
+    var rMax = (opts && opts.rMax) || 38;
+    var aMin = rMin * rMin;
+    var aMax = rMax * rMax;
+    var areaMode = (opts && opts.areaMode) || 'value';
+
+    var vals = [];
+    items.forEach(function (it) {
+      if (typeof it.val === 'number' && isFinite(it.val)) vals.push(it.val);
+    });
+
+    var useRank = areaMode === 'rank' || vals.length < 2;
+    var minV = useRank ? 0 : Math.min.apply(null, vals);
+    var maxV = useRank ? 0 : Math.max.apply(null, vals);
+    if (!useRank && maxV === minV) useRank = true;
+
+    return items.map(function (it, i) {
+      var hasVal = typeof it.val === 'number' && isFinite(it.val);
+      if (useRank) {
+        if (!hasVal && areaMode !== 'rank') return rMin;
+        var rt = n > 1 ? 1 - i / (n - 1) : 1;
+        return Math.sqrt(aMin + (0.25 + 0.75 * rt) * (aMax - aMin));
+      }
+      if (!hasVal) return rMin;
+      var t;
+      if (minV < 0) {
+        t = (it.val - minV) / (maxV - minV);
+      } else if (maxV / Math.max(minV, 1e-6) >= 2.2) {
+        t = Math.max(0, Math.min(1, it.val / maxV));
+      } else {
+        t = 0.12 + 0.88 * ((it.val - minV) / (maxV - minV));
+      }
+      return Math.sqrt(aMin + Math.max(0, Math.min(1, t)) * (aMax - aMin));
+    });
+  }
+
+  function layout(items, opts) {
+    opts = opts || {};
+    var pad = opts.pad !== undefined ? opts.pad : 8;
+    var radii = computeRadii(items, opts);
+    var n = items.length;
+    var placed = [];
+    if (!n) return { W: 336, H: 230, coreX: 168, coreY: 115, maxTheta: 0, r0: 24, b: 12, placed: [] };
+
+    var avgR = radii.reduce(function (s, r) { return s + r; }, 0) / n;
+    var r0 = radii[0] * 0.78;
+    var b = Math.max(10, avgR * 0.44);
+
+    function posOf(th) {
+      var rad = r0 + b * th;
+      var a = th - Math.PI / 2;
+      return { x: rad * Math.cos(a), y: rad * Math.sin(a) };
+    }
+
+    placed.push({ x: 0, y: 0, r: radii[0], theta: 0 });
+    var lastTheta = 0;
+    for (var i = 1; i < n; i++) {
+      var ri = radii[i];
+      var th = lastTheta + 0.42;
+      var guard = 0;
+      while (guard++ < 4000) {
+        var p = posOf(th);
+        var ok = true;
+        for (var j = 0; j < placed.length; j++) {
+          var o = placed[j];
+          var dx = p.x - o.x;
+          var dy = p.y - o.y;
+          var minD = ri + o.r + pad;
+          if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
+        }
+        if (ok) {
+          placed.push({ x: p.x, y: p.y, r: ri, theta: th });
+          lastTheta = th;
+          break;
+        }
+        th += 0.06;
+      }
+    }
+
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    placed.forEach(function (pt) {
+      if (pt.x - pt.r < minX) minX = pt.x - pt.r;
+      if (pt.x + pt.r > maxX) maxX = pt.x + pt.r;
+      if (pt.y - pt.r < minY) minY = pt.y - pt.r;
+      if (pt.y + pt.r > maxY) maxY = pt.y + pt.r;
+    });
+    var M = 20;
+    var rawW = (maxX - minX) + M * 2;
+    var rawH = (maxY - minY) + M * 2;
+    var W = Math.max(336, rawW);
+    var H = Math.max(230, rawH);
+    var offX = (W - (maxX - minX)) / 2 - minX;
+    var offY = (H - (maxY - minY)) / 2 - minY;
+    placed.forEach(function (pt) {
+      pt.x += offX;
+      pt.y += offY;
+    });
+
+    return {
+      W: W,
+      H: H,
+      coreX: offX,
+      coreY: offY,
+      maxTheta: lastTheta,
+      r0: r0,
+      b: b,
+      placed: placed,
+    };
+  }
+
+  function spiralArmPath(cx, cy, r0, b, maxTheta, phase) {
+    var end = Math.max(Math.PI * 2.4, maxTheta + 0.65);
+    var steps = Math.max(48, Math.ceil(end / 0.14));
+    var pts = [];
+    for (var s = 0; s <= steps; s++) {
+      var th = end * (s / steps);
+      var rad = r0 * 0.45 + b * th;
+      var a = th + phase - Math.PI / 2;
+      pts.push((cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1));
+    }
+    return 'M' + pts.join(' L');
+  }
+
+  function renderHtml(items, opts) {
+    opts = opts || {};
+    var L = layout(items, opts);
+    var gradId = 'gx-glow-' + String(opts.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+    var glowR = Math.max(L.W, L.H) * 0.48;
+
+    var rings = [0.28, 0.52, 0.78].map(function (f) {
+      var rr = Math.min(L.W, L.H) * f * 0.62;
+      return '<circle cx="' + L.coreX.toFixed(1) + '" cy="' + L.coreY.toFixed(1) + '" r="' + rr.toFixed(1) +
+        '" fill="none" stroke="var(--gx-arm-2)" stroke-width="0.9" stroke-dasharray="3 5"/>';
+    }).join('');
+
+    var arms =
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, 0) +
+      '" fill="none" stroke="var(--gx-arm)" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, Math.PI * 2 / 3) +
+      '" fill="none" stroke="var(--gx-arm-2)" stroke-width="1.1" stroke-linecap="round"/>' +
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, Math.PI * 4 / 3) +
+      '" fill="none" stroke="var(--gx-arm-2)" stroke-width="1.1" stroke-linecap="round"/>';
+
+    var stars = '';
+    for (var k = 0; k < 24; k++) {
+      var sx = (((k * 73.1 + 19.7) % 100) / 100 * L.W).toFixed(1);
+      var sy = (((k * 41.9 + 53.3) % 100) / 100 * L.H).toFixed(1);
+      var sr = (0.7 + (k % 3) * 0.45).toFixed(2);
+      var sop = (0.28 + (k % 5) * 0.13).toFixed(2);
+      stars += '<circle cx="' + sx + '" cy="' + sy + '" r="' + sr + '" fill="var(--gx-star)" opacity="' + sop + '"/>';
+    }
+
+    var svgBg = '<svg class="gx-bg" viewBox="0 0 ' + L.W.toFixed(1) + ' ' + L.H.toFixed(1) +
+      '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><radialGradient id="' + gradId + '" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="var(--gx-core)" stop-opacity="1"/>' +
+      '<stop offset="100%" stop-color="var(--gx-core)" stop-opacity="0"/>' +
+      '</radialGradient></defs>' +
+      stars +
+      '<circle cx="' + L.coreX.toFixed(1) + '" cy="' + L.coreY.toFixed(1) + '" r="' + glowR.toFixed(1) +
+      '" fill="url(#' + gradId + ')"/>' +
+      rings + arms + '</svg>';
+
+    var nodes = items.map(function (it, i) {
+      var pt = L.placed[i];
+      var isSel = opts.selected === it.symbol;
+      var cls = 'gx-node' + (i === 0 ? ' is-core' : '') + (isSel ? ' is-sel' : '') +
+        (it.dir === 'up' ? ' is-up' : (it.dir === 'down' ? ' is-down' : ''));
+      var leftPct = (pt.x / L.W * 100).toFixed(3);
+      var topPct = (pt.y / L.H * 100).toFixed(3);
+      var wPct = (pt.r * 2 / L.W * 100).toFixed(3);
+      var hPct = (pt.r * 2 / L.H * 100).toFixed(3);
+      var bg = U.colorOf(it.symbol || it.name);
+      var mono = U.shortName(it.name || it.symbol);
+      var title = it.title || it.name || it.symbol;
+      var img = it.logo
+        ? '<img class="av-img" src="' + U.esc(it.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=&quot;none&quot;">'
+        : '';
+      return '<button type="button" class="' + cls + '" data-act="' + U.esc(opts.act || '') +
+        '" data-symbol="' + U.esc(it.symbol) + '" data-sym="' + U.esc(it.symbol) +
+        '" data-rank="' + i + '" data-r="' + pt.r.toFixed(1) +
+        '" title="' + U.esc(title) + '" aria-label="' + U.esc(title) +
+        '" aria-pressed="' + (isSel ? 'true' : 'false') +
+        '" style="left:' + leftPct + '%;top:' + topPct + '%;width:' + wPct + '%;height:' + hPct + '%">' +
+        '<span class="gx-ico" style="background:' + bg + '"><span class="av-txt">' + U.esc(mono) + '</span>' + img + '</span>' +
+        '</button>';
+    }).join('');
+
+    return '<div class="gx-card">' +
+      (opts.caption ? '<div class="gx-cap">' + U.esc(opts.caption) + '</div>' : '') +
+      '<div class="gx-stage" style="aspect-ratio:' + L.W.toFixed(1) + ' / ' + L.H.toFixed(1) + '">' +
+      svgBg + nodes + '</div>' +
+      (opts.hint ? '<div class="gx-hint">' + U.esc(opts.hint) + '</div>' : '') +
+      '</div>';
+  }
+
+  return { layout: layout, renderHtml: renderHtml };
+})();
+
 /* ==================== SpaceX 发射直播遥测 HUD（Webcast Telemetry HUD） ====================
  * 参照 Falcon 9 / Starship 发射直播与 spacex.com 官网工业美学：
  *   - webcastGaugesSvg(s, cov)  双圆弧表盘（YIELD / COVER）+ 9 机猛禽引擎点火点阵
@@ -19708,6 +20026,23 @@ XJ.views.overview = (function () {
     return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
   }
 
+  function metricInfoOf(h, mode) {
+    if (mode === 'marketValue') {
+      return { val: h.marketValueCny, label: '市值', text: h.marketValueCny !== null ? U.moneySign(h.marketValueCny, 0) : '—' };
+    }
+    if (mode === 'yield') {
+      return { val: h.dividendYield, label: '股价息', text: h.dividendYield === null ? '—' : U.pct(h.dividendYield) };
+    }
+    if (mode === 'costYield') {
+      return { val: h.costYield, label: '成本息率', text: h.costYield === null ? '已回本' : U.pct(h.costYield) };
+    }
+    if (mode === 'pl') {
+      return { val: h.unrealizedPct, label: '盈亏', text: h.unrealizedPct === null ? '—' : U.signPct(h.unrealizedPct) };
+    }
+    var dv = h.predictedDividendCny !== undefined && h.predictedDividendCny !== null ? h.predictedDividendCny : h.predictedDividend;
+    return { val: dv, label: '预测分红', text: U.moneySign(dv, 0) };
+  }
+
   function holdingResults(st, all) {
     var filter = st.ui.marketFilter || 'all';
     var query = String(st.ui.holdingQuery || '').trim().toLocaleLowerCase();
@@ -19725,7 +20060,51 @@ XJ.views.overview = (function () {
         : UI.emptyState('📭', '当前市场暂无持仓', '切换市场，或添加一笔新的持仓。',
           '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>'));
     }
-    return html + '<div class="hold-list">' + rows.map(function (h) { return holdingCard(h, totalMv); }).join('') + '</div>';
+
+    var mode = st.ui.sortMode || 'dividend';
+    var modeLabel = metricInfoOf(rows[0], mode).label;
+    var selSym = st.ui.holdGalaxySel && rows.some(function (h) { return h.symbol === st.ui.holdGalaxySel; })
+      ? st.ui.holdGalaxySel
+      : (query && rows.length === 1 ? rows[0].symbol : null);
+    var selIdx = selSym ? rows.findIndex(function (h) { return h.symbol === selSym; }) : -1;
+    var selRow = selIdx >= 0 ? rows[selIdx] : null;
+
+    var gItems = rows.map(function (h, idx) {
+      var mi = metricInfoOf(h, mode);
+      var chg = h.changePct;
+      var dir = (chg === null || chg === undefined) ? '' : U.direction(chg);
+      return {
+        symbol: h.symbol,
+        name: h.name,
+        logo: C.logoOf(h),
+        val: mi.val,
+        dir: dir,
+        title: '#' + (idx + 1) + ' ' + h.name + ' · ' + mi.label + ' ' + mi.text,
+      };
+    });
+
+    var preview = '';
+    if (selRow) {
+      var smi = metricInfoOf(selRow, mode);
+      preview = '<div class="gx-preview">' +
+        '<div class="gx-pv-head">' +
+        '<span class="gx-pv-tag">#' + (selIdx + 1) + ' · ' + U.esc(smi.label) + ' ' + U.esc(smi.text) + '</span>' +
+        '<span class="gx-pv-hint">再点下方卡片进入详情 ›</span>' +
+        '<button type="button" class="gx-pv-close" data-act="closeHoldGalaxy" aria-label="收起卡片">' + UI.icon('close', 12) + '</button>' +
+        '</div>' +
+        holdingCard(selRow, totalMv) +
+        '</div>';
+    }
+
+    return html + '<div class="hold-galaxy gx-wrap">' +
+      XJ.galaxy.renderHtml(gItems, {
+        id: 'hold',
+        act: 'pickHoldGalaxy',
+        selected: selSym,
+        caption: '漩涡中心 → 外缘：' + modeLabel + '由高到低 · 圆面积 ∝ ' + modeLabel,
+        hint: selSym ? '' : '轻点星体查看持仓卡片 · 再点卡片进入个股详情',
+      }) +
+      preview + '</div>';
   }
 
   function updateSearch(node) {
@@ -22652,7 +23031,7 @@ XJ.views.watchlist = (function () {
    */
   function ensureRowLogos() {
     if (!XJ.app || !XJ.app.ensureLogosFor) return;
-    var syms = Array.prototype.slice.call(document.querySelectorAll('.wl-row[data-sym]'))
+    var syms = Array.prototype.slice.call(document.querySelectorAll('.gx-node[data-sym], .wl-row[data-sym]'))
       .map(function (el) { return el.getAttribute('data-sym'); })
       .filter(Boolean);
     if (!syms.length) return;
@@ -22688,7 +23067,7 @@ XJ.views.watchlist = (function () {
   var yieldObserver = null;
   function bindYield() {
     if (yieldObserver) { yieldObserver.disconnect(); yieldObserver = null; }
-    var spots = Array.prototype.slice.call(document.querySelectorAll('.wl-yld[data-yld]'))
+    var spots = Array.prototype.slice.call(document.querySelectorAll('.gx-node[data-sym], .wl-yld[data-yld]'))
       .map(function (el) { return el.closest('.wl-row') || el; });
     if (!spots.length) return;
     var ask = function (el) {
@@ -22821,9 +23200,63 @@ XJ.views.watchlist = (function () {
   }
 
   function listHtml(st, cur, rows) {
+    var sortState = XJ.wlSort.stateOf(cur);
+    var ctx = sortCtx(st);
+    var selSym = st.ui.wlGalaxySel && rows.some(function (it) { return it.symbol === st.ui.wlGalaxySel; })
+      ? st.ui.wlGalaxySel : null;
+    var selIdx = selSym ? rows.findIndex(function (it) { return it.symbol === selSym; }) : -1;
+    var selItem = selIdx >= 0 ? rows[selIdx] : null;
+
+    var modeLabel = sortState.field === 'yld' ? '股息率' : (sortState.field === 'pct' ? '百分位' : '默认排序');
+    var caption = sortState.field
+      ? '漩涡中心 → 外缘：' + modeLabel + (sortState.dir === 'asc' ? '由低到高' : '由高到低') + ' · 圆面积 ∝ ' + modeLabel
+      : '星系视图 · 点击上方「股息率 / 百分位」按指标重排漩涡与面积';
+
+    var gItems = rows.map(function (it, idx) {
+      var sym = it.symbol;
+      var name = st.symbolName(sym);
+      var m = XJ.wlSort.metricsOf(ctx, sym);
+      var q = quoteOf(sym);
+      var chg = q && q.price != null && q.prevClose != null ? q.price - q.prevClose : null;
+      var dir = chg === null ? '' : (chg >= 0 ? 'up' : 'down');
+      var val = sortState.field === 'pct' ? m.pct : m.yld;
+      var vTxt = sortState.field === 'pct'
+        ? (m.pct !== null ? '分位 ' + Math.round(m.pct) : '—')
+        : (m.yld !== null ? '息 ' + U.pct(m.yld) : '—');
+      return {
+        symbol: sym,
+        name: name,
+        logo: C.logoFor(sym),
+        val: val,
+        dir: dir,
+        title: '#' + (idx + 1) + ' ' + name + ' · ' + vTxt,
+      };
+    });
+
+    var preview = '';
+    if (selItem) {
+      var sName = st.symbolName(selItem.symbol);
+      preview = '<div class="gx-preview">' +
+        '<div class="gx-pv-head">' +
+        '<span class="gx-pv-tag">#' + (selIdx + 1) + ' · ' + U.esc(sName) + '</span>' +
+        '<span class="gx-pv-hint">再点下方卡片进入详情 ›</span>' +
+        '<button type="button" class="gx-pv-close" data-act="closeWlGalaxy" aria-label="收起卡片">' + UI.icon('close', 12) + '</button>' +
+        '</div>' +
+        rowHtml(st, selItem) +
+        '</div>';
+    }
+
     return XJ.wlSort.headerHtml(cur) +
-      '<div class="wl-list" data-wl-group="' + U.esc(cur) + '">' +
-      rows.map(function (it) { return rowHtml(st, it); }).join('') + '</div>';
+      '<div class="wl-galaxy gx-wrap" data-wl-group="' + U.esc(cur) + '">' +
+      XJ.galaxy.renderHtml(gItems, {
+        id: 'wl-' + cur,
+        act: 'pickWlGalaxy',
+        selected: selSym,
+        areaMode: sortState.field ? 'value' : 'rank',
+        caption: caption,
+        hint: selSym ? '' : '轻点星体查看行情卡片 · 再点卡片进入个股详情',
+      }) +
+      preview + '</div>';
   }
 
   /** 就地换行序：按新顺序搬动已有 DOM 节点，不重建整页（不闪、不跳滚动） */
@@ -22856,19 +23289,7 @@ XJ.views.watchlist = (function () {
     var cur = groupId || st.ui.wlGroup || 'all';
     if (cur !== (st.ui.wlGroup || 'all')) return;               // 不在这个分组上：只记状态
     XJ.wlSort.cycle(cur, field);
-    var base = baseRows(cur);
-    var rows = sortedRows(st, cur, base);
-    if (applyOrder(cur, rows)) {
-      /* 只换头部的箭头与高亮，其余不动 */
-      var bar = document.querySelector('.wl-sortbar');
-      if (bar) {
-        var wrap = document.createElement('div');
-        wrap.innerHTML = XJ.wlSort.headerHtml(cur);
-        if (wrap.firstChild) bar.parentNode.replaceChild(wrap.firstChild, bar);
-      }
-      return;
-    }
-    st.setUI({ wlSortTick: Date.now() });                       // 兜底：换行序失败就整页重绘
+    st.setUI({ wlSortTick: Date.now() });                       // 漩涡位置与圆面积按新序重算
   }
 
   /** 股票池入口：独立子页，不参与本页分组 / 排序 / 行情逻辑 */
@@ -26684,7 +27105,7 @@ XJ.views.symbol = (function () {
   });
 
   UI.on('wlPickGroup', function (node) {
-    S.setUI({ wlGroup: node.getAttribute('data-g') });
+    S.setUI({ wlGroup: node.getAttribute('data-g'), wlGalaxySel: null });
     UI.closeSheet();
   });
 
@@ -26974,6 +27395,24 @@ XJ.views.symbol = (function () {
 
   UI.on('setSort', function (node) {
     S.setUI({ sortMode: node.getAttribute('data-mode') });
+  });
+
+  /* ---------------- 星系漩涡节点点击预览（持仓 / 自选） ---------------- */
+  UI.on('pickHoldGalaxy', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    S.setUI({ holdGalaxySel: S.ui.holdGalaxySel === sym ? null : sym });
+    haptic(6);
+  });
+  UI.on('closeHoldGalaxy', function () {
+    S.setUI({ holdGalaxySel: null });
+  });
+  UI.on('pickWlGalaxy', function (node) {
+    var sym = node.getAttribute('data-sym');
+    S.setUI({ wlGalaxySel: S.ui.wlGalaxySel === sym ? null : sym });
+    haptic(6);
+  });
+  UI.on('closeWlGalaxy', function () {
+    S.setUI({ wlGalaxySel: null });
   });
 
   /* 「资产变动」快照曲线已被账户分析里的「资产走势」卡取代，setChartRange 动作随之移除 */
