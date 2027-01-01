@@ -41,6 +41,7 @@ const JS_FILES = [
   'src/views/calendar.js',
   'src/views/plan.js',
   'src/views/divsummary.js',
+  'src/views/report.js',
   'src/wl-sort.js',        // 自选列表排序 hook（按 groupId 存状态，所有分组共用）
   'src/holder-sort.js',     // 股东持股四列排序（独立 LS key，不动 wl-sort）
   'src/holder-chart.js',    // 股东持股环形图 / 双轴柱线图（复用 chart.js 的 brush）
