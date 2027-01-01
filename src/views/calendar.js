@@ -326,6 +326,36 @@ XJ.views.calendar = (function () {
       '</section>';
   }
 
+  /* ---------------- 下一笔派息倒计时横幅（Stock Events / DivTracker 风格） ---------------- */
+  function nextPayoutBanner(st, acc) {
+    var today = U.today();
+    var all = XJ.calc.calendarEvents(st.state, acc, today, null).filter(function (e) {
+      return e.type === 'payout' && e.date >= today;
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (!all.length) return '';
+    var nearestDate = all[0].date;
+    var items = all.filter(function (e) { return e.date === nearestDate; });
+    var days = U.daysBetween(today, nearestDate);
+    var isToday = days !== null && days <= 0;
+    var badge = isToday ? 'TODAY' : ('T-' + days + ' 天');
+    var nameSum = U.esc(items[0].name) + (items.length > 1 ? ' 等 ' + items.length + ' 只' : '');
+    var est = XJ.calc.dividendAmounts(st.state, items.map(function (e) {
+      return { symbol: e.symbol, amount: e.amount };
+    }), false);
+    var amtTxt = (est.total > 0 || est.missing) ? XJ.calc.dividendAmountText(est) : '';
+    return '<button type="button" class="card next-payout-card' + (isToday ? ' is-today' : '') +
+      '" data-act="jumpToPayoutDate" data-date="' + U.esc(nearestDate) + '">' +
+      '<span class="np-badge' + (isToday ? ' is-today' : '') + '">' + U.esc(badge) + '</span>' +
+      '<span class="np-main">' +
+      '<span class="np-kicker">NEXT PAYOUT // ' + (isToday ? '今日派息' : '下一笔派息') + '</span>' +
+      '<span class="np-title"><b>' + nameSum + '</b></span>' +
+      '<span class="np-date">' + U.esc(nearestDate) + '</span>' +
+      '</span>' +
+      (amtTxt ? '<span class="np-amt c-receipt">' + amtTxt + '</span>' : '') +
+      '<span class="np-chev">' + UI.icon('chevron', 15) + '</span>' +
+      '</button>';
+  }
+
   function renderCalendar(st, acc) {
     var y = st.ui.calYear, m = st.ui.calMonth;
     var mode = pnlModeOf(st);
@@ -338,6 +368,9 @@ XJ.views.calendar = (function () {
     var visibleMonth = Object.assign({}, mv, { events: visibleEvents, byDate: visibleDates });
     var pend = XJ.calc.pendingExDiv(st.state, acc);
     var html = '';
+
+    /* 下一笔派息倒计时 */
+    html += nextPayoutBanner(st, acc);
 
     /* 待除权：SpaceX 载荷清单 */
     if (pend.count > 0) {
