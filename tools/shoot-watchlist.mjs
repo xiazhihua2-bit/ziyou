@@ -63,25 +63,29 @@ const PROBE = `(async () => {
     labels: chips.map(function (c) { return c.textContent; }),
     more: !!body.querySelector('.wl-chip.wl-more'),
     active: (body.querySelector('.wl-chip.active') || {}).textContent,
-    rows: body.querySelectorAll('.wl-row').length,
+    rows: body.querySelectorAll('.wl-galaxy .gx-node').length,
     hasIndexBar: !!body.querySelector('.wl-topbar'),
     hasSearchBtn: !!body.querySelector('.wl-search'),
   };
 
-  /* 切「美股」组 → 1 行 */
+  /* 切「美股」组 → 1 颗星体，点开后见卡片 */
   var pick = function (id) {
     var el = body.querySelector('.wl-chip[data-g="' + id + '"]');
     if (el) el.click();
   };
   pick('wlg_us'); await sleep(300);
   body = document.getElementById('view-body');
-  out.grpUs = { rows: body.querySelectorAll('.wl-row').length, name: ((body.querySelector('.wl-row .wl-nm span') || {}).textContent) };
+  var usStar = body.querySelector('.wl-galaxy .gx-node[data-sym="usAAPL"]');
+  if (usStar) usStar.click(); await sleep(140);
+  out.grpUs = { rows: body.querySelectorAll('.wl-galaxy .gx-node').length, name: ((body.querySelector('.wl-row .wl-nm span') || {}).textContent) };
 
-  /* 「持仓」虚拟组 → 种子持仓 1 行 + 持仓标记 + 无删除按钮 */
+  /* 「持仓」虚拟组 → 种子持仓 1 颗星体，点开见持仓标记 + 无删除按钮 */
   pick('holding'); await sleep(300);
   body = document.getElementById('view-body');
+  var holdStar = body.querySelector('.wl-galaxy .gx-node');
+  if (holdStar) holdStar.click(); await sleep(140);
   out.holding = {
-    rows: body.querySelectorAll('.wl-row').length,
+    rows: body.querySelectorAll('.wl-galaxy .gx-node').length,
     tag: !!body.querySelector('.wl-tag'),
     noDel: !body.querySelector('.wl-del'),
   };
@@ -89,7 +93,7 @@ const PROBE = `(async () => {
   /* 空组空态 */
   pick('wlg_cn'); await sleep(300);
   body = document.getElementById('view-body');
-  out.empty = { hasEmpty: (body.textContent || '').indexOf('自选还是空的') >= 0, rows: body.querySelectorAll('.wl-row').length };
+  out.empty = { hasEmpty: (body.textContent || '').indexOf('自选还是空的') >= 0, rows: body.querySelectorAll('.wl-galaxy .gx-node').length };
 
   /* ---- store API 语义 ---- */
   var S = XJ.store;
@@ -108,6 +112,8 @@ const PROBE = `(async () => {
   /* ---- 自选页卡片分组按钮 → 多选 sheet ---- */
   pick('all'); await sleep(260);
   body = document.getElementById('view-body');
+  var wlyStar = body.querySelector('.wl-galaxy .gx-node[data-sym="sz000858"]');
+  if (wlyStar) wlyStar.click(); await sleep(160);
   var grpBtn = body.querySelector('.wl-row[data-sym="sz000858"] .wl-grp-btn');
   out.multiSheet = { hasBtn: !!grpBtn };
   if (grpBtn) {
@@ -120,7 +126,7 @@ const PROBE = `(async () => {
     if (doneBtn) doneBtn.click(); await sleep(260);
     var badge = document.querySelector('#view-body .wl-row[data-sym="sz000858"] .wl-gcnt');
     out.multiSheet.badgeText = badge ? badge.textContent : '';
-    out.multiSheet.allRowCount = document.querySelectorAll('#view-body .wl-row[data-sym="sz000858"]').length;
+    out.multiSheet.allRowCount = document.querySelectorAll('#view-body .wl-galaxy .gx-node[data-sym="sz000858"]').length;
     /* 从「美国」组移出，应仍留在「A股」组 */
     S.wlRemoveFromGroup('wlg_us', 'sz000858');
   }
