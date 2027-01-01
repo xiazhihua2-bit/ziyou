@@ -14,7 +14,7 @@
 <!-- 部署版（dist/pwa/）会在此注入静态 manifest 与 apple-touch-icon；单文件版保持为空 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="1e1cd3aa";</script>
+<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="52cd0de5";</script>
 <meta name="format-detection" content="telephone=no">
 <title>SPACEX · 轨道股息遥测</title>
 <style>
@@ -3851,7 +3851,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 .nw-card.is-embedded .nw-gran button{ padding:4px 8px; font-size:12px; }
 .nw-card.is-embedded .nw-amount{
-  font-size:clamp(22px, 6vw, 30px); margin:8px 0 3px;
+  font-size:clamp(22px, 6vw, 27px); margin:8px 0 3px;
 }
 .nw-card.is-embedded .nw-ranges{ gap:5px; }
 .nw-card.is-embedded .nw-ranges .chip{
@@ -5939,6 +5939,21 @@ body{
   border:1px solid var(--ds-sep); padding:5px 8px;
   font-family:var(--font); font-weight:650;
 }
+
+/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ---- */
+.gx-node{ overflow:visible; }
+.gx-badge{
+  position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%);
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:1px 6px; border-radius:999px;
+  font-family:var(--font); font-size:10px; font-weight:650; line-height:1.45;
+  letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
+  color:var(--ds-text); background:var(--ds-card);
+  border:1px solid var(--ds-sep);
+  box-shadow:0 1px 4px rgba(15,23,42,.10);
+  pointer-events:none;
+}
+.gx-badge.is-dim{ color:var(--ds-text-3); font-weight:600; }
 
 
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
@@ -20140,6 +20155,8 @@ XJ.galaxy = (function () {
     var M = 20;
     var rawW = (maxX - minX) + M * 2;
     var rawH = (maxY - minY) + M * 2;
+    /* 星体下方带指标标签（如自选按「股息率 / 百分位」排序）时，底部多留一条空间，标签不会贴边/被裁 */
+    if (items.some(function (it) { return !!it.badge; })) rawH += 12;
     var W = Math.max(336, rawW);
     var H = Math.max(230, rawH);
     var offX = (W - (maxX - minX)) / 2 - minX;
@@ -20229,6 +20246,10 @@ XJ.galaxy = (function () {
       var img = it.logo
         ? '<img class="av-img" src="' + U.esc(it.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=&quot;none&quot;">'
         : '';
+      /* 行星下方的当前指标值（仅排序激活时由视图层传入，如「分位 85」「息 5.62%」） */
+      var badge = it.badge
+        ? '<span class="gx-badge' + (it.badgeDim ? ' is-dim' : '') + '">' + U.esc(it.badge) + '</span>'
+        : '';
       return '<button type="button" class="' + cls + '" data-act="' + U.esc(opts.act || '') +
         '" data-symbol="' + U.esc(it.symbol) + '" data-sym="' + U.esc(it.symbol) +
         '" data-rank="' + i + '" data-r="' + pt.r.toFixed(1) +
@@ -20236,7 +20257,7 @@ XJ.galaxy = (function () {
         '" aria-pressed="' + (isSel ? 'true' : 'false') +
         '" style="left:' + leftPct + '%;top:' + topPct + '%;width:' + wPct + '%;height:' + hPct + '%">' +
         '<span class="gx-ico" style="background:' + bg + '"><span class="av-txt">' + U.esc(mono) + '</span>' + img + '</span>' +
-        '</button>';
+        badge + '</button>';
     }).join('');
 
     return '<div class="gx-card">' +
@@ -21789,8 +21810,15 @@ XJ.views.networth = (function () {
       series: sample(res.series),
       twr: sample(XJ.calc.twrIndex(res.series)),
     };
-    /* 区间收益：与曲线用同一份（降采样后的）序列，保证「大数字 == 曲线末点」 */
-    value.rangeRet = XJ.calc.rangeReturn(res.series);
+    /* 区间收益：与曲线用同一份（降采样后的）序列，保证「大数字 == 曲线末点」。
+       开头的「首笔交易前一天」全 0 基线点只用于 TWR 的期初锚点；它会让期初总资产 = 0
+       导致区间收益率恒为 null、退回旧的「较区间起点」徽章，这里先剔掉再算区间收益。 */
+    var rrSeries = res.series;
+    while (rrSeries.length > 1 && U.n0(rrSeries[0].mv) === 0 && U.n0(rrSeries[0].recv) === 0 &&
+      U.n0(rrSeries[0].net) === 0 && U.n0(rrSeries[0].nw) === 0) {
+      rrSeries = rrSeries.slice(1);
+    }
+    value.rangeRet = XJ.calc.rangeReturn(rrSeries);
     if (value.rangeRet) value.rangeRet.points = sample(value.rangeRet.points);
     cache[key] = value;
     cacheOrder.push(key);
@@ -24912,15 +24940,28 @@ XJ.views.watchlist = (function () {
     return XJ.calc.YIELD_PCT_WINDOWS.indexOf(w) >= 0 ? w : XJ.calc.YIELD_PCT_DEFAULT;
   }
 
+  /** 参考价：实时价优先；拿不到（休市 / 行情未回 / 断网）退回上一交易日收盘价 ——
+   *  休市时息率与分位照常显示，口径 = 「按上一次交易日价格」（yieldPercentile 自身的
+   *  onClose 兜底与这里同值，两条路殊途同归）。 */
+  function refPriceOf(st, sym) {
+    var q = quoteOf(sym);
+    if (q && q.price != null && q.price > 0) return q.price;
+    var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st.state, sym) : null;
+    if (closes && closes.length) {
+      for (var i = closes.length - 1; i >= 0; i--) {
+        var c = U.num(closes[i] && closes[i][1]);
+        if (c !== null && c > 0) return c;
+      }
+    }
+    return null;
+  }
+
   /** 行内「息 / 分位」的取值上下文：显示与排序共用这一份，口径不会分叉 */
   function sortCtx(st) {
     return {
       state: st.state,
       win: pctWinOf(st),
-      price: function (sym) {
-        var q = quoteOf(sym);
-        return q && q.price != null ? q.price : null;
-      },
+      price: function (sym) { return refPriceOf(st, sym); },
     };
   }
 
@@ -24928,8 +24969,7 @@ XJ.views.watchlist = (function () {
     if (!XJ.market.supportsWatchlistYield(sym)) return '';
     var plans = XJ.calc.plansOf(st.state, sym) || [];
     if (!plans.length) return '';
-    var q = quoteOf(sym);
-    var price = q && q.price != null ? q.price : null;
+    var price = refPriceOf(st, sym);
     var out = '';
     var y = XJ.calc.yieldNow(plans, price, U.today());
     if (y !== null) {
@@ -24965,12 +25005,47 @@ XJ.views.watchlist = (function () {
     return '<i class="wl-yld" data-yld="' + U.esc(sym) + '">' + yieldInner(st, sym) + '</i>';
   }
 
-  /** 数据到齐后就地填这一行（app.ensurePctData 完成后调用，不整页重绘） */
+  /** 星体下方 badge 文案（排序激活时每颗星标当前指标值）：
+   *  listHtml 渲染与 fillGxBadge 回填共用这一份，文案与置灰口径不会分叉。 */
+  function badgeTextOf(field, m) {
+    if (field === 'pct') {
+      return (m && m.pct !== null && m.pct !== undefined)
+        ? { text: '分位 ' + Math.round(m.pct), dim: false }
+        : { text: '—', dim: true };
+    }
+    if (field === 'yld') {
+      return (m && m.yld !== null && m.yld !== undefined)
+        ? { text: '息 ' + U.pct(m.yld), dim: false }
+        : { text: '—', dim: true };
+    }
+    return null;
+  }
+
+  /** 数据到齐后就地填（app.ensurePctData 完成后调用，不整页重绘）：
+   *  ① 列表行的「息 / 分位」；② 星系视图星体下方的 badge —— 分位 / 息率数据晚到时，
+   *  把「—」就地补成数值（A 方案：只改文字，星体位置与大小不动，不重排，滚动不跳）。 */
   function fillYield(sym) {
+    var st = XJ.store;
     var nodes = document.querySelectorAll('.wl-yld[data-yld="' + sym + '"]');
-    if (!nodes.length) return;
-    var html = yieldInner(XJ.store, sym);
-    for (var i = 0; i < nodes.length; i++) nodes[i].innerHTML = html;
+    if (nodes.length) {
+      var html = yieldInner(st, sym);
+      for (var i = 0; i < nodes.length; i++) nodes[i].innerHTML = html;
+    }
+    fillGxBadge(st, sym);
+  }
+
+  /** 星系 badge 就地回填：只更新已有 .gx-badge 的文字与置灰态，不触发任何布局变化 */
+  function fillGxBadge(st, sym) {
+    var badges = document.querySelectorAll('.gx-node[data-sym="' + sym + '"] .gx-badge');
+    if (!badges.length) return;
+    var s = XJ.wlSort.stateOf(st.ui.wlGroup || 'all');
+    if (!s.field) return;                       // 排序未激活时渲染层本就不产 badge
+    var b = badgeTextOf(s.field, XJ.wlSort.metricsOf(sortCtx(st), sym));
+    if (!b) return;
+    for (var i = 0; i < badges.length; i++) {
+      if (badges[i].textContent !== b.text) badges[i].textContent = b.text;
+      badges[i].classList.toggle('is-dim', !!b.dim);
+    }
   }
 
   /* ---------------- 30 秒实时节拍（只在自选页、只在开市时） ----------------
@@ -25277,6 +25352,7 @@ XJ.views.watchlist = (function () {
       var vTxt = sortState.field === 'pct'
         ? (m.pct !== null ? '分位 ' + Math.round(m.pct) : '—')
         : (m.yld !== null ? '息 ' + U.pct(m.yld) : '—');
+      var b = badgeTextOf(sortState.field, m);
       return {
         symbol: sym,
         name: name,
@@ -25284,6 +25360,9 @@ XJ.views.watchlist = (function () {
         val: val,
         dir: dir,
         title: '#' + (idx + 1) + ' ' + name + ' · ' + vTxt,
+        /* 仅当本组启用排序时，在星体下方标出当前指标的数值（分位 / 股息率） */
+        badge: b ? b.text : '',
+        badgeDim: b ? !!b.dim : false,
       };
     });
 
@@ -25307,6 +25386,8 @@ XJ.views.watchlist = (function () {
         act: 'pickWlGalaxy',
         selected: selSym,
         areaMode: sortState.field ? 'value' : 'rank',
+        /* 星体下方有指标标签时，星体间距放宽一点，避免标签压到相邻星体 */
+        pad: sortState.field ? 15 : 8,
         caption: caption,
         hint: selSym ? '' : '轻点星体查看行情卡片 · 再点卡片进入个股详情',
       }) +
