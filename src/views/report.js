@@ -355,7 +355,7 @@ XJ.views.report = (function () {
       '<div class="rp-metrics">' +
       '<div><span class="k">全年实收分红</span><b class="v c-receipt">' + maskMoney(d.av.total, 0, d.masked) + '</b></div>' +
       '<div><span class="k">年度盈亏</span><b class="v ' + U.dirClass(d.pnl.pnl) + '">' + (d.pnl.pnl !== null ? maskSignMoney(d.pnl.pnl, 0, d.masked) : '—') + '</b></div>' +
-      '<div><span class="k">同比增速 YoY</span><b class="v ' + (d.yoy === null ? '' : (d.yoy >= 0 ? 'c-receipt' : 'c-down')) + '">' + (d.yoy !== null ? U.signPct(d.yoy, 1) : '—') + '</b></div>' +
+      '<div><span class="k">同比增速</span><b class="v ' + (d.yoy === null ? '' : (d.yoy >= 0 ? 'c-receipt' : 'c-down')) + '">' + (d.yoy !== null ? U.signPct(d.yoy, 1) : '—') + '</b></div>' +
       '</div></section>';
 
     /* 年度摘要 */
