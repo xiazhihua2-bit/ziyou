@@ -5725,3 +5725,197 @@ body{
   .fire-hero{ padding:18px 16px 16px; }
   .fire-big{ font-size:34px; }
 }
+
+/* ============================================================================
+ * 设计系统 v2 · Round 3（子页收尾：个股详情 / 分红汇总 / 报告 / 搜索 / 日历日盈亏 / 持股）
+ * 只补残留的直角、等宽小字与错位控件；数据口径零改动。
+ * ========================================================================== */
+
+/* ---- 全局小件：标签 / 提示条 / 焦点环 ---- */
+.pill{ border-radius:999px; padding:2px 8px; }
+.offline-bar{
+  border-radius:12px; font-family:var(--font);
+  background:var(--ds-card-2); border:1px solid var(--ds-sep);
+  color:var(--ds-text-2); font-size:12.5px; padding:9px 14px;
+}
+.toast{ font-family:var(--font); }
+.empty .hud-status{ display:none; }
+
+/* ---- 搜索框（子页）：去 UA 焦点黑框，换品牌绿聚焦环 ---- */
+.srch-box{
+  border-radius:12px; background:var(--ds-card-2);
+  border:1px solid var(--ds-sep);
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.srch-box input{ outline:none; }
+.srch-box input:focus-visible{ outline:none; }
+.srch-box:focus-within{
+  border-color:var(--ds-accent);
+  box-shadow:0 0 0 3px var(--ds-accent-soft);
+}
+
+/* ---- 分红汇总：去重复标题 / 品牌绿选中胶囊 / 按标的卡 ---- */
+.ds-head{ display:none; }
+.ds-ranges{ gap:7px; padding:1px 1px 12px; }
+.ds-ranges .chip{
+  display:inline-flex; align-items:center; border-radius:999px;
+  padding:7px 15px; font-family:var(--font); font-size:13px; font-weight:600;
+  background:var(--ds-card); border:1px solid var(--ds-sep); color:var(--ds-text-2);
+}
+.ds-ranges .chip.active{
+  background:var(--ds-accent); border-color:var(--ds-accent);
+  color:var(--ds-on-accent); font-weight:650;
+}
+.ds-custom input{
+  border-radius:10px; background:var(--ds-card-2);
+  border:1px solid var(--ds-sep); font-family:var(--font);
+}
+.ds-sym{
+  border:1px solid var(--ds-sep); box-shadow:var(--ds-shadow-card);
+  margin-bottom:10px;
+}
+.ds-sym .ds-detail{ border-top:0; background:var(--ds-card-2); }
+.ds-rec{ border-bottom:1px solid var(--ds-sep-2); }
+.ds-sym.open{ border-color:var(--ds-sep); }
+
+/* ---- 报告页：封面深色还原（浅色主题下不再白底白字） ---- */
+.rp-cover{
+  background-color:transparent;
+  background-image:linear-gradient(155deg, #0B1220 0%, #070A12 60%, #131C2E 100%);
+  color:#F8FAFC; border:1px solid rgba(255,255,255,.14);
+  box-shadow:var(--ds-shadow-card);
+  border-radius:var(--ds-r-card);
+}
+.rp-cover.is-annual{
+  background-image:linear-gradient(155deg, #181123 0%, #0A0912 58%, #101A2C 100%);
+}
+.rp-cov-top{ margin-bottom:10px; }
+.rp-kicker{
+  font-family:var(--font); font-size:11px; font-weight:650;
+  letter-spacing:.02em; color:#FF8A73;
+}
+.rp-mood{ font-family:var(--font); font-size:11px; font-weight:550; }
+.rp-title{ font-size:20px; letter-spacing:-.02em; }
+.rp-sub{ font-size:12px; }
+.rp-metrics{ border-top:1px solid rgba(255,255,255,.12); }
+.rp-metrics .k{ font-size:11px; }
+.rp-metrics .v{ font-size:17px; }
+
+/* ---- 报告页：期次切换控件 / 统计格 ---- */
+.rp-nav{ gap:8px; margin-bottom:12px; }
+.rp-nav .icon-btn{
+  width:36px; height:36px; border-radius:50%;
+  background:var(--ds-fill); border:0; color:var(--ds-text-2);
+}
+.rp-nav .icon-btn.is-on{
+  background:var(--ds-accent); color:var(--ds-on-accent);
+}
+.rp-select{
+  height:36px; border-radius:12px;
+  background:var(--ds-card-2); border:1px solid var(--ds-sep);
+  color:var(--ds-text); font-family:var(--font); font-size:13.5px; font-weight:650;
+}
+.rp-stat-grid{ gap:8px; }
+.rp-stat-grid > div{
+  border-radius:var(--ds-r-inner);
+  background:var(--ds-card-2); border:1px solid var(--ds-sep-2);
+  padding:11px 12px;
+}
+.rp-stat-grid span{ font-size:11px; color:var(--ds-text-3); }
+.rp-stat-grid b{ font-size:15px; }
+.rp-mcell{ border-radius:10px; }
+.rp-tags span{ border-radius:999px; }
+
+/* ---- 个股详情：目标买点反算 ---- */
+.ty-pill{ border:1px solid var(--ds-sep); background:var(--ds-card-2); }
+.ty-chips{ gap:7px; margin-bottom:12px; }
+.ty-chip{
+  border-radius:10px; padding:7px 0;
+  border:1px solid var(--ds-sep); background:var(--ds-card-2);
+  color:var(--ds-text-2); font-family:var(--font); font-size:12.5px; font-weight:600;
+}
+.ty-chip.active{
+  background:var(--ds-accent); border-color:var(--ds-accent);
+  color:var(--ds-on-accent); font-weight:650;
+}
+.ty-input-wrap{
+  border-radius:10px; border:1px solid var(--ds-sep);
+  background:var(--ds-card-2); padding:5px 10px;
+}
+.ty-ctrl{ gap:12px; }
+
+/* ---- 日历：选中日期环与当日盈亏面板（原 .cdp-* 直角 + 等宽） ---- */
+.cal-head .icon-btn{
+  width:34px; height:34px; border-radius:50%;
+  background:var(--ds-fill); border:0; color:var(--ds-text-2);
+}
+.cal-cell.is-picked{
+  outline:2px solid var(--ds-accent); outline-offset:-1px;
+  box-shadow:none;
+}
+.cal-cell.today.is-picked,
+:root[data-theme="light"] .cal-cell.today.is-picked{
+  outline:2px solid var(--ds-accent); outline-offset:2px;
+}
+.cal-day-pnl-panel{
+  border-radius:var(--ds-r-card);
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  box-shadow:var(--ds-shadow-card);
+}
+.cdp-head{
+  padding:11px 14px;
+  background:var(--ds-card-2);
+  border-bottom:1px solid var(--ds-sep-2);
+}
+.cdp-kicker{
+  font-family:var(--font); font-size:11.5px; font-weight:600;
+  letter-spacing:0; color:var(--ds-text-3);
+}
+.cdp-total{ font-family:var(--font); font-size:14px; }
+.cdp-close{
+  font-family:var(--font); font-size:11.5px; font-weight:600;
+  color:var(--ds-text-2); background:var(--ds-card);
+  border:1px solid var(--ds-sep); border-radius:999px; padding:5px 11px;
+}
+.cdp-row{ padding:10px 14px; border-bottom:1px solid var(--ds-sep-2); }
+.cdp-row:active{ background:var(--ds-card-2); }
+.cdp-div{
+  font-family:var(--font); font-size:10px; font-weight:600;
+  border-radius:6px; padding:1px 6px;
+}
+.cdp-sub{ font-family:var(--font); font-size:11px; color:var(--ds-text-3); }
+.cdp-right{ font-family:var(--font); }
+.cdp-amt{ font-size:13.5px; }
+.cdp-pct{ font-family:var(--font); font-size:11px; }
+.cdp-empty{ font-family:var(--font); font-size:12px; }
+
+/* ---- 账户分析：健康体检提示框 / 深色卡中文标签 ---- */
+.an-health-tip{
+  border-radius:var(--ds-r-inner);
+  background:var(--ds-card-2); border:1px solid var(--ds-sep-2);
+  padding:9px 12px; font-size:12px;
+}
+.hd-metric .k{ letter-spacing:0; }
+.hd-row .lbl{ letter-spacing:0; }
+
+/* ---- 股票池 / 股东持股：排序选中与筛选下拉 ---- */
+.wl-sortbtn{
+  border:1px solid var(--ds-sep); background:var(--ds-card); color:var(--ds-text-2);
+  padding:5px 11px;
+}
+.wl-sortbtn.on{
+  background:var(--ds-accent); border-color:var(--ds-accent);
+  color:var(--ds-on-accent);
+}
+.pool-h1 span{ border-radius:8px; }
+.holder-stats{
+  background:var(--ds-card); border:1px solid var(--ds-sep);
+  border-radius:var(--ds-r-inner);
+}
+.hs-cell{ border-right:1px solid var(--ds-sep-2); }
+.hf-sel{
+  border-radius:10px; background:var(--ds-card-2);
+  border:1px solid var(--ds-sep); padding:5px 8px;
+  font-family:var(--font); font-weight:650;
+}
