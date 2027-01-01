@@ -516,6 +516,49 @@ XJ.views.watchlist = (function () {
       '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
+  /* ---------------- 当前分组实时涨跌广度条（涨/平/跌 + 组均息率 + 今日领涨） ---------------- */
+  function breadthStrip(st, rows) {
+    if (!rows || rows.length < 2) return '';
+    var up = 0, flat = 0, dn = 0;
+    var best = null, bestChg = -Infinity;
+    var yldSum = 0, yldCnt = 0;
+    var ctx = sortCtx(st);
+    rows.forEach(function (it) {
+      var q = quoteOf(it.symbol);
+      if (q && q.price != null && q.prevClose != null && q.prevClose > 0) {
+        var chg = (q.price - q.prevClose) / q.prevClose * 100;
+        if (chg > 0.005) up++;
+        else if (chg < -0.005) dn++;
+        else flat++;
+        if (chg > bestChg) { bestChg = chg; best = { symbol: it.symbol, name: st.symbolName(it.symbol), chg: chg }; }
+      }
+      var m = XJ.wlSort.metricsOf(ctx, it.symbol);
+      if (m && typeof m.yld === 'number' && isFinite(m.yld) && m.yld > 0) { yldSum += m.yld; yldCnt++; }
+    });
+    var quoted = up + flat + dn;
+    if (!quoted && !yldCnt) return '';
+    var bar = '';
+    if (quoted > 0) {
+      bar = '<div class="wl-b-bar" aria-hidden="true">' +
+        (up > 0 ? '<i class="is-up" style="flex-grow:' + up + '"></i>' : '') +
+        (flat > 0 ? '<i class="is-flat" style="flex-grow:' + flat + '"></i>' : '') +
+        (dn > 0 ? '<i class="is-dn" style="flex-grow:' + dn + '"></i>' : '') +
+        '</div>';
+    }
+    return '<div class="wl-breadth" aria-label="分组涨跌广度">' +
+      '<div class="wl-b-left">' +
+      '<span class="wl-b-stat">' +
+      '<em class="c-up">涨 ' + up + '</em>' +
+      '<em class="muted">平 ' + flat + '</em>' +
+      '<em class="c-down">跌 ' + dn + '</em>' +
+      (yldCnt > 0 ? '<span class="wl-b-yld">均息 ' + (yldSum / yldCnt).toFixed(2) + '%</span>' : '') +
+      '</span>' + bar + '</div>' +
+      (best ? '<button type="button" class="wl-b-lead" data-act="wlOpenSymbol" data-sym="' + U.esc(best.symbol) + '">' +
+        '<span>领涨 ' + U.esc(best.name) + '</span>' +
+        '<b class="' + (best.chg >= 0 ? 'c-up' : 'c-down') + '">' + U.signPct(best.chg) + '</b></button>' : '') +
+      '</div>';
+  }
+
   function render() {
     var st = XJ.store;
     var groups = st.wlGroups();
@@ -544,6 +587,7 @@ XJ.views.watchlist = (function () {
     /* 主动预取前 N 只分位数据：ensurePctData 对已就绪条目为 O(1) 跳过，
        能避免未排序状态下首屏卡片因 IO 延迟或空占位一直缺分位。 */
     prepPct(rows.slice(0, PCT_PREFETCH));
+    html += breadthStrip(st, rows);
     html += listHtml(st, cur, rows);
     return html;
   }
