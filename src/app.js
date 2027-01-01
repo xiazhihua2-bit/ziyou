@@ -1747,7 +1747,7 @@
   });
 
   UI.on('wlPickGroup', function (node) {
-    S.setUI({ wlGroup: node.getAttribute('data-g') });
+    S.setUI({ wlGroup: node.getAttribute('data-g'), wlGalaxySel: null });
     UI.closeSheet();
   });
 
@@ -2037,6 +2037,24 @@
 
   UI.on('setSort', function (node) {
     S.setUI({ sortMode: node.getAttribute('data-mode') });
+  });
+
+  /* ---------------- 星系漩涡节点点击预览（持仓 / 自选） ---------------- */
+  UI.on('pickHoldGalaxy', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    S.setUI({ holdGalaxySel: S.ui.holdGalaxySel === sym ? null : sym });
+    haptic(6);
+  });
+  UI.on('closeHoldGalaxy', function () {
+    S.setUI({ holdGalaxySel: null });
+  });
+  UI.on('pickWlGalaxy', function (node) {
+    var sym = node.getAttribute('data-sym');
+    S.setUI({ wlGalaxySel: S.ui.wlGalaxySel === sym ? null : sym });
+    haptic(6);
+  });
+  UI.on('closeWlGalaxy', function () {
+    S.setUI({ wlGalaxySel: null });
   });
 
   /* 「资产变动」快照曲线已被账户分析里的「资产走势」卡取代，setChartRange 动作随之移除 */
