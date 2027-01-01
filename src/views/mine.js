@@ -352,6 +352,9 @@ XJ.views.mine = (function () {
       '<div class="row-main"><div class="row-t">立即检查待收分红</div>' +
       '<div class="row-s">列出即将到账的分红</div></div>' +
       '<span class="chev">' + UI.icon('chevron', 16) + '</span></button>';
+    if (XJ.nativeUpdate && typeof XJ.nativeUpdate.renderMineRow === 'function') {
+      html += XJ.nativeUpdate.renderMineRow();
+    }
     html += '</div>';
 
     html += '<div class="card">' +
