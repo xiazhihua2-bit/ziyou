@@ -63,6 +63,7 @@ const FILES = [
   ['template.html', 'template.html'],
   ['assets/sw.template.js', 'assets/sw.template.js'],
   ['AGENTS.md', 'AGENTS.md'],
+  ['HANDOFF.md', 'HANDOFF.md'],
   ['README.md', 'README.md'],
   ['verify.mjs', 'verify.mjs'],
   ['uitest.mjs', 'uitest.mjs'],
