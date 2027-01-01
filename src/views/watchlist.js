@@ -305,7 +305,7 @@ XJ.views.watchlist = (function () {
     ensureIndexQuotes();
     return '<div class="wl-topbar">' +
       '<button class="wl-index" data-act="wlIndexPick" aria-label="切换指数">' +
-      '<div class="wi-kicker">' + UI.icon('satellite', 11, 1.8) + '<span>LIVE | ORBITAL INDEX</span></div>' +
+      '<div class="wi-kicker">' + UI.icon('satellite', 11, 1.8) + '<span>实时指数</span></div>' +
       '<div class="wi-name">' + U.esc(meta.name) +
       '<svg class="wi-caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9.5l6 6 6-6"/></svg></div>' +
       '<div class="wi-main"><b class="' + dir + '">' + (q && q.price != null ? U.money(q.price, 2) : '—') + '</b>' +
