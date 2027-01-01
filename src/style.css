@@ -5268,7 +5268,7 @@ body{
   transition:background .15s ease, border-color .15s ease, transform .08s ease;
 }
 .earning-pace .ep-label{ font-weight:550; color:var(--ds-text-2); letter-spacing:.01em; }
-.earning-pace .ep-val{ font-size:12px; font-weight:650; color:var(--ds-text); font-variant-numeric:tabular-nums; }
+.earning-pace .ep-val{ font-size:12px; font-weight:650; color:var(--dividend); font-variant-numeric:tabular-nums; }
 .earning-pace.is-idle .ep-val{ color:var(--ds-text-3); }
 .earning-pace .ep-swap{
   display:inline-flex; align-items:center; color:var(--ds-text-3);
