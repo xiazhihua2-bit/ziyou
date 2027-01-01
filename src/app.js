@@ -1665,6 +1665,11 @@
 
   UI.on('togglePrivacy', togglePrivacy);
 
+  UI.on('toggleEarningPace', function (node) {
+    haptic(6);
+    if (XJ.views.overview && XJ.views.overview.toggleEarningPace) XJ.views.overview.toggleEarningPace(node);
+  });
+
   UI.on('setAllocMode', function (node) {
     var v = node.getAttribute('data-v');
     S.setUI({ allocMode: v === 'div' ? 'div' : 'mv' });
