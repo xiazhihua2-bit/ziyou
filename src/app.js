@@ -67,6 +67,10 @@
       '</div>' +
       '<div id="float-root"></div>' +
       '<div id="cmdk-root"></div>' +
+      '<svg class="xj-svg-defs" width="0" height="0" aria-hidden="true">' +
+      '<defs><filter id="xj-logo-sharpen">' +
+      '<feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.26 0 -0.26 2.04 -0.26 0 -0.26 0"/>' +
+      '</filter></defs></svg>' +
       '<button type="button" id="back-to-top" class="btt-btn" data-act="scrollToTop" aria-label="回到顶部" title="回到顶部">' +
       UI.icon('arrowUp', 18) + '</button>';
   }
@@ -181,6 +185,7 @@
       var subTitle = {
         analysis: '账户分析',
         divsummary: '分红汇总',
+        report: '投资报告',
         search: '添加自选',
         symbol: S.ui.subArg ? S.symbolName(S.ui.subArg) : '个股详情',
         pool: '股票池',
@@ -189,6 +194,7 @@
       var subCode = {
         analysis: 'PORTFOLIO ANALYTICS',
         divsummary: 'DIVIDEND LEDGER',
+        report: 'PERIODIC REPORT',
         search: 'SYMBOL LOOKUP',
         symbol: S.ui.subArg ? XJ.market.displayCode(S.ui.subArg) : 'ASSET DOSSIER',
         pool: 'ETF · 515450',
@@ -1951,6 +1957,63 @@
   }
   UI.on('openShortcuts', openShortcuts);
 
+  /* ==================== 月度 / 年度投资阅读报告 ==================== */
+  UI.on('openReport', function (node) {
+    haptic(6);
+    var mode = node.getAttribute('data-mode') === 'annual' ? 'annual' : 'monthly';
+    var period = node.getAttribute('data-period') || null;
+    navTo({ subPage: 'report', floatOpen: false, reportMode: mode, reportPeriod: period, reportMask: isPrivacyOn() });
+    window.scrollTo(0, 0);
+  });
+  UI.on('setReportMode', function (node) {
+    haptic(6);
+    var mode = node.getAttribute('data-v') === 'annual' ? 'annual' : 'monthly';
+    S.setUI({ reportMode: mode, reportPeriod: null });
+  });
+  UI.on('reportPrev', function () {
+    haptic(6);
+    var mode = S.ui.reportMode === 'annual' ? 'annual' : 'monthly';
+    var list = XJ.views.report.listPeriods(S, mode);
+    var idx = list.indexOf(S.ui.reportPeriod || list[0]);
+    if (idx >= 0 && idx < list.length - 1) S.setUI({ reportPeriod: list[idx + 1] });
+  });
+  UI.on('reportNext', function () {
+    haptic(6);
+    var mode = S.ui.reportMode === 'annual' ? 'annual' : 'monthly';
+    var list = XJ.views.report.listPeriods(S, mode);
+    var idx = list.indexOf(S.ui.reportPeriod || list[0]);
+    if (idx > 0) S.setUI({ reportPeriod: list[idx - 1] });
+  });
+  UI.on('selectReportPeriod', function (node) {
+    var v = node.value;
+    if (v) S.setUI({ reportPeriod: v });
+  });
+  UI.on('toggleReportMask', function () {
+    haptic(6);
+    S.setUI({ reportMask: !S.ui.reportMask });
+  });
+  UI.on('downloadReportPng', function () {
+    haptic(8);
+    if (XJ.views.report && XJ.views.report.downloadPng) XJ.views.report.downloadPng();
+  });
+  UI.on('copyReportText', function () {
+    haptic(6);
+    var txt = XJ.views.report && XJ.views.report.copyText ? XJ.views.report.copyText() : '';
+    if (!txt) return;
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      } catch (e) {}
+      UI.toast('已复制文字版报告');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { UI.toast('已复制文字版报告'); }).catch(fb);
+    } else fb();
+  });
+
   /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
   var cmdkState = { open: false, q: '', sel: 0, items: [] };
 
@@ -1983,6 +2046,8 @@
       { group: '页面跳转', title: '年度总览与预测', sub: '按月查看分红与未来预测', icon: 'chart', fn: function () { navTo({ tab: 'calendar', subPage: null, calView: 'annual' }); }, kw: 'annual forecast niandu yuce' },
       { group: '页面跳转', title: 'FIRE 试算', sub: '快捷键 4', icon: 'flame', fn: function () { navTo({ tab: 'find', subPage: null }); }, kw: 'fire plan' },
       { group: '页面跳转', title: '分红汇总', sub: '按标的与年份统计', icon: 'wallet', fn: function () { navTo({ subPage: 'divsummary' }); }, kw: 'divsummary huizong' },
+      { group: '页面跳转', title: '月度投资报告', sub: '每月阅读摘要、盈亏与下月前瞻', icon: 'mail', fn: function () { navTo({ subPage: 'report', reportMode: 'monthly', reportPeriod: null }); }, kw: 'report monthly yuebao yuedu' },
+      { group: '页面跳转', title: '年度投资报告', sub: '全年分红节奏、Top5 贡献榜', icon: 'spark', fn: function () { navTo({ subPage: 'report', reportMode: 'annual', reportPeriod: null }); }, kw: 'report annual nianbao niandu' },
       { group: '页面跳转', title: '账户分析', sub: '持仓收益与结构分析', icon: 'sliders', fn: function () { navTo({ subPage: 'analysis' }); }, kw: 'analysis fenxi' },
       { group: '页面跳转', title: '515450 股票池', sub: '红利低波 ETF 成分快照', icon: 'layers', fn: function () { navTo({ subPage: 'pool' }); }, kw: 'pool 515450' },
       { group: '页面跳转', title: '股东持股情况', sub: '515450 十大流通股东', icon: 'shield', fn: function () { navTo({ subPage: 'holder' }); }, kw: 'holder gudong' },
