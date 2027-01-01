@@ -5920,13 +5920,14 @@ body{
   font-family:var(--font); font-weight:650;
 }
 
-/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ---- */
+/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ----
+   小一号 + 更贴近圆底：布局层给带标签星体加了碰撞半径（badgeSpace），不会压到相邻星体 */
 .gx-node{ overflow:visible; }
 .gx-badge{
-  position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%);
+  position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%);
   display:inline-flex; align-items:center; justify-content:center;
-  padding:1px 6px; border-radius:999px;
-  font-family:var(--font); font-size:10px; font-weight:650; line-height:1.45;
+  padding:1px 4px; border-radius:999px;
+  font-family:var(--font); font-size:9px; font-weight:650; line-height:1.45;
   letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
   color:var(--ds-text); background:var(--ds-card);
   border:1px solid var(--ds-sep);
