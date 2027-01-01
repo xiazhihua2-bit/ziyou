@@ -95,18 +95,18 @@ XJ.views.calendar = (function () {
     var ys = formatPrimaryStat(pnl.year, mode);
     return '<section class="cal-pnl-bar" aria-label="月度与年度盈亏遥测">' +
       '<div class="cal-pnl-head">' +
-      '<span class="cal-pnl-kicker"><i class="sx-live-dot" aria-hidden="true"></i>P&amp;L TELEMETRY // 盈亏遥测</span>' +
+      '<span class="cal-pnl-kicker"><i class="sx-live-dot" aria-hidden="true"></i>盈亏遥测</span>' +
       pnlToggleHtml(mode) +
       '</div>' +
       '<div class="cal-pnl-grid">' +
       '<div class="cal-pnl-col">' +
-      '<div class="cal-pnl-lbl">' + y + '年' + m + '月 · MONTH P&amp;L</div>' +
+      '<div class="cal-pnl-lbl">' + y + '年' + m + '月 · 本月盈亏</div>' +
       '<div class="cal-pnl-val ' + ms.cls + '" data-anim="A">' + U.esc(ms.main) + '</div>' +
       '<div class="cal-pnl-sub"><span>' + U.esc(ms.sub) + '</span>' +
       (pnl.month.days ? '<em>胜 ' + pnl.month.winDays + ' / 负 ' + pnl.month.lossDays + '</em>' : '') + '</div>' +
       '</div>' +
       '<div class="cal-pnl-col">' +
-      '<div class="cal-pnl-lbl">' + y + '年 · YEAR P&amp;L</div>' +
+      '<div class="cal-pnl-lbl">' + y + '年 · 本年盈亏</div>' +
       '<div class="cal-pnl-val ' + ys.cls + '" data-anim="A">' + U.esc(ys.main) + '</div>' +
       '<div class="cal-pnl-sub"><span>' + U.esc(ys.sub) + '</span>' +
       (pnl.year.days ? '<em>胜 ' + pnl.year.winDays + ' / 负 ' + pnl.year.lossDays + '</em>' : '') + '</div>' +
@@ -124,8 +124,7 @@ XJ.views.calendar = (function () {
     var rpPeriod = isAnn
       ? String(st.ui.annualYear || U.yearOf(U.today()))
       : (String(st.ui.calYear || U.yearOf(U.today())) + '-' + U.pad2(Number(st.ui.calMonth || U.monthOf(U.today()))));
-    return '<div class="sx-cal-badge"><span class="hd-tag is-light">MISSION TIMELINE | 发射窗口</span></div>' +
-      '<div class="segmented" style="margin-bottom:8px">' +
+    return '<div class="segmented" style="display:flex;width:fit-content;margin-bottom:8px">' +
       [['calendar', '日历'], ['annual', '年度总览']].map(function (o) {
         return '<button class="' + (o[0] === cur ? 'active' : '') + '" data-act="setCalView" data-v="' + o[0] + '">' + o[1] + '</button>';
       }).join('') + '</div>' +
@@ -154,8 +153,8 @@ XJ.views.calendar = (function () {
     var padCount = pend.count < 10 ? '0' + pend.count : String(pend.count);
     return '<section class="pend-card sx-manifest' + (collapsed ? ' collapsed' : '') + '" aria-label="已公布分红方案清单">' +
       '<div class="sx-mf-bar">' +
-      '<span class="sx-mf-tag"><i class="sx-live-dot" aria-hidden="true"></i>PAYLOAD MANIFEST // 已公布分红方案</span>' +
-      '<span class="sx-mf-count">' + padCount + ' PENDING</span>' +
+      '<span class="sx-mf-tag"><i class="sx-live-dot" aria-hidden="true"></i>已公布分红方案</span>' +
+      '<span class="sx-mf-count">' + padCount + ' 项</span>' +
       '</div>' +
       '<button class="pend-head" data-act="togglePend">' +
       '<span class="pend-ico">' + manifestIconSvg() + '</span>' +
@@ -170,7 +169,7 @@ XJ.views.calendar = (function () {
       '<span class="pend-caret">' + UI.icon('chevron', 16) + '</span>' +
       '</button>' +
       '<div class="pend-body">' +
-      '<div class="sx-mf-cols" aria-hidden="true"><span>PAYLOAD / 载荷</span><span>EST. / 预计入账</span></div>' +
+      '<div class="sx-mf-cols" aria-hidden="true"><span>标的</span><span>预计入账</span></div>' +
       pend.items.map(function (it, idx) {
         var isTbd = !it.exDate;
         var slotNo = (idx + 1 < 10 ? '0' : '') + (idx + 1);
@@ -194,7 +193,7 @@ XJ.views.calendar = (function () {
           '</button>';
       }).join('') +
       '<div class="pend-foot">' + UI.icon('calendar', 12) + ' ' +
-      '<span>TELEMETRY // ' + (pend.undatedCount ? '待定方案按当前持股数预估；' : '') +
+      '<span>' + (pend.undatedCount ? '待定方案按当前持股数预估；' : '') +
       '除权日确定后自动排入发射日历，实际入账以券商流水为准。</span></div>' +
       '</div>' +
       '</section>';
@@ -320,7 +319,7 @@ XJ.views.calendar = (function () {
     return '<section class="cal-day-pnl-panel" aria-label="' + U.esc(date) + ' 个股盈亏明细">' +
       '<div class="cdp-head">' +
       '<div class="cdp-hl">' +
-      '<span class="cdp-kicker"><i class="sx-live-dot" aria-hidden="true"></i>DAILY STOCK P&amp;L // ' + U.esc(date) +
+      '<span class="cdp-kicker"><i class="sx-live-dot" aria-hidden="true"></i>' + U.esc(date) +
       (detail.isLive ? ' · 实时' : '') + '</span>' +
       (sumPnl !== null && sumPnl !== undefined && isFinite(sumPnl)
         ? '<span class="cdp-total ' + dir + '">' + U.signMoney(sumPnl, 2) +
@@ -344,7 +343,7 @@ XJ.views.calendar = (function () {
     var items = all.filter(function (e) { return e.date === nearestDate; });
     var days = U.daysBetween(today, nearestDate);
     var isToday = days !== null && days <= 0;
-    var badge = isToday ? 'TODAY' : ('T-' + days + ' 天');
+    var badge = isToday ? '今日' : ('还有 ' + days + ' 天');
     var nameSum = U.esc(items[0].name) + (items.length > 1 ? ' 等 ' + items.length + ' 只' : '');
     var est = XJ.calc.dividendAmounts(st.state, items.map(function (e) {
       return { symbol: e.symbol, amount: e.amount };
@@ -354,7 +353,7 @@ XJ.views.calendar = (function () {
       '" data-act="jumpToPayoutDate" data-date="' + U.esc(nearestDate) + '">' +
       '<span class="np-badge' + (isToday ? ' is-today' : '') + '">' + U.esc(badge) + '</span>' +
       '<span class="np-main">' +
-      '<span class="np-kicker">NEXT PAYOUT // ' + (isToday ? '今日派息' : '下一笔派息') + '</span>' +
+      '<span class="np-kicker">' + (isToday ? '今日派息' : '下一笔派息') + '</span>' +
       '<span class="np-title"><b>' + nameSum + '</b></span>' +
       '<span class="np-date">' + U.esc(nearestDate) + '</span>' +
       '</span>' +
@@ -387,7 +386,7 @@ XJ.views.calendar = (function () {
         '本月分红登记（可能含未核对估算） <b>' + XJ.calc.dividendAmountText(mv.receivedAmounts) + '</b></div>';
     } else {
       html += '<div class="cal-banner is-idle" data-anim="A">' +
-        'NO PENDING PAYLOAD // 当前没有等待除权的分红方案。</div>';
+        '当前没有等待除权的分红方案。</div>';
     }
 
     /* 月度 / 年度盈亏遥测条 + 数字/收益率自由切换 */
@@ -657,7 +656,7 @@ XJ.views.calendar = (function () {
     var barSyms = orderedSyms.filter(function (sym) { return symInBars[sym]; });
 
     var monthRows = forecast.byMonth[selected - 1], recorded = received[selected - 1];
-    var html = '<div class="card annual-forecast-card"><div class="sx-kicker">DIVIDEND FORECAST</div>' +
+    var html = '<div class="card annual-forecast-card"><div class="sx-kicker">分红预测</div>' +
       '<div class="tiny">' + av.year + ' 年预计到账分红</div>' +
       '<div class="annual-forecast-total' + (first ? '' : ' is-empty') + '">' + (first ? XJ.calc.dividendAmountText(forecast.amounts) : '暂无预测数据') + '</div>' +
       (av.count ? '<div class="tiny">已登记 <b class="c-receipt">' + XJ.calc.dividendAmountText(av.amounts) + '</b></div>' : '') + '</div>';
@@ -704,7 +703,7 @@ XJ.views.calendar = (function () {
       '<div class="ym">' + year + ' 年</div>' +
       '<button class="icon-btn" data-act="annualNext" aria-label="下一年">' + UI.icon('chevron', 16) + '</button>' +
       '</div>' +
-      '<div style="text-align:center;margin:-6px 0 12px"><span class="sx-kicker">ANNUAL MISSION SUMMARY // 年度总览</span></div>';
+      '<div style="text-align:center;margin:-6px 0 12px" class="section-title">年度总览</div>';
 
     /* 年度盈亏与 12 月盈亏矩阵 */
     html += annualPnlCard(pnl, mode, year);
@@ -714,7 +713,7 @@ XJ.views.calendar = (function () {
 
     /* 大数字（SpaceX 黑白工程规格卡，去旧黄底） */
     html += '<div class="card sx-ann-div-card">' +
-      '<div class="sx-kicker">ANNUAL DIVIDEND // 年度已到账分红</div>' +
+      '<div class="sx-kicker">年度已到账分红</div>' +
       '<div class="sx-ann-div-val">' + XJ.calc.dividendAmountText(av.amounts) + '</div>' +
       '<div class="tiny" style="margin-top:6px">共 ' + U.cn(av.count) + ' 笔，来自 ' + av.symbolCount + ' 只持仓</div>' +
       '</div>';
@@ -754,7 +753,7 @@ XJ.views.calendar = (function () {
 
     /* 月均（去旧黄底与 🌱 emoji） */
     html += '<div class="card sx-ann-avg-card">' +
-      '<div class="sx-kicker">MONTHLY RUN RATE // 月均被动收入</div>' +
+      '<div class="sx-kicker">月均被动收入</div>' +
       '<div class="sx-ann-avg-val">' +
       U.moneySign(av.monthlyAvg) + '<span class="tiny" style="margin-left:6px">/ 月</span></div>' +
       '<div class="tiny" style="margin-top:4px">' +
