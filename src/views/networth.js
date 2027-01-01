@@ -174,7 +174,6 @@ XJ.views.networth = (function () {
         '</button>';
     } else {
       html += '<div class="card-head" style="margin-bottom:6px">' +
-        (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
         '<h2>资产走势</h2><div class="spacer"></div>' +
         '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
         (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
