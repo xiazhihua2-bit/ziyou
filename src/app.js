@@ -23,6 +23,38 @@
 
   XJ.views.find = XJ.views.plan;
 
+  /* ---------------- 轻触震动与隐私模式（本机偏好） ---------------- */
+  function haptic(ms) {
+    try { if (navigator && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { /* 忽略 */ }
+  }
+  var PRIVACY_KEY = 'ziyou.privacy';
+  function isPrivacyOn() {
+    try { return localStorage.getItem(PRIVACY_KEY) === '1'; } catch (e) { return false; }
+  }
+  function applyPrivacy() {
+    var el = document.documentElement;
+    if (isPrivacyOn()) el.setAttribute('data-privacy', '1');
+    else el.removeAttribute('data-privacy');
+  }
+  function togglePrivacy() {
+    var next = !isPrivacyOn();
+    try { localStorage.setItem(PRIVACY_KEY, next ? '1' : '0'); } catch (e) { /* 忽略 */ }
+    applyPrivacy();
+    haptic(10);
+    render();
+    UI.toast(next ? '已开启隐私模式（金额已模糊隐藏）' : '已关闭隐私模式');
+  }
+  function marketSessionInfo() {
+    try {
+      var list = [];
+      if (XJ.market.sessionOpen('sh000001')) list.push('A股');
+      if (XJ.market.sessionOpen('hk00700')) list.push('港股');
+      if (XJ.market.sessionOpen('usAAPL')) list.push('美股');
+      if (list.length) return { open: true, text: list.join('·') + ' 交易中' };
+    } catch (e) { /* 忽略 */ }
+    return { open: false, text: '休市中' };
+  }
+
   /* ---------------- 骨架 ---------------- */
   function mountShell() {
     if (XJ.spacex && XJ.spacex.mountBackdrop) XJ.spacex.mountBackdrop();
@@ -33,7 +65,10 @@
       '<main class="view-body" id="view-body"></main>' +
       '<nav class="tabbar"><div class="tabbar-inner" id="view-tabs"></div></nav>' +
       '</div>' +
-      '<div id="float-root"></div>';
+      '<div id="float-root"></div>' +
+      '<div id="cmdk-root"></div>' +
+      '<button type="button" id="back-to-top" class="btt-btn" data-act="scrollToTop" aria-label="回到顶部" title="回到顶部">' +
+      UI.icon('arrowUp', 18) + '</button>';
   }
 
   /* ---------------- 悬浮双入口（截图识别 / 手动添加） ---------------- */
@@ -109,15 +144,25 @@
       : '<h1>' + U.esc(meta[0]) + '</h1>';
     var curTheme = (S.state.settings && S.state.settings.theme) || 'dark';
     var isDarkNow = curTheme === 'dark' || (curTheme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var privacyOn = isPrivacyOn();
+    var session = isOverview ? marketSessionInfo() : null;
+    var feedText = S.ui.busy ? 'SYNC | UPLINK' : (isOverview ? session.text : meta[2]);
+    var dotCls = S.ui.busy ? 'sx-live-dot' : (isOverview ? ('sx-live-dot ' + (session.open ? 'is-open' : 'is-closed')) : 'sx-live-dot');
+    var isMac = /Mac|iPhone|iPad/i.test((navigator && navigator.platform) || '');
 
     return '<div class="topbar-row">' +
       '<div class="top-heading">' +
       '<div class="top-title-line">' + titleEl +
-      '<span class="sx-feed-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
-      '<i class="sx-live-dot" aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC | UPLINK' : meta[2]) + '</span></div>' +
+      '<span class="sx-feed-tag' + (S.ui.busy || (isOverview && session.open) ? ' is-live' : '') + '">' +
+      '<i class="' + dotCls + '" aria-hidden="true"></i>' + U.esc(feedText) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
+      '<button class="cmdk-trigger" data-act="openCmdK" title="快捷搜索与跳转 (Ctrl+K / ⌘K)" aria-label="打开快捷命令面板">' +
+      UI.icon('search', 14) + '<span>快捷跳转</span><kbd>' + (isMac ? '⌘K' : 'Ctrl K') + '</kbd></button>' +
+      '<button class="icon-btn sx-hud-btn' + (privacyOn ? ' is-on' : '') + '" data-act="togglePrivacy" title="' +
+      (privacyOn ? '关闭隐私模式 (P)' : '隐藏资产金额 (P)') + '" aria-label="' + (privacyOn ? '关闭隐私模式' : '开启隐私模式') +
+      '" aria-pressed="' + privacyOn + '">' + UI.icon(privacyOn ? 'eyeOff' : 'eye', 16) + '</button>' +
       '<button class="icon-btn sx-hud-btn" data-act="replayRocket" title="重播火箭回收动画" aria-label="重播火箭回收动画">' +
       UI.icon('rocket', 16) + '</button>' +
       '<button class="icon-btn sx-hud-btn" data-act="quickToggleTheme" title="切换深浅主题" aria-label="切换深浅主题">' +
@@ -1498,9 +1543,200 @@
   UI.on('gotoTab', function (node) {
     /* 拖拽排序刚结束的 350ms 内吞掉点击（dnd 已在捕获层拦，这里双保险） */
     if (XJ.dnd && XJ.dnd.isJustDragged()) return;
+    haptic(6);
     navTo({ tab: node.getAttribute('data-tab'), status: '', subPage: null, floatOpen: false });
     window.scrollTo(0, 0);
   });
+
+  UI.on('togglePrivacy', togglePrivacy);
+
+  UI.on('setAllocMode', function (node) {
+    var v = node.getAttribute('data-v');
+    S.setUI({ allocMode: v === 'div' ? 'div' : 'mv' });
+    haptic(6);
+  });
+
+  UI.on('jumpToPayoutDate', function (node) {
+    var d = node.getAttribute('data-date');
+    if (!d || d.length < 10) return;
+    haptic(8);
+    S.setUI({
+      tab: 'calendar', subPage: null, calView: 'calendar',
+      calYear: Number(d.slice(0, 4)), calMonth: Number(d.slice(5, 7)),
+      selDate: d, calPnlDate: null,
+    });
+  });
+
+  UI.on('scrollToTop', function () {
+    haptic(6);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
+  var cmdkState = { open: false, q: '', sel: 0, items: [] };
+
+  function cmdkItems(query) {
+    var q = String(query || '').trim().toLowerCase();
+    var out = [];
+    function match(text) { return !q || String(text || '').toLowerCase().indexOf(q) >= 0; }
+
+    var actions = [
+      { group: '快捷操作', title: '添加持仓', sub: '录入新的股票 / ETF / 基金', icon: 'plus', act: 'openAddHolding', kw: 'add holding tianjia chicang' },
+      { group: '快捷操作', title: '记一笔交易', sub: '买入 / 卖出 / 成本调整', icon: 'edit', act: 'openTxEditor', kw: 'tx buy sell jiaoyi' },
+      { group: '快捷操作', title: '刷新全部行情与分红', sub: '同步最新股价与汇率', icon: 'refresh', act: 'refresh', kw: 'sync refresh shuaxin' },
+      { group: '快捷操作', title: isPrivacyOn() ? '关闭隐私模式' : '开启隐私模式（隐藏金额）', sub: '快捷键 P', icon: isPrivacyOn() ? 'eye' : 'eyeOff', fn: togglePrivacy, kw: 'privacy hide blur yinsi' },
+      { group: '快捷操作', title: '切换深浅主题', sub: '快捷键 T', icon: 'palette', act: 'quickToggleTheme', kw: 'theme dark light zhuti' },
+      { group: '快捷操作', title: '展开 / 收起资产走势', sub: '持仓页预计年度分红卡内嵌图', icon: 'chart', fn: function () {
+        var cur = S.ui.nwCollapsed;
+        S.setUI({ tab: 'overview', subPage: null, nwCollapsed: !cur });
+      }, kw: 'networth chart qushi' },
+    ];
+    actions.forEach(function (a) {
+      if (match(a.title + ' ' + a.sub + ' ' + a.kw)) out.push(a);
+    });
+
+    var pages = [
+      { group: '页面跳转', title: '持仓总览', sub: '快捷键 1', icon: 'overview', fn: function () { navTo({ tab: 'overview', subPage: null }); }, kw: 'overview hold chicang' },
+      { group: '页面跳转', title: '自选盯盘', sub: '快捷键 2', icon: 'star', fn: function () { navTo({ tab: 'watchlist', subPage: null }); }, kw: 'watchlist zixuan' },
+      { group: '页面跳转', title: '分红日历', sub: '快捷键 3', icon: 'calendar', fn: function () { navTo({ tab: 'calendar', subPage: null, calView: 'calendar' }); }, kw: 'calendar rili' },
+      { group: '页面跳转', title: '年度总览与预测', sub: '按月查看分红与未来预测', icon: 'chart', fn: function () { navTo({ tab: 'calendar', subPage: null, calView: 'annual' }); }, kw: 'annual forecast niandu yuce' },
+      { group: '页面跳转', title: 'FIRE 试算', sub: '快捷键 4', icon: 'flame', fn: function () { navTo({ tab: 'find', subPage: null }); }, kw: 'fire plan' },
+      { group: '页面跳转', title: '分红汇总', sub: '按标的与年份统计', icon: 'wallet', fn: function () { navTo({ subPage: 'divsummary' }); }, kw: 'divsummary huizong' },
+      { group: '页面跳转', title: '账户分析', sub: '持仓收益与结构分析', icon: 'sliders', fn: function () { navTo({ subPage: 'analysis' }); }, kw: 'analysis fenxi' },
+      { group: '页面跳转', title: '515450 股票池', sub: '红利低波 ETF 成分快照', icon: 'layers', fn: function () { navTo({ subPage: 'pool' }); }, kw: 'pool 515450' },
+      { group: '页面跳转', title: '股东持股情况', sub: '515450 十大流通股东', icon: 'shield', fn: function () { navTo({ subPage: 'holder' }); }, kw: 'holder gudong' },
+      { group: '页面跳转', title: '我的与设置', sub: '快捷键 5', icon: 'gear', fn: function () { navTo({ tab: 'mine', subPage: null }); }, kw: 'mine settings wode' },
+    ];
+    pages.forEach(function (p) {
+      if (match(p.title + ' ' + p.sub + ' ' + p.kw)) out.push(p);
+    });
+
+    /* 标的：持仓 + 自选去重 */
+    var seen = {};
+    var syms = [];
+    try {
+      S.activeSymbols().forEach(function (sym) { if (!seen[sym]) { seen[sym] = 1; syms.push(sym); } });
+      (S.state.watchlist || []).forEach(function (it) { if (it && it.symbol && !seen[it.symbol]) { seen[it.symbol] = 1; syms.push(it.symbol); } });
+    } catch (e) { /* 忽略 */ }
+    var symHits = [];
+    syms.forEach(function (sym) {
+      var name = S.symbolName(sym);
+      var code = XJ.market.displayCode(sym);
+      if (!match(name + ' ' + sym + ' ' + code)) return;
+      var qObj = (S.state.quoteCache && S.state.quoteCache[sym]) || null;
+      var px = (qObj && qObj.price != null) ? U.money(qObj.price, 2) : '';
+      var chg = (qObj && qObj.changePct != null) ? U.signPct(qObj.changePct) : '';
+      symHits.push({
+        group: '持仓 / 自选标的',
+        title: name,
+        sub: code + (px ? ' · ' + px : '') + (chg ? ' · ' + chg : ''),
+        icon: 'crosshair',
+        sym: sym,
+        fn: function () { XJ.views.common.openSymbolDetail(sym); },
+      });
+    });
+    return out.concat(symHits.slice(0, 12));
+  }
+
+  function renderCmdKList() {
+    var listEl = document.getElementById('cmdk-list');
+    if (!listEl) return;
+    cmdkState.items = cmdkItems(cmdkState.q);
+    if (cmdkState.sel >= cmdkState.items.length) cmdkState.sel = Math.max(0, cmdkState.items.length - 1);
+    if (!cmdkState.items.length) {
+      listEl.innerHTML = '<div class="cmdk-empty">未找到匹配的标的、页面或操作</div>';
+      return;
+    }
+    var lastGroup = '';
+    listEl.innerHTML = cmdkState.items.map(function (it, idx) {
+      var gh = '';
+      if (it.group !== lastGroup) {
+        lastGroup = it.group;
+        gh = '<div class="cmdk-group">' + U.esc(it.group) + '</div>';
+      }
+      return gh + '<button type="button" class="cmdk-item' + (idx === cmdkState.sel ? ' is-sel' : '') +
+        '" data-cmdk-idx="' + idx + '">' +
+        '<span class="cmdk-ico">' + UI.icon(it.icon || 'chevron', 15) + '</span>' +
+        '<span class="cmdk-main"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.sub || '') + '</small></span>' +
+        '<span class="cmdk-enter">↵</span></button>';
+    }).join('');
+    var selEl = listEl.querySelector('.cmdk-item.is-sel');
+    if (selEl && selEl.scrollIntoView) selEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function execCmdK(it) {
+    if (!it) return;
+    closeCmdK();
+    haptic(6);
+    if (it.fn) { it.fn(); return; }
+    if (it.act) {
+      var btn = document.querySelector('[data-act="' + it.act + '"]');
+      if (btn) btn.click();
+    }
+  }
+
+  function closeCmdK() {
+    cmdkState.open = false;
+    var root = document.getElementById('cmdk-root');
+    if (root) root.innerHTML = '';
+  }
+
+  function openCmdK() {
+    var root = document.getElementById('cmdk-root');
+    if (!root) return;
+    cmdkState = { open: true, q: '', sel: 0, items: [] };
+    root.innerHTML = '<div class="cmdk-mask" id="cmdk-mask">' +
+      '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="快捷命令面板">' +
+      '<div class="cmdk-head">' + UI.icon('search', 16) +
+      '<input id="cmdk-input" type="text" autocomplete="off" placeholder="搜索标的、跳转页面或执行操作…">' +
+      '<button type="button" class="cmdk-esc" id="cmdk-close">ESC</button></div>' +
+      '<div class="cmdk-list" id="cmdk-list"></div>' +
+      '<div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 执行</span><span>Esc 关闭</span></div>' +
+      '</div></div>';
+    renderCmdKList();
+    var inp = document.getElementById('cmdk-input');
+    if (inp) {
+      inp.focus();
+      inp.addEventListener('input', function () {
+        cmdkState.q = inp.value;
+        cmdkState.sel = 0;
+        renderCmdKList();
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (cmdkState.items.length) { cmdkState.sel = (cmdkState.sel + 1) % cmdkState.items.length; renderCmdKList(); }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cmdkState.items.length) { cmdkState.sel = (cmdkState.sel - 1 + cmdkState.items.length) % cmdkState.items.length; renderCmdKList(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          execCmdK(cmdkState.items[cmdkState.sel]);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeCmdK();
+        }
+      });
+    }
+    var mask = document.getElementById('cmdk-mask');
+    if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) closeCmdK(); });
+    var closeBtn = document.getElementById('cmdk-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeCmdK);
+    var listEl = document.getElementById('cmdk-list');
+    if (listEl) {
+      listEl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cmdk-item') : null;
+        if (!btn) return;
+        execCmdK(cmdkState.items[Number(btn.getAttribute('data-cmdk-idx'))]);
+      });
+    }
+  }
+
+  function toggleCmdK() {
+    if (cmdkState.open) closeCmdK(); else openCmdK();
+  }
+
+  UI.on('openCmdK', openCmdK);
 
   /* ==================== 自选（watchlist · 二期） ==================== */
 
@@ -4443,6 +4679,7 @@
   });
 
   UI.on('quickToggleTheme', function () {
+    haptic(6);
     var cur = (S.state.settings && S.state.settings.theme) || 'dark';
     var isDark = cur === 'dark' || (cur === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var next = isDark ? 'light' : 'dark';
@@ -5122,6 +5359,57 @@
       } catch (e) { navTop = NAV_BASE; }
       window.addEventListener('popstate', onPopState);
       applyTheme();          // 外观（深空黑 / 洁净浅 / 跟随系统）必须在首屏渲染前落地，否则会闪一下
+      applyPrivacy();        // 隐私模式（模糊隐藏金额）首屏同步落地，避免闪烁
+
+      /* 智能「回到顶部」按钮监听 */
+      window.addEventListener('scroll', function () {
+        var btt = document.getElementById('back-to-top');
+        if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
+      }, { passive: true });
+
+      /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+          e.preventDefault();
+          toggleCmdK();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (cmdkState.open) { e.preventDefault(); closeCmdK(); return; }
+          if (document.querySelector('#modal-root .mask')) { e.preventDefault(); UI.closeSheet(); return; }
+          if (S.ui.subPage) {
+            var back = document.querySelector('[data-act="closeSubPage"]');
+            if (back) { e.preventDefault(); back.click(); }
+          }
+          return;
+        }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        if (cmdkState.open || document.querySelector('#modal-root .mask')) return;
+        var k = String(e.key || '').toLowerCase();
+        if (k === '/') { e.preventDefault(); openCmdK(); return; }
+        if (k === 'p') { togglePrivacy(); return; }
+        if (k === 't') {
+          var tb = document.querySelector('[data-act="quickToggleTheme"]');
+          if (tb) tb.click();
+          return;
+        }
+        if (k === 'r') {
+          var rb = document.querySelector('[data-act="refresh"]');
+          if (rb) rb.click();
+          return;
+        }
+        if (k >= '1' && k <= '5') {
+          var tabs = tabOrderList();
+          var target = tabs[Number(k) - 1];
+          if (target) {
+            haptic(6);
+            navTo({ tab: target.id, status: '', subPage: null, floatOpen: false });
+            window.scrollTo(0, 0);
+          }
+        }
+      });
       if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(false);
       S.subscribe(render);
       injectManifest();
