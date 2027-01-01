@@ -4035,6 +4035,212 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .fc-leg-nm{ max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fc-sym-dot{ display:inline-block; width:8px; height:8px; border-radius:2px; flex:0 0 8px; margin-right:5px; vertical-align:0; }
 
+/* ==================== 1) 顶栏：实时交易时段 / 隐私开关 / ⌘K 触发 / 窄屏防溢出 ==================== */
+.icon-btn.is-on{
+  color:var(--ad-graphite); border-color:var(--ad-graphite); background:var(--ad-graphite-soft);
+}
+.sx-live-dot.is-open{
+  background:#10B981; box-shadow:0 0 6px rgba(16,185,129,.7);
+}
+.sx-live-dot.is-closed{
+  background:var(--text-3); box-shadow:none; animation:none; opacity:.7;
+}
+.cmdk-trigger{
+  display:none; align-items:center; gap:6px; height:34px; padding:0 10px;
+  border-radius:var(--radius); background:var(--card-2); border:1px solid var(--line);
+  color:var(--text-2); font-size:12px; font-weight:500; cursor:pointer;
+  transition:border-color .15s ease, color .15s ease, background .15s ease;
+}
+.cmdk-trigger kbd{
+  font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-3);
+  padding:1px 5px; border-radius:3px; background:var(--card); border:1px solid var(--line-2);
+}
+@media (min-width:860px){
+  .cmdk-trigger{ display:inline-flex; }
+  .cmdk-trigger:hover{ border-color:var(--text-3); color:var(--text); }
+}
+.top-title-line h1{ white-space:nowrap; }
+@media (max-width:440px){
+  .top-title-line .sx-feed-tag{ display:none; }
+  .top-heading{ min-width:0; overflow:hidden; }
+  .top-heading .sub{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+@media (max-width:360px){
+  .topbar-row{ gap:4px; }
+  .topbar-row .icon-btn,
+  .topbar-row .sx-hud-btn{ width:30px; height:30px; flex:0 0 30px; }
+}
+
+/* ==================== 2) 资产隐私模式（一键模糊金额） ==================== */
+html[data-privacy="1"] .ad-amount,
+html[data-privacy="1"] .earning-number,
+html[data-privacy="1"] .earning-rate,
+html[data-privacy="1"] .hd-daily-amount,
+html[data-privacy="1"] .hd-receipts-amount:not(.is-empty),
+html[data-privacy="1"] .ad-metric [data-anim-key="receivedThisYear"],
+html[data-privacy="1"] .ad-metric [data-anim-key="totalCost"],
+html[data-privacy="1"] .ad-metric [data-anim-key="totalMarketValue"],
+html[data-privacy="1"] .ad-metric [data-anim-key="monthlyDividend"],
+html[data-privacy="1"] .ad-sub-item b,
+html[data-privacy="1"] .ad-today-val,
+html[data-privacy="1"] .hc-div,
+html[data-privacy="1"] .hc-daypnl,
+html[data-privacy="1"] .hc-grid [data-anim-key$=":div"],
+html[data-privacy="1"] .nw-amount,
+html[data-privacy="1"] .nw-mini-v,
+html[data-privacy="1"] .nw-delta,
+html[data-privacy="1"] .ds-total,
+html[data-privacy="1"] .ds-amt,
+html[data-privacy="1"] .ds-rec-a,
+html[data-privacy="1"] .ds-year-amt,
+html[data-privacy="1"] .ds-kv > span.c-receipt:last-child,
+html[data-privacy="1"] .sx-ann-div-val,
+html[data-privacy="1"] .sx-ann-avg-val,
+html[data-privacy="1"] .annual-forecast-total,
+html[data-privacy="1"] .annual-forecast-heading strong,
+html[data-privacy="1"] .np-amt,
+html[data-privacy="1"] .cal-pnl-val,
+html[data-privacy="1"] .cal-pnl,
+html[data-privacy="1"] .cdp-total,
+html[data-privacy="1"] .cdp-amt,
+html[data-privacy="1"] .top-heading .sub{
+  filter:blur(7px); user-select:none; transition:filter .18s ease;
+}
+
+/* ==================== 3) 持仓仓位 & 股息贡献双视角分布条 ==================== */
+.alloc-card{ padding:14px 16px; margin-bottom:10px; }
+.alloc-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.alloc-hl{ display:flex; align-items:center; gap:8px; min-width:0; flex:1; }
+.alloc-title{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:650; color:var(--text); }
+.alloc-conc{
+  font-size:10.5px; font-weight:600; color:var(--text-2);
+  padding:2px 8px; border-radius:999px; background:var(--card-2); border:1px solid var(--line-2);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.alloc-conc.is-warn{ color:#B45309; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.32); }
+.alloc-tabs{
+  display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:var(--card-2);
+  border:1px solid var(--line-2); margin-bottom:10px;
+}
+.alloc-tabs button{
+  padding:3px 10px; border-radius:4px; font-size:11.5px; font-weight:600; color:var(--text-2);
+  transition:background .15s ease, color .15s ease;
+}
+.alloc-tabs button.active{ background:var(--card); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+.alloc-bar{
+  display:flex; width:100%; height:10px; border-radius:5px; overflow:hidden; gap:2px; background:var(--fill);
+}
+.alloc-seg{
+  display:block; height:100%; min-width:4px; padding:0; border:0; cursor:pointer;
+  transition:opacity .15s ease, transform .15s ease;
+}
+button.alloc-seg:hover{ opacity:.85; }
+.alloc-legend{
+  display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:10px;
+}
+.alloc-leg-it{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-2);
+  font-variant-numeric:tabular-nums;
+}
+.alloc-leg-it i{ width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
+.alloc-leg-nm{ max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.alloc-leg-it b{ color:var(--text); font-weight:650; }
+
+/* ==================== 4) 分红日历：下一笔派息倒计时横幅 ==================== */
+.next-payout-card{
+  width:100%; display:flex; align-items:center; gap:10px; padding:12px 14px;
+  margin-bottom:10px; text-align:left; cursor:pointer;
+  border-left:3px solid var(--receipt-red);
+  transition:border-color .16s ease, transform .16s ease, background .16s ease;
+}
+.next-payout-card.is-today{ border-left-color:var(--payout); }
+.np-badge{
+  flex:0 0 auto; font-family:var(--mono); font-size:11px; font-weight:700;
+  color:var(--receipt-red); background:rgba(220,38,38,.12);
+  padding:4px 8px; border-radius:4px; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.np-badge.is-today{ color:var(--payout); background:var(--down-soft); }
+.np-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.np-kicker{ font-family:var(--mono); font-size:9px; letter-spacing:.08em; color:var(--text-3); }
+.np-title{ font-size:13px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.np-title b{ color:var(--text); font-weight:650; }
+.np-date{ font-family:var(--mono); font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.np-amt{ flex:0 0 auto; font-size:14px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.np-chev{ flex:0 0 auto; color:var(--text-3); display:inline-flex; }
+
+/* ==================== 5) 全局快捷命令面板（⌘K / Ctrl+K） ==================== */
+.cmdk-mask{
+  position:fixed; inset:0; z-index:1200; padding:10vh 16px 24px;
+  display:flex; align-items:flex-start; justify-content:center;
+  background:var(--scrim); backdrop-filter:var(--blur-soft);
+  animation:fadeIn .14s ease;
+}
+.cmdk-box{
+  width:100%; max-width:540px; max-height:74vh;
+  display:flex; flex-direction:column; overflow:hidden;
+  background:var(--bg-elev); border:1px solid var(--line); border-radius:10px;
+  box-shadow:var(--glass-shadow-lg);
+}
+.cmdk-head{
+  display:flex; align-items:center; gap:10px; padding:12px 14px;
+  border-bottom:1px solid var(--line-2); color:var(--text-2);
+}
+#cmdk-input{
+  flex:1; min-width:0; border:0; background:transparent; outline:none;
+  font-size:15px; color:var(--text);
+}
+.cmdk-esc{
+  font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-3);
+  padding:2px 6px; border-radius:4px; border:1px solid var(--line); background:var(--card-2);
+}
+.cmdk-list{ flex:1 1 auto; overflow-y:auto; padding:6px; }
+.cmdk-group{
+  padding:8px 10px 4px; font-size:10.5px; font-weight:650; color:var(--text-3);
+  letter-spacing:.04em;
+}
+.cmdk-item{
+  width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px;
+  border-radius:6px; text-align:left; cursor:pointer; color:var(--text);
+}
+.cmdk-item.is-sel,
+.cmdk-item:hover{ background:var(--fill); }
+.cmdk-ico{
+  width:28px; height:28px; border-radius:6px; flex:0 0 28px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--card-2); border:1px solid var(--line-2); color:var(--text-2);
+}
+.cmdk-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.cmdk-main b{ font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cmdk-main small{ font-size:11px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cmdk-enter{ font-size:12px; color:var(--text-3); opacity:0; }
+.cmdk-item.is-sel .cmdk-enter{ opacity:1; }
+.cmdk-empty{ padding:26px 12px; text-align:center; font-size:13px; color:var(--text-3); }
+.cmdk-foot{
+  display:flex; gap:14px; justify-content:flex-end; padding:8px 14px;
+  border-top:1px solid var(--line-2); font-size:11px; color:var(--text-3);
+  background:var(--card-2);
+}
+
+/* ==================== 6) 智能回到顶部悬浮钮 & 桌面交互质感 ==================== */
+.btt-btn{
+  position:fixed; right:16px; bottom:calc(82px + var(--safe-b)); z-index:45;
+  width:40px; height:40px; border-radius:999px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--glass-bg-strong); backdrop-filter:var(--blur);
+  border:1px solid var(--line); color:var(--text);
+  box-shadow:var(--glass-shadow-lg);
+  opacity:0; pointer-events:none; transform:translateY(10px) scale(.92);
+  transition:opacity .2s ease, transform .2s ease, border-color .15s ease;
+}
+.btt-btn.is-show{ opacity:1; pointer-events:auto; transform:translateY(0) scale(1); }
+@media (hover: hover){
+  .hold-card:hover{ border-color:var(--text-3); transform:translateY(-1px); transition:border-color .15s ease, transform .15s ease; }
+  .next-payout-card:hover{ border-color:var(--text-3); transform:translateY(-1px); }
+  .btt-btn:hover{ border-color:var(--text-3); }
+}
+:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+#cmdk-input:focus-visible{ outline:none; }
+
 
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
  * 由「浅色 :root」与「@media (prefers-color-scheme: dark) 里的 :root」各复制一份，
@@ -17610,6 +17816,10 @@ XJ.ui = (function () {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
     moon: '<path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.8 6.8 0 0 0 10.8 10.8z"/>',
     crosshair: '<circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    eye: '<path d="M2.4 12s3.6-6.2 9.6-6.2S21.6 12 21.6 12s-3.6 6.2-9.6 6.2S2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+    eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 5.8c6 0 9.6 6.2 9.6 6.2a16.7 16.7 0 0 1-3.2 3.8"/><path d="M6.4 8.2A16.5 16.5 0 0 0 2.4 12s3.6 6.2 9.6 6.2c1.4 0 2.7-.3 3.9-.8"/>',
+    arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+    cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z"/>',
 
     /* ---- 底部 Tab 填充式图标（SpaceX 航天实底几何字形，currentColor 着色） ---- */
     /* 持仓 = 实底星舰火箭剪影 */
@@ -19312,8 +19522,10 @@ XJ.views.overview = (function () {
     return { text: sig.text, cls: sig.cls };
   }
 
-  function holdingCard(h) {
+  function holdingCard(h, totalMv) {
     var state = XJ.store.state;
+    var wPct = (typeof totalMv === 'number' && totalMv > 0 && h.marketValueCny > 0)
+      ? (h.marketValueCny / totalMv * 100) : null;
     var chg = h.changePct;
     var dir = (chg === null || chg === undefined) ? 'flat' : U.direction(chg);
     /* 成本口径标签（分红摊薄 / 加权平均 / 摊薄成本）不再挂在名字旁 —— 太占地方，
@@ -19398,7 +19610,7 @@ XJ.views.overview = (function () {
       '</div>' +
       '<div class="hc-right">' +
       '<div class="hc-div" data-anim="A" data-anim-key="' + U.esc(h.symbol) + ':market">' + XJ.usdiv.moneyText(state, h.symbol, h.marketValue, mvDec) + '</div>' +
-      '<div class="hc-div-lbl">市值</div>' +
+      '<div class="hc-div-lbl">市值' + (wPct !== null ? ' · 占 ' + wPct.toFixed(1) + '%' : '') + '</div>' +
       '</div>' +
       '</div>' +
       intra +
@@ -19440,6 +19652,60 @@ XJ.views.overview = (function () {
     }).join('') + '</div>';
   }
 
+  /* ---------------- 持仓仓位 & 股息贡献双视角分布条（Apple Storage / Futu 风格） ---------------- */
+  var ALLOC_PALETTE = ['#3B82F6', '#F59E0B', '#10B981', '#EC4899', '#8B5CF6', '#94A3B8'];
+  function allocationStrip(st, all) {
+    if (!all || all.length < 2) return '';
+    var mode = st.ui.allocMode === 'div' ? 'div' : 'mv';
+    var items = all.map(function (h) {
+      var val = mode === 'div'
+        ? (h.predictedDividendCny > 0 ? h.predictedDividendCny : 0)
+        : (h.marketValueCny > 0 ? h.marketValueCny : 0);
+      return { symbol: h.symbol, name: h.name, val: val };
+    }).filter(function (x) { return x.val > 0; })
+      .sort(function (a, b) { return b.val - a.val; });
+    var total = U.sum(items, function (x) { return x.val; });
+    var head = '<div class="alloc-head">' +
+      '<div class="alloc-hl"><span class="alloc-title"><i class="ad-tick" aria-hidden="true"></i>组合结构</span>';
+    var tabs = '<div class="alloc-tabs" role="group" aria-label="分布维度">' +
+      '<button type="button" class="' + (mode === 'mv' ? 'active' : '') + '" data-act="setAllocMode" data-v="mv">市值占比</button>' +
+      '<button type="button" class="' + (mode === 'div' ? 'active' : '') + '" data-act="setAllocMode" data-v="div">分红贡献</button>' +
+      '</div></div>';
+    if (!(total > 0)) {
+      if (mode === 'mv') return '';
+      return '<section class="card alloc-card" aria-label="持仓分布">' + head + '</div>' + tabs +
+        '<div class="tiny" style="padding:4px 0 2px">暂无可统计的分红预测</div></section>';
+    }
+    var top1Pct = items[0].val / total * 100;
+    var top3Val = U.sum(items.slice(0, 3), function (x) { return x.val; });
+    var top3Pct = top3Val / total * 100;
+    var warn = top1Pct >= 40 || top3Pct >= 75;
+    var topN = items.slice(0, 5);
+    var rest = items.slice(5);
+    var restSum = U.sum(rest, function (x) { return x.val; });
+    var segs = topN.map(function (x, i) {
+      return { symbol: x.symbol, name: x.name, val: x.val, pct: x.val / total * 100, color: ALLOC_PALETTE[i] };
+    });
+    if (restSum > 0) {
+      segs.push({ symbol: null, name: '其他 ' + rest.length + ' 只', val: restSum, pct: restSum / total * 100, color: ALLOC_PALETTE[5] });
+    }
+    var concBadge = '<span class="alloc-conc' + (warn ? ' is-warn' : '') + '">前' +
+      Math.min(3, items.length) + '大占 ' + top3Pct.toFixed(1) + '%</span>';
+    var barHtml = '<div class="alloc-bar">' + segs.map(function (sg) {
+      var tip = U.esc(sg.name + ' · ' + sg.pct.toFixed(1) + '%');
+      var stAttr = 'style="flex-grow:' + sg.val.toFixed(4) + ';background:' + sg.color + '"';
+      return sg.symbol
+        ? '<button type="button" class="alloc-seg" data-act="openSymbol" data-symbol="' + U.esc(sg.symbol) + '" title="' + tip + '" aria-label="' + tip + '" ' + stAttr + '></button>'
+        : '<span class="alloc-seg" title="' + tip + '" ' + stAttr + '></span>';
+    }).join('') + '</div>';
+    var legHtml = '<div class="alloc-legend">' + segs.map(function (sg) {
+      return '<span class="alloc-leg-it"><i style="background:' + sg.color + '" aria-hidden="true"></i>' +
+        '<span class="alloc-leg-nm">' + U.esc(sg.name) + '</span>' +
+        '<b>' + sg.pct.toFixed(1) + '%</b></span>';
+    }).join('') + '</div>';
+    return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
+  }
+
   function holdingResults(st, all) {
     var filter = st.ui.marketFilter || 'all';
     var query = String(st.ui.holdingQuery || '').trim().toLocaleLowerCase();
@@ -19447,6 +19713,7 @@ XJ.views.overview = (function () {
     var rows = marketRows.filter(function (h) {
       return !query || [h.name, h.symbol, XJ.market.displayCode(h.symbol)].join(' ').toLocaleLowerCase().indexOf(query) >= 0;
     });
+    var totalMv = U.sum(all, function (h) { return h.marketValueCny > 0 ? h.marketValueCny : 0; });
     var html = '<div class="holding-result-count tiny" role="status">' +
       (query ? '找到 ' + rows.length + ' / ' + marketRows.length + ' 只持仓' : '') + '</div>';
     if (!rows.length) {
@@ -19456,7 +19723,7 @@ XJ.views.overview = (function () {
         : UI.emptyState('📭', '当前市场暂无持仓', '切换市场，或添加一笔新的持仓。',
           '<button class="ghost-btn primary" data-act="openAddHolding">添加持仓</button>'));
     }
-    return html + '<div class="hold-list">' + rows.map(holdingCard).join('') + '</div>';
+    return html + '<div class="hold-list">' + rows.map(function (h) { return holdingCard(h, totalMv); }).join('') + '</div>';
   }
 
   function updateSearch(node) {
@@ -19503,6 +19770,8 @@ XJ.views.overview = (function () {
 
     html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
+
+    html += allocationStrip(st, all);
 
     html += '<div class="chips overview-sort" role="group" aria-label="持仓排序">' + [['dividend', '分红'], ['marketValue', '市值'], ['yield', '股价息'], ['costYield', '成本息率'], ['pl', '盈亏']].map(function (o) {
       var selected = st.ui.sortMode === o[0];
@@ -20588,6 +20857,36 @@ XJ.views.calendar = (function () {
       '</section>';
   }
 
+  /* ---------------- 下一笔派息倒计时横幅（Stock Events / DivTracker 风格） ---------------- */
+  function nextPayoutBanner(st, acc) {
+    var today = U.today();
+    var all = XJ.calc.calendarEvents(st.state, acc, today, null).filter(function (e) {
+      return e.type === 'payout' && e.date >= today;
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (!all.length) return '';
+    var nearestDate = all[0].date;
+    var items = all.filter(function (e) { return e.date === nearestDate; });
+    var days = U.daysBetween(today, nearestDate);
+    var isToday = days !== null && days <= 0;
+    var badge = isToday ? 'TODAY' : ('T-' + days + ' 天');
+    var nameSum = U.esc(items[0].name) + (items.length > 1 ? ' 等 ' + items.length + ' 只' : '');
+    var est = XJ.calc.dividendAmounts(st.state, items.map(function (e) {
+      return { symbol: e.symbol, amount: e.amount };
+    }), false);
+    var amtTxt = (est.total > 0 || est.missing) ? XJ.calc.dividendAmountText(est) : '';
+    return '<button type="button" class="card next-payout-card' + (isToday ? ' is-today' : '') +
+      '" data-act="jumpToPayoutDate" data-date="' + U.esc(nearestDate) + '">' +
+      '<span class="np-badge' + (isToday ? ' is-today' : '') + '">' + U.esc(badge) + '</span>' +
+      '<span class="np-main">' +
+      '<span class="np-kicker">NEXT PAYOUT // ' + (isToday ? '今日派息' : '下一笔派息') + '</span>' +
+      '<span class="np-title"><b>' + nameSum + '</b></span>' +
+      '<span class="np-date">' + U.esc(nearestDate) + '</span>' +
+      '</span>' +
+      (amtTxt ? '<span class="np-amt c-receipt">' + amtTxt + '</span>' : '') +
+      '<span class="np-chev">' + UI.icon('chevron', 15) + '</span>' +
+      '</button>';
+  }
+
   function renderCalendar(st, acc) {
     var y = st.ui.calYear, m = st.ui.calMonth;
     var mode = pnlModeOf(st);
@@ -20600,6 +20899,9 @@ XJ.views.calendar = (function () {
     var visibleMonth = Object.assign({}, mv, { events: visibleEvents, byDate: visibleDates });
     var pend = XJ.calc.pendingExDiv(st.state, acc);
     var html = '';
+
+    /* 下一笔派息倒计时 */
+    html += nextPayoutBanner(st, acc);
 
     /* 待除权：SpaceX 载荷清单 */
     if (pend.count > 0) {
@@ -24658,6 +24960,38 @@ XJ.views.symbol = (function () {
 
   XJ.views.find = XJ.views.plan;
 
+  /* ---------------- 轻触震动与隐私模式（本机偏好） ---------------- */
+  function haptic(ms) {
+    try { if (navigator && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { /* 忽略 */ }
+  }
+  var PRIVACY_KEY = 'ziyou.privacy';
+  function isPrivacyOn() {
+    try { return localStorage.getItem(PRIVACY_KEY) === '1'; } catch (e) { return false; }
+  }
+  function applyPrivacy() {
+    var el = document.documentElement;
+    if (isPrivacyOn()) el.setAttribute('data-privacy', '1');
+    else el.removeAttribute('data-privacy');
+  }
+  function togglePrivacy() {
+    var next = !isPrivacyOn();
+    try { localStorage.setItem(PRIVACY_KEY, next ? '1' : '0'); } catch (e) { /* 忽略 */ }
+    applyPrivacy();
+    haptic(10);
+    render();
+    UI.toast(next ? '已开启隐私模式（金额已模糊隐藏）' : '已关闭隐私模式');
+  }
+  function marketSessionInfo() {
+    try {
+      var list = [];
+      if (XJ.market.sessionOpen('sh000001')) list.push('A股');
+      if (XJ.market.sessionOpen('hk00700')) list.push('港股');
+      if (XJ.market.sessionOpen('usAAPL')) list.push('美股');
+      if (list.length) return { open: true, text: list.join('·') + ' 交易中' };
+    } catch (e) { /* 忽略 */ }
+    return { open: false, text: '休市中' };
+  }
+
   /* ---------------- 骨架 ---------------- */
   function mountShell() {
     if (XJ.spacex && XJ.spacex.mountBackdrop) XJ.spacex.mountBackdrop();
@@ -24668,7 +25002,10 @@ XJ.views.symbol = (function () {
       '<main class="view-body" id="view-body"></main>' +
       '<nav class="tabbar"><div class="tabbar-inner" id="view-tabs"></div></nav>' +
       '</div>' +
-      '<div id="float-root"></div>';
+      '<div id="float-root"></div>' +
+      '<div id="cmdk-root"></div>' +
+      '<button type="button" id="back-to-top" class="btt-btn" data-act="scrollToTop" aria-label="回到顶部" title="回到顶部">' +
+      UI.icon('arrowUp', 18) + '</button>';
   }
 
   /* ---------------- 悬浮双入口（截图识别 / 手动添加） ---------------- */
@@ -24744,15 +25081,25 @@ XJ.views.symbol = (function () {
       : '<h1>' + U.esc(meta[0]) + '</h1>';
     var curTheme = (S.state.settings && S.state.settings.theme) || 'dark';
     var isDarkNow = curTheme === 'dark' || (curTheme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var privacyOn = isPrivacyOn();
+    var session = isOverview ? marketSessionInfo() : null;
+    var feedText = S.ui.busy ? 'SYNC | UPLINK' : (isOverview ? session.text : meta[2]);
+    var dotCls = S.ui.busy ? 'sx-live-dot' : (isOverview ? ('sx-live-dot ' + (session.open ? 'is-open' : 'is-closed')) : 'sx-live-dot');
+    var isMac = /Mac|iPhone|iPad/i.test((navigator && navigator.platform) || '');
 
     return '<div class="topbar-row">' +
       '<div class="top-heading">' +
       '<div class="top-title-line">' + titleEl +
-      '<span class="sx-feed-tag' + (S.ui.busy ? ' is-live' : '') + '">' +
-      '<i class="sx-live-dot" aria-hidden="true"></i>' + U.esc(S.ui.busy ? 'SYNC | UPLINK' : meta[2]) + '</span></div>' +
+      '<span class="sx-feed-tag' + (S.ui.busy || (isOverview && session.open) ? ' is-live' : '') + '">' +
+      '<i class="' + dotCls + '" aria-hidden="true"></i>' + U.esc(feedText) + '</span></div>' +
       '<div class="sub">' + U.esc(sub) + '</div>' +
       '</div>' +
       '<div class="spacer"></div>' +
+      '<button class="cmdk-trigger" data-act="openCmdK" title="快捷搜索与跳转 (Ctrl+K / ⌘K)" aria-label="打开快捷命令面板">' +
+      UI.icon('search', 14) + '<span>快捷跳转</span><kbd>' + (isMac ? '⌘K' : 'Ctrl K') + '</kbd></button>' +
+      '<button class="icon-btn sx-hud-btn' + (privacyOn ? ' is-on' : '') + '" data-act="togglePrivacy" title="' +
+      (privacyOn ? '关闭隐私模式 (P)' : '隐藏资产金额 (P)') + '" aria-label="' + (privacyOn ? '关闭隐私模式' : '开启隐私模式') +
+      '" aria-pressed="' + privacyOn + '">' + UI.icon(privacyOn ? 'eyeOff' : 'eye', 16) + '</button>' +
       '<button class="icon-btn sx-hud-btn" data-act="replayRocket" title="重播火箭回收动画" aria-label="重播火箭回收动画">' +
       UI.icon('rocket', 16) + '</button>' +
       '<button class="icon-btn sx-hud-btn" data-act="quickToggleTheme" title="切换深浅主题" aria-label="切换深浅主题">' +
@@ -26133,9 +26480,200 @@ XJ.views.symbol = (function () {
   UI.on('gotoTab', function (node) {
     /* 拖拽排序刚结束的 350ms 内吞掉点击（dnd 已在捕获层拦，这里双保险） */
     if (XJ.dnd && XJ.dnd.isJustDragged()) return;
+    haptic(6);
     navTo({ tab: node.getAttribute('data-tab'), status: '', subPage: null, floatOpen: false });
     window.scrollTo(0, 0);
   });
+
+  UI.on('togglePrivacy', togglePrivacy);
+
+  UI.on('setAllocMode', function (node) {
+    var v = node.getAttribute('data-v');
+    S.setUI({ allocMode: v === 'div' ? 'div' : 'mv' });
+    haptic(6);
+  });
+
+  UI.on('jumpToPayoutDate', function (node) {
+    var d = node.getAttribute('data-date');
+    if (!d || d.length < 10) return;
+    haptic(8);
+    S.setUI({
+      tab: 'calendar', subPage: null, calView: 'calendar',
+      calYear: Number(d.slice(0, 4)), calMonth: Number(d.slice(5, 7)),
+      selDate: d, calPnlDate: null,
+    });
+  });
+
+  UI.on('scrollToTop', function () {
+    haptic(6);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
+  var cmdkState = { open: false, q: '', sel: 0, items: [] };
+
+  function cmdkItems(query) {
+    var q = String(query || '').trim().toLowerCase();
+    var out = [];
+    function match(text) { return !q || String(text || '').toLowerCase().indexOf(q) >= 0; }
+
+    var actions = [
+      { group: '快捷操作', title: '添加持仓', sub: '录入新的股票 / ETF / 基金', icon: 'plus', act: 'openAddHolding', kw: 'add holding tianjia chicang' },
+      { group: '快捷操作', title: '记一笔交易', sub: '买入 / 卖出 / 成本调整', icon: 'edit', act: 'openTxEditor', kw: 'tx buy sell jiaoyi' },
+      { group: '快捷操作', title: '刷新全部行情与分红', sub: '同步最新股价与汇率', icon: 'refresh', act: 'refresh', kw: 'sync refresh shuaxin' },
+      { group: '快捷操作', title: isPrivacyOn() ? '关闭隐私模式' : '开启隐私模式（隐藏金额）', sub: '快捷键 P', icon: isPrivacyOn() ? 'eye' : 'eyeOff', fn: togglePrivacy, kw: 'privacy hide blur yinsi' },
+      { group: '快捷操作', title: '切换深浅主题', sub: '快捷键 T', icon: 'palette', act: 'quickToggleTheme', kw: 'theme dark light zhuti' },
+      { group: '快捷操作', title: '展开 / 收起资产走势', sub: '持仓页预计年度分红卡内嵌图', icon: 'chart', fn: function () {
+        var cur = S.ui.nwCollapsed;
+        S.setUI({ tab: 'overview', subPage: null, nwCollapsed: !cur });
+      }, kw: 'networth chart qushi' },
+    ];
+    actions.forEach(function (a) {
+      if (match(a.title + ' ' + a.sub + ' ' + a.kw)) out.push(a);
+    });
+
+    var pages = [
+      { group: '页面跳转', title: '持仓总览', sub: '快捷键 1', icon: 'overview', fn: function () { navTo({ tab: 'overview', subPage: null }); }, kw: 'overview hold chicang' },
+      { group: '页面跳转', title: '自选盯盘', sub: '快捷键 2', icon: 'star', fn: function () { navTo({ tab: 'watchlist', subPage: null }); }, kw: 'watchlist zixuan' },
+      { group: '页面跳转', title: '分红日历', sub: '快捷键 3', icon: 'calendar', fn: function () { navTo({ tab: 'calendar', subPage: null, calView: 'calendar' }); }, kw: 'calendar rili' },
+      { group: '页面跳转', title: '年度总览与预测', sub: '按月查看分红与未来预测', icon: 'chart', fn: function () { navTo({ tab: 'calendar', subPage: null, calView: 'annual' }); }, kw: 'annual forecast niandu yuce' },
+      { group: '页面跳转', title: 'FIRE 试算', sub: '快捷键 4', icon: 'flame', fn: function () { navTo({ tab: 'find', subPage: null }); }, kw: 'fire plan' },
+      { group: '页面跳转', title: '分红汇总', sub: '按标的与年份统计', icon: 'wallet', fn: function () { navTo({ subPage: 'divsummary' }); }, kw: 'divsummary huizong' },
+      { group: '页面跳转', title: '账户分析', sub: '持仓收益与结构分析', icon: 'sliders', fn: function () { navTo({ subPage: 'analysis' }); }, kw: 'analysis fenxi' },
+      { group: '页面跳转', title: '515450 股票池', sub: '红利低波 ETF 成分快照', icon: 'layers', fn: function () { navTo({ subPage: 'pool' }); }, kw: 'pool 515450' },
+      { group: '页面跳转', title: '股东持股情况', sub: '515450 十大流通股东', icon: 'shield', fn: function () { navTo({ subPage: 'holder' }); }, kw: 'holder gudong' },
+      { group: '页面跳转', title: '我的与设置', sub: '快捷键 5', icon: 'gear', fn: function () { navTo({ tab: 'mine', subPage: null }); }, kw: 'mine settings wode' },
+    ];
+    pages.forEach(function (p) {
+      if (match(p.title + ' ' + p.sub + ' ' + p.kw)) out.push(p);
+    });
+
+    /* 标的：持仓 + 自选去重 */
+    var seen = {};
+    var syms = [];
+    try {
+      S.activeSymbols().forEach(function (sym) { if (!seen[sym]) { seen[sym] = 1; syms.push(sym); } });
+      (S.state.watchlist || []).forEach(function (it) { if (it && it.symbol && !seen[it.symbol]) { seen[it.symbol] = 1; syms.push(it.symbol); } });
+    } catch (e) { /* 忽略 */ }
+    var symHits = [];
+    syms.forEach(function (sym) {
+      var name = S.symbolName(sym);
+      var code = XJ.market.displayCode(sym);
+      if (!match(name + ' ' + sym + ' ' + code)) return;
+      var qObj = (S.state.quoteCache && S.state.quoteCache[sym]) || null;
+      var px = (qObj && qObj.price != null) ? U.money(qObj.price, 2) : '';
+      var chg = (qObj && qObj.changePct != null) ? U.signPct(qObj.changePct) : '';
+      symHits.push({
+        group: '持仓 / 自选标的',
+        title: name,
+        sub: code + (px ? ' · ' + px : '') + (chg ? ' · ' + chg : ''),
+        icon: 'crosshair',
+        sym: sym,
+        fn: function () { XJ.views.common.openSymbolDetail(sym); },
+      });
+    });
+    return out.concat(symHits.slice(0, 12));
+  }
+
+  function renderCmdKList() {
+    var listEl = document.getElementById('cmdk-list');
+    if (!listEl) return;
+    cmdkState.items = cmdkItems(cmdkState.q);
+    if (cmdkState.sel >= cmdkState.items.length) cmdkState.sel = Math.max(0, cmdkState.items.length - 1);
+    if (!cmdkState.items.length) {
+      listEl.innerHTML = '<div class="cmdk-empty">未找到匹配的标的、页面或操作</div>';
+      return;
+    }
+    var lastGroup = '';
+    listEl.innerHTML = cmdkState.items.map(function (it, idx) {
+      var gh = '';
+      if (it.group !== lastGroup) {
+        lastGroup = it.group;
+        gh = '<div class="cmdk-group">' + U.esc(it.group) + '</div>';
+      }
+      return gh + '<button type="button" class="cmdk-item' + (idx === cmdkState.sel ? ' is-sel' : '') +
+        '" data-cmdk-idx="' + idx + '">' +
+        '<span class="cmdk-ico">' + UI.icon(it.icon || 'chevron', 15) + '</span>' +
+        '<span class="cmdk-main"><b>' + U.esc(it.title) + '</b><small>' + U.esc(it.sub || '') + '</small></span>' +
+        '<span class="cmdk-enter">↵</span></button>';
+    }).join('');
+    var selEl = listEl.querySelector('.cmdk-item.is-sel');
+    if (selEl && selEl.scrollIntoView) selEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function execCmdK(it) {
+    if (!it) return;
+    closeCmdK();
+    haptic(6);
+    if (it.fn) { it.fn(); return; }
+    if (it.act) {
+      var btn = document.querySelector('[data-act="' + it.act + '"]');
+      if (btn) btn.click();
+    }
+  }
+
+  function closeCmdK() {
+    cmdkState.open = false;
+    var root = document.getElementById('cmdk-root');
+    if (root) root.innerHTML = '';
+  }
+
+  function openCmdK() {
+    var root = document.getElementById('cmdk-root');
+    if (!root) return;
+    cmdkState = { open: true, q: '', sel: 0, items: [] };
+    root.innerHTML = '<div class="cmdk-mask" id="cmdk-mask">' +
+      '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="快捷命令面板">' +
+      '<div class="cmdk-head">' + UI.icon('search', 16) +
+      '<input id="cmdk-input" type="text" autocomplete="off" placeholder="搜索标的、跳转页面或执行操作…">' +
+      '<button type="button" class="cmdk-esc" id="cmdk-close">ESC</button></div>' +
+      '<div class="cmdk-list" id="cmdk-list"></div>' +
+      '<div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 执行</span><span>Esc 关闭</span></div>' +
+      '</div></div>';
+    renderCmdKList();
+    var inp = document.getElementById('cmdk-input');
+    if (inp) {
+      inp.focus();
+      inp.addEventListener('input', function () {
+        cmdkState.q = inp.value;
+        cmdkState.sel = 0;
+        renderCmdKList();
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (cmdkState.items.length) { cmdkState.sel = (cmdkState.sel + 1) % cmdkState.items.length; renderCmdKList(); }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cmdkState.items.length) { cmdkState.sel = (cmdkState.sel - 1 + cmdkState.items.length) % cmdkState.items.length; renderCmdKList(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          execCmdK(cmdkState.items[cmdkState.sel]);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeCmdK();
+        }
+      });
+    }
+    var mask = document.getElementById('cmdk-mask');
+    if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) closeCmdK(); });
+    var closeBtn = document.getElementById('cmdk-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeCmdK);
+    var listEl = document.getElementById('cmdk-list');
+    if (listEl) {
+      listEl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cmdk-item') : null;
+        if (!btn) return;
+        execCmdK(cmdkState.items[Number(btn.getAttribute('data-cmdk-idx'))]);
+      });
+    }
+  }
+
+  function toggleCmdK() {
+    if (cmdkState.open) closeCmdK(); else openCmdK();
+  }
+
+  UI.on('openCmdK', openCmdK);
 
   /* ==================== 自选（watchlist · 二期） ==================== */
 
@@ -29078,6 +29616,7 @@ XJ.views.symbol = (function () {
   });
 
   UI.on('quickToggleTheme', function () {
+    haptic(6);
     var cur = (S.state.settings && S.state.settings.theme) || 'dark';
     var isDark = cur === 'dark' || (cur === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var next = isDark ? 'light' : 'dark';
@@ -29757,6 +30296,57 @@ XJ.views.symbol = (function () {
       } catch (e) { navTop = NAV_BASE; }
       window.addEventListener('popstate', onPopState);
       applyTheme();          // 外观（深空黑 / 洁净浅 / 跟随系统）必须在首屏渲染前落地，否则会闪一下
+      applyPrivacy();        // 隐私模式（模糊隐藏金额）首屏同步落地，避免闪烁
+
+      /* 智能「回到顶部」按钮监听 */
+      window.addEventListener('scroll', function () {
+        var btt = document.getElementById('back-to-top');
+        if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
+      }, { passive: true });
+
+      /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+          e.preventDefault();
+          toggleCmdK();
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (cmdkState.open) { e.preventDefault(); closeCmdK(); return; }
+          if (document.querySelector('#modal-root .mask')) { e.preventDefault(); UI.closeSheet(); return; }
+          if (S.ui.subPage) {
+            var back = document.querySelector('[data-act="closeSubPage"]');
+            if (back) { e.preventDefault(); back.click(); }
+          }
+          return;
+        }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        if (cmdkState.open || document.querySelector('#modal-root .mask')) return;
+        var k = String(e.key || '').toLowerCase();
+        if (k === '/') { e.preventDefault(); openCmdK(); return; }
+        if (k === 'p') { togglePrivacy(); return; }
+        if (k === 't') {
+          var tb = document.querySelector('[data-act="quickToggleTheme"]');
+          if (tb) tb.click();
+          return;
+        }
+        if (k === 'r') {
+          var rb = document.querySelector('[data-act="refresh"]');
+          if (rb) rb.click();
+          return;
+        }
+        if (k >= '1' && k <= '5') {
+          var tabs = tabOrderList();
+          var target = tabs[Number(k) - 1];
+          if (target) {
+            haptic(6);
+            navTo({ tab: target.id, status: '', subPage: null, floatOpen: false });
+            window.scrollTo(0, 0);
+          }
+        }
+      });
       if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(false);
       S.subscribe(render);
       injectManifest();
