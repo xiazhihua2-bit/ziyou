@@ -5,6 +5,7 @@
 >
 > 项目：单文件股息追踪 PWA「自由」（`src/*.js` + `src/style.css` → `build.mjs` 打包）。
 > 线上唯一地址：**https://xiazhihua2-bit.github.io/ziyou/**（仓库 `xiazhihua2-bit/ziyou`，Pages 走 legacy 分支模式，产物直接放仓库根）。
+> 全面架构、模块地图、业务口径与安卓/OTA 完整交接文档见 [`HANDOFF.md`](./HANDOFF.md)。
 >
 > **自动发布约定**：每次修改代码并在本地构建、回归验证全绿后，**直接自动执行部署（`tools/deploy-pages.mjs`）并完成 §6 线上核验**，无需等用户再单独说「上传 / 部署」（除非用户明确要求仅本地修改或先不发布）。
 
@@ -245,3 +246,19 @@ $blob = Invoke-RestMethod -Uri "https://api.github.com/repos/xiazhihua2-bit/ziyo
 - 本次新增的 7 个文件（4 个 `src/*` + `tools/build-holder-515450.mjs`、
   `tools/holder-515450-raw.json`、`tools/shoot-holder.mjs`）已登记在 `build.mjs`、
   `verify.mjs`、`deploy-pages.mjs` 三处清单。
+
+---
+
+## 13. 安卓 App（SpaceX）构建与热更新
+
+- **完整架构与全链路说明**见 [`HANDOFF.md`](./HANDOFF.md) §7；工程隔离在 `mobile/`（Capacitor 9.2.1，包名 `com.ziyou.spacex`，应用名 `SpaceX`）。
+- **日常网页功能更新**：只需跑 `node build.mjs` + `node tools/deploy-pages.mjs`（`ota.json` 必须排在 `FILES` 最末尾原子发布）。手机 App 启动会自动拉取 `ota.json` 校验 SHA-256、差分复用未变大快照并提示热更新，无需重装 APK。
+- **升级安卓原生壳 / 重打 APK**：修改 `mobile/release.json`（递增 `versionCode` 等）后运行：
+
+```powershell
+& $node tools/test-ota.mjs          # 15/15：校验 ota.json 摘要与 native-update.js 行为
+& $node tools/make-android-icons.mjs # 仅改图标时重跑
+& $node tools/build-android.mjs     # 产出签名版 dist/SpaceX-android.apk（加 --icons 可重绘图标）
+```
+
+- **签名密钥备份**：`mobile/android/keystore/ziyou-release.jks` 与 `mobile/android/keystore.properties` 已加入 `.gitignore`，切勿上传或删除，否则后续新 APK 无法在手机上覆盖升级并保留数据。
