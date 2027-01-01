@@ -148,6 +148,78 @@ XJ.market = (function () {
     IVV: 'www.ishares.com',
   };
 
+  /* ---------------- 港股官方域名与高清代码通道 ---------------- */
+  var HK_OFFICIAL_DOMAINS = {
+    '00696': 'www.travelskyir.com',
+    '00700': 'www.tencent.com',
+    '00883': 'www.cnoocltd.com',
+    '00941': 'www.chinamobileltd.com',
+    '00939': 'www.ccb.com',
+    '01398': 'www.icbc-ltd.com',
+    '01288': 'www.abchina.com',
+    '03988': 'www.boc.cn',
+    '03968': 'www.cmbchina.com',
+    '03328': 'www.bankcomm.com',
+    '00005': 'www.hsbc.com',
+    '00388': 'www.hkex.com.hk',
+    '01088': 'www.csec.com',
+    '00857': 'www.petrochina.com.cn',
+    '00386': 'www.sinopec.com',
+    '02318': 'www.pingan.cn',
+    '02628': 'www.e-chinalife.com',
+    '01299': 'www.aia.com',
+    '09988': 'www.alibabagroup.com',
+    '03690': 'www.meituan.com',
+    '01810': 'www.mi.com',
+    '09618': 'www.jd.com',
+    '09999': 'www.netease.com',
+    '01211': 'www.bydglobal.com',
+    '00011': 'www.hangseng.com',
+    '00002': 'www.clpgroup.com',
+    '00003': 'www.towngas.com',
+    '00006': 'www.powerassets.com',
+    '00016': 'www.shkp.com',
+    '00066': 'www.mtr.com.hk',
+    '00175': 'www.geelyauto.com.hk',
+    '00267': 'www.citic.com',
+    '00291': 'www.crbeer.com.hk',
+    '00669': 'www.ttigroup.com',
+    '00728': 'www.chinatelecom-h.com',
+    '00762': 'www.chinaunicom.com.hk',
+    '00823': 'www.linkreit.com',
+    '00902': 'www.hpi.com.cn',
+    '00998': 'www.citicbank.com',
+    '01038': 'www.cki.com.hk',
+    '01171': 'www.yanzhoucoal.com.cn',
+    '01919': 'hold.coscoshipping.com',
+    '02020': 'www.anta.com',
+    '02388': 'www.bochk.com',
+    '02800': 'www.trahk.com.hk',
+    '06862': 'www.haidilao.com',
+  };
+
+  function hkOfficialDomain(symbol) {
+    if (assetType(symbol) !== 'hk') return null;
+    var code = pad5(codeOf(symbol));
+    return HK_OFFICIAL_DOMAINS[code] || null;
+  }
+
+  /**
+   * 港股按 4 位 ticker 直取高清/矢量图标候选（00696 → 0696.HK）。
+   */
+  function hkLogoCandidates(symbol) {
+    if (assetType(symbol) !== 'hk') return [];
+    var raw = String(codeOf(symbol) || '').replace(/^0+/, '') || '0';
+    var tk = raw.length < 4 ? ('0000' + raw).slice(-4) : raw;
+    var key = tk + '.HK';
+    return [
+      'https://api.elbstream.com/logos/symbol/' + encodeURIComponent(key) + '?format=svg',
+      'https://api.elbstream.com/logos/symbol/' + encodeURIComponent(key),
+      'https://financialmodelingprep.com/image-stock/' + encodeURIComponent(key) + '.png',
+      'https://assets.parqet.com/logos/symbol/' + encodeURIComponent(key) + '?format=png',
+    ];
+  }
+
   function usOfficialDomain(symbol) {
     if (assetType(symbol) !== 'us') return null;
     return US_OFFICIAL_DOMAINS[String(codeOf(symbol)).toUpperCase()] || null;
@@ -681,6 +753,8 @@ XJ.market = (function () {
     logoCandidates: logoCandidates, thsF10Url: thsF10Url,
     US_OFFICIAL_DOMAINS: US_OFFICIAL_DOMAINS, usOfficialDomain: usOfficialDomain,
     usLogoCandidates: usLogoCandidates,
+    HK_OFFICIAL_DOMAINS: HK_OFFICIAL_DOMAINS, hkOfficialDomain: hkOfficialDomain,
+    hkLogoCandidates: hkLogoCandidates,
     parseThsLogo: parseThsLogo, THS_LOGO_RE: THS_LOGO_RE,
     logoStale: logoStale,
     prefixForAStock: prefixForAStock, pad5: pad5,
