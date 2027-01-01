@@ -2926,17 +2926,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .sx-feed-tag{ font-size:7.5px; letter-spacing:.05em; padding-left:5px; }
 }
 
-/* ---- 英雄卡双圆弧仪表盘 + 9 机引擎点阵 ---- */
+/* ---- 英雄卡仪表布局 ---- */
 .hd-webcast-row{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   position:relative; z-index:1;
 }
 .hd-webcast-row .hd-row{ margin-top:0; flex:1 1 auto; min-width:0; }
-.sx-gauges-wrap{ flex:0 0 auto; width:176px; max-width:48%; }
-.sx-gauges-svg{ width:100%; height:auto; display:block; }
 @media(max-width:360px){
   .hd-webcast-row{ flex-direction:column; align-items:flex-start; gap:8px; }
-  .sx-gauges-wrap{ width:100%; max-width:210px; }
 }
 
 /* ---- 分红时钟：LOX / DAY 推进剂进度条 + 北京时间 T+ ---- */
@@ -4770,6 +4767,191 @@ button.alloc-seg:hover{ opacity:.85; }
   .rp-metrics .v{ font-size:14px; }
   .rp-mgrid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .rp-title{ font-size:18px; }
+}
+
+/* ==================== 世界级前端 UI/UX 与微交互工艺升级 ==================== */
+
+/* ---- 全局字体渲染优化 & 精致滚动条 ---- */
+html{
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+@media (hover: hover) and (pointer: fine){
+  ::-webkit-scrollbar{ width:7px; height:7px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{
+    background:var(--scrollbar); border-radius:999px;
+    border:2px solid transparent; background-clip:content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover{ background:var(--text-3); background-clip:content-box; }
+}
+
+/* ---- 顶部阅读进度微线 + 滚动顶栏浮起深度 ---- */
+.read-progress{
+  position:fixed; top:0; left:0; right:0; height:2px; z-index:140;
+  pointer-events:none; opacity:0; transition:opacity .22s ease;
+}
+.read-progress.is-show{ opacity:1; }
+.read-progress i{
+  display:block; width:100%; height:100%;
+  background:linear-gradient(90deg, var(--dividend), #F59E0B);
+  transform-origin:0 50%; transform:scaleX(0);
+  will-change:transform;
+}
+.topbar{
+  transition:box-shadow .22s ease, border-color .22s ease, background-color .22s ease;
+}
+.topbar.is-elevated{
+  box-shadow:0 8px 26px rgba(0,0,0,.14);
+  border-bottom-color:var(--line);
+}
+
+/* ---- 移动端下拉刷新弹性指示胶囊 ---- */
+.ptr-pill{
+  position:fixed; top:calc(var(--safe-t) + 6px); left:50%;
+  transform:translate(-50%, -44px);
+  z-index:160; pointer-events:none; opacity:0;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:6px 14px; border-radius:999px;
+  background:var(--glass-bg-strong);
+  border:1px solid var(--glass-border);
+  box-shadow:0 8px 24px rgba(0,0,0,.20);
+  backdrop-filter:saturate(160%) blur(18px);
+  -webkit-backdrop-filter:saturate(160%) blur(18px);
+  font-size:12px; font-weight:600; color:var(--text-2);
+  transition:opacity .18s ease, transform .22s var(--ease-out), border-color .18s ease, color .18s ease;
+}
+.ptr-pill.is-pull{ opacity:1; transition:opacity .12s ease; }
+.ptr-pill.is-ready{ color:var(--dividend); border-color:var(--dividend); }
+.ptr-spin{
+  width:12px; height:12px; border-radius:50%;
+  border:2px solid var(--line); border-top-color:var(--text-2);
+  display:inline-block;
+}
+.ptr-pill.is-ready .ptr-spin{
+  border-top-color:var(--dividend);
+  animation:ptrSpin .7s linear infinite;
+}
+@keyframes ptrSpin{ to{ transform:rotate(360deg); } }
+
+/* ---- 桌面端卡片光标微光聚光灯 + 微高光边缘 ---- */
+.card{
+  box-shadow:inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+@media (hover: hover) and (pointer: fine){
+  .card, .hold-card, .metric, .ty-card, .drip-card, .an-health-card{
+    position:relative;
+    transition:border-color .22s ease, transform .22s var(--ease-out), box-shadow .22s ease;
+  }
+  .card::after, .hold-card::after, .metric::after{
+    content:""; position:absolute; inset:0; border-radius:inherit;
+    pointer-events:none; opacity:0; transition:opacity .28s ease;
+    background:radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(232,70,31,.07), transparent 65%);
+    z-index:0;
+  }
+  :root[data-theme="dark"] .card::after,
+  :root[data-theme="dark"] .hold-card::after,
+  :root[data-theme="dark"] .metric::after{
+    background:radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.075), transparent 65%);
+  }
+  .card:hover::after, .hold-card:hover::after, .metric:hover::after{ opacity:1; }
+  .hold-card:hover{ border-color:var(--line); transform:translateY(-1px); }
+}
+
+/* ---- iOS 18 底部抽屉手势拖动 ---- */
+.sheet{
+  transition:transform .26s var(--ease-out);
+  will-change:transform;
+}
+.sheet.is-dragging{ transition:none !important; }
+.sheet-grip{
+  width:38px; height:4.5px; border-radius:999px;
+  background:var(--fill-2); margin:0 auto 12px;
+  cursor:grab;
+}
+
+/* ---- Stripe / Vercel 语义玻璃 Toast + 倒计时微进度条 ---- */
+.toast{
+  position:relative; overflow:hidden;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:9px 14px 10px; border-radius:999px;
+  background:var(--glass-bg-strong); color:var(--text);
+  border:1px solid var(--glass-border);
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+  backdrop-filter:saturate(170%) blur(20px);
+  -webkit-backdrop-filter:saturate(170%) blur(20px);
+  font-size:12.5px; font-weight:580; max-width:min(90vw, 380px);
+  animation:toastIn .24s var(--ease-out);
+}
+.toast-ico{ display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; color:var(--text-2); }
+.toast.is-ok .toast-ico{ color:#10B981; }
+.toast.is-ok{ border-color:rgba(16,185,129,.32); }
+.toast.is-warn .toast-ico{ color:#F59E0B; }
+.toast.is-warn{ border-color:rgba(245,158,11,.36); }
+.toast-msg{ min-width:0; line-height:1.35; }
+.toast-bar{
+  position:absolute; left:0; right:0; bottom:0; height:2px;
+  background:var(--dividend); opacity:.68; transform-origin:0 50%;
+  animation:toastBarShrink linear forwards;
+}
+.toast.is-ok .toast-bar{ background:#10B981; }
+.toast.is-warn .toast-bar{ background:#F59E0B; }
+@keyframes toastIn{
+  from{ opacity:0; transform:translateY(10px) scale(.95); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes toastBarShrink{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
+
+/* ---- Shimmer 呼吸骨架屏 ---- */
+.skel-card{ display:flex; flex-direction:column; gap:12px; padding:18px 16px; }
+.skel-line{
+  height:14px; border-radius:6px;
+  background:linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 50%, var(--fill) 75%);
+  background-size:200% 100%;
+  animation:skelShimmer 1.3s ease-in-out infinite;
+}
+.skel-title{ width:46%; height:20px; }
+.skel-mid{ width:72%; }
+.skel-full{ width:100%; height:44px; border-radius:8px; }
+.skel-short{ width:58%; }
+@keyframes skelShimmer{
+  0%{ background-position:200% 0; }
+  100%{ background-position:-200% 0; }
+}
+
+/* ---- 视图切换卡片分层入场 + 微控件统一按压反馈 ---- */
+.view-enter > .card:nth-of-type(1), .view-push > .card:nth-of-type(1){ animation:cardStagger .24s var(--ease-out) both; }
+.view-enter > .card:nth-of-type(2), .view-push > .card:nth-of-type(2){ animation:cardStagger .28s var(--ease-out) 30ms both; }
+.view-enter > .card:nth-of-type(3), .view-push > .card:nth-of-type(3){ animation:cardStagger .30s var(--ease-out) 58ms both; }
+.view-enter > .card:nth-of-type(4), .view-push > .card:nth-of-type(4){ animation:cardStagger .32s var(--ease-out) 84ms both; }
+.view-enter > .card:nth-of-type(5), .view-push > .card:nth-of-type(5){ animation:cardStagger .34s var(--ease-out) 108ms both; }
+@keyframes cardStagger{
+  from{ opacity:0; transform:translateY(8px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+
+.chip:active, .ty-chip:active, .ov-pulse-pill:active,
+.mine-q-btn:active, .view-toggle button:active,
+.drip-seg button:active, .cal-rp-link:active, .hd-share-btn:active{
+  transform:scale(.96);
+  transition-duration:.08s;
+}
+.chip:focus-visible, .ty-chip:focus-visible, .ov-pulse-pill:focus-visible,
+.mine-q-btn:focus-visible, .drip-seg button:focus-visible,
+.cal-rp-link:focus-visible, .ghost-btn:focus-visible, .btn-block:focus-visible{
+  outline:2px solid var(--dividend);
+  outline-offset:2px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .skel-line, .toast, .toast-bar, .ptr-pill.is-ready .ptr-spin,
+  .view-enter > .card, .view-push > .card{
+    animation:none !important;
+  }
+  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after{
+    transition:none !important;
+  }
 }
 
 
@@ -18571,19 +18753,30 @@ XJ.ui = (function () {
       '</div></div>';
   }
 
-  /* ---------------- Toast ---------------- */
+  /* ---------------- Toast（语义玻璃药丸 + 倒计时进度条） ---------------- */
   function toast(msg, ms) {
     var root = document.getElementById('toast-root');
     if (!root) return;
+    var dur = ms || 1900;
+    var text = String(msg || '');
+    var kind = 'info', ico = 'info';
+    if (/成功|已复制|已保存|已生成|已更新|已同步|完成|已重置|已恢复|已添加/.test(text)) {
+      kind = 'ok'; ico = 'check';
+    } else if (/失败|异常|错误|无法|缺少|未|请先|不支持|超出/.test(text)) {
+      kind = 'warn'; ico = 'warn';
+    }
     var d = document.createElement('div');
-    d.className = 'toast';
-    d.textContent = msg;
+    d.className = 'toast is-' + kind;
+    d.innerHTML = '<span class="toast-ico" aria-hidden="true">' + icon(ico, 14, 2) + '</span>' +
+      '<span class="toast-msg">' + U.esc(text) + '</span>' +
+      '<i class="toast-bar" aria-hidden="true" style="animation-duration:' + dur + 'ms"></i>';
     root.replaceChildren(d);
     setTimeout(function () {
-      d.style.transition = 'opacity .2s ease';
+      d.style.transition = 'opacity .2s ease, transform .2s ease';
       d.style.opacity = '0';
+      d.style.transform = 'translateY(6px) scale(.97)';
       setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 220);
-    }, ms || 1900);
+    }, dur);
   }
 
   /* ---------------- 弹层 ---------------- */
@@ -18656,6 +18849,49 @@ XJ.ui = (function () {
         (focusable[ev.shiftKey ? focusable.length - 1 : 0] || sheet).focus();
       }
     });
+    /* iOS 底部抽屉下拉手势关闭（仅 grip / 顶部 56px 区域且未滚动） */
+    (function bindSheetDrag() {
+      var startY = 0, lastY = 0, startT = 0, dragging = false;
+      function canStart(ev) {
+        if (!ev.touches || ev.touches.length !== 1) return false;
+        if (sheet.scrollTop > 0) return false;
+        var tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('input,select,textarea,button[data-act="close"]')) return false;
+        var rect = sheet.getBoundingClientRect();
+        var ty = ev.touches[0].clientY;
+        return (tgt && tgt.closest && tgt.closest('.sheet-grip')) || (ty - rect.top <= 56);
+      }
+      sheet.addEventListener('touchstart', function (ev) {
+        if (!canStart(ev)) { dragging = false; return; }
+        startY = lastY = ev.touches[0].clientY;
+        startT = Date.now();
+        dragging = true;
+        sheet.classList.add('is-dragging');
+      }, { passive: true });
+      sheet.addEventListener('touchmove', function (ev) {
+        if (!dragging || !ev.touches || !ev.touches.length) return;
+        lastY = ev.touches[0].clientY;
+        var dy = Math.max(0, lastY - startY);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+        mask.style.backgroundColor = 'rgba(0,0,0,' + Math.max(0.08, 0.52 * (1 - dy / 340)).toFixed(3) + ')';
+      }, { passive: true });
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        sheet.classList.remove('is-dragging');
+        var dy = Math.max(0, lastY - startY);
+        var vy = dy / Math.max(1, Date.now() - startT);
+        if (dy > 84 || vy > 0.55) {
+          try { if (navigator && navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+          closeSheet();
+        } else {
+          sheet.style.transform = '';
+          mask.style.backgroundColor = '';
+        }
+      }
+      sheet.addEventListener('touchend', endDrag, { passive: true });
+      sheet.addEventListener('touchcancel', endDrag, { passive: true });
+    })();
     if (opts.onMount) opts.onMount(sheet);
     if (!sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
     /* 入栈 sheet 被无栈 sheet 顶替（如分组选择里点「新建分组」开表单）：
@@ -18696,7 +18932,7 @@ XJ.ui = (function () {
     if (fn) { ev.preventDefault(); fn(node, ev); }
   }
 
-  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.cover-head,.cover-cat,.hero-swatch,.sx-ai-head';
+  var TAP_SEL = '.icon-btn,.ghost-btn,.btn-block,.tab,.chip,.wl-chip,.segmented button,.float-btn,.float-item,.hc-main,.list-row,.wl-row,.hd-dividend,.cal-cell.has,.cover-head,.cover-cat,.hero-swatch,.gx-node,.mine-q-btn,.ov-pulse-pill,.ty-chip,.view-toggle button,.drip-seg button,.rp-top-row,.cal-rp-link,.hd-share-btn';
   function spawnTapPulse(ev) {
     if (ev.button && ev.button !== 0) return;
     if (XJ.anim && XJ.anim.reduced()) return;
@@ -26577,6 +26813,8 @@ XJ.views.symbol = (function () {
     var root = document.getElementById('app');
     root.innerHTML =
       '<div class="app-shell">' +
+      '<div id="read-progress" class="read-progress" aria-hidden="true"><i></i></div>' +
+      '<div id="ptr-pill" class="ptr-pill" aria-hidden="true"><i class="ptr-spin"></i><span>下拉刷新行情</span></div>' +
       '<header class="topbar" id="view-top"></header>' +
       '<main class="view-body" id="view-body"></main>' +
       '<nav class="tabbar"><div class="tabbar-inner" id="view-tabs"></div></nav>' +
@@ -26650,10 +26888,23 @@ XJ.views.symbol = (function () {
   }
 
   function syncTopbarScroll() {
+    var y = window.scrollY || 0;
     var tb = document.querySelector('.topbar');
-    if (!tb) return;
-    var active = S.ui.subPage === 'symbol' && (window.scrollY || 0) > 110;
-    tb.classList.toggle('is-sym-scrolled', active);
+    if (tb) {
+      tb.classList.toggle('is-sym-scrolled', S.ui.subPage === 'symbol' && y > 110);
+      tb.classList.toggle('is-elevated', y > 12);
+    }
+    var rp = document.getElementById('read-progress');
+    if (rp) {
+      var docH = Math.max(0, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
+      var show = docH > 120 && y > 16;
+      rp.classList.toggle('is-show', show);
+      var bar = rp.firstElementChild;
+      if (bar) {
+        var p = docH > 0 ? Math.max(0, Math.min(1, y / docH)) : 0;
+        bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+    }
   }
 
   function topHtml() {
@@ -26822,7 +27073,12 @@ XJ.views.symbol = (function () {
     }
     return snapshotLoads[page] === 'error'
       ? '<div class="card">暂时无法读取数据 <button class="ghost-btn" data-act="retrySnapshot">重试</button></div>'
-      : '<div class="card" role="status">正在读取数据…</div>';
+      : '<div class="card skel-card" role="status" aria-label="正在读取数据">' +
+        '<div class="skel-line skel-title"></div>' +
+        '<div class="skel-line skel-mid"></div>' +
+        '<div class="skel-line skel-full"></div>' +
+        '<div class="skel-line skel-short"></div>' +
+        '</div>';
   }
   UI.on('retrySnapshot', function () { delete snapshotLoads[S.ui.subPage]; render(); });
 
@@ -32335,12 +32591,82 @@ XJ.views.symbol = (function () {
       S.ui.holdView = viewModeGet('ziyou.holdView');
       S.ui.wlView = viewModeGet('ziyou.wlView');
 
-      /* 智能「回到顶部」按钮与个股吸顶行情栏监听 */
+      /* 智能「回到顶部」按钮与个股吸顶行情栏/阅读进度条监听 */
       window.addEventListener('scroll', function () {
         var btt = document.getElementById('back-to-top');
         if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
         syncTopbarScroll();
       }, { passive: true });
+
+      /* 桌面端卡片光标微光聚光灯（Linear / Vercel 风格，单监听器 rAF 节流） */
+      if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        var spotRaf = 0, spotEv = null;
+        document.addEventListener('pointermove', function (e) {
+          spotEv = e;
+          if (spotRaf) return;
+          spotRaf = requestAnimationFrame(function () {
+            spotRaf = 0;
+            if (!spotEv || (XJ.anim && XJ.anim.reduced())) return;
+            var el = spotEv.target && spotEv.target.closest
+              ? spotEv.target.closest('.card, .hold-card, .metric, .ty-card, .drip-card, .an-health-card')
+              : null;
+            if (!el) return;
+            var r = el.getBoundingClientRect();
+            el.style.setProperty('--mx', Math.round(spotEv.clientX - r.left) + 'px');
+            el.style.setProperty('--my', Math.round(spotEv.clientY - r.top) + 'px');
+          });
+        }, { passive: true });
+      }
+
+      /* 移动端顶部下拉刷新弹性指示器 */
+      (function bindPullToRefresh() {
+        var ptr = document.getElementById('ptr-pill');
+        if (!ptr) return;
+        var ptrLbl = ptr.querySelector('span');
+        var startY = 0, pull = 0, active = false, ready = false;
+        document.addEventListener('touchstart', function (e) {
+          if ((window.scrollY || 0) > 0 || !e.touches || e.touches.length !== 1) { active = false; return; }
+          if (cmdkState.open || document.querySelector('#modal-root .mask')) { active = false; return; }
+          var tg = e.target;
+          if (tg && tg.closest && tg.closest('.tabbar-inner, svg[data-chart], svg[data-hb], input, select, textarea, .gx-stage')) {
+            active = false; return;
+          }
+          startY = e.touches[0].clientY;
+          pull = 0; ready = false; active = true;
+        }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+          if (!active || !e.touches || !e.touches.length) return;
+          var dy = e.touches[0].clientY - startY;
+          if (dy <= 6 || (window.scrollY || 0) > 0) {
+            pull = 0; ptr.classList.remove('is-pull', 'is-ready'); ptr.style.transform = '';
+            return;
+          }
+          pull = Math.min(86, dy * 0.48);
+          ptr.classList.add('is-pull');
+          ptr.style.transform = 'translate(-50%, ' + Math.round(pull - 16) + 'px)';
+          var nowReady = pull >= 62;
+          if (nowReady !== ready) {
+            ready = nowReady;
+            ptr.classList.toggle('is-ready', ready);
+            if (ptrLbl) ptrLbl.textContent = ready ? '松手立即同步' : '下拉刷新行情';
+            if (ready) haptic(6);
+          }
+        }, { passive: true });
+        function endPtr() {
+          if (!active) return;
+          active = false;
+          var shouldRefresh = ready && pull >= 62;
+          ptr.classList.remove('is-pull', 'is-ready');
+          ptr.style.transform = '';
+          if (ptrLbl) ptrLbl.textContent = '下拉刷新行情';
+          if (shouldRefresh) {
+            var rb = document.querySelector('[data-act="refresh"]');
+            if (rb) rb.click();
+          }
+        }
+        document.addEventListener('touchend', endPtr, { passive: true });
+        document.addEventListener('touchcancel', endPtr, { passive: true });
+      })();
 
       /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
       document.addEventListener('keydown', function (e) {
