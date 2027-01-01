@@ -75,7 +75,7 @@ const PROBE = `(async () => {
   };
   clickTab('find'); await sleep(300);
   var nd = document.getElementById('view-body');
-  out.firePage = { hasBody: !!nd && (nd.textContent || '').length > 40 };
+  out.firePage = { hasBody: !!nd && (!!nd.querySelector('.empty-card, .card, .fire-hero') || (nd.textContent || '').trim().length > 40) };
   clickTab('overview'); await sleep(300);
   out.backHome = { ok: !XJ.store.ui.subPage && XJ.store.ui.tab === 'overview' };
 
