@@ -87,6 +87,24 @@ const PROBE = `(async () => {
       topCard: !!(card.compareDocumentPosition(document.querySelector('.overview-hero')) & Node.DOCUMENT_POSITION_FOLLOWING),
       fraction: !!number.querySelector('.earning-fraction')
     };
+    var paceBtn = document.querySelector('.earning-pace');
+    var paceDayVal = annual / 365;
+    var paceHourVal = paceDayVal / 24;
+    var paceFmt = function (v) { return '¥' + XJ.util.money(v, (v > 0 && v < 0.01) ? 4 : 2); };
+    out.earnings.paceDay = !!(paceBtn && paceBtn.getAttribute('data-unit') === 'day' &&
+      paceBtn.querySelector('.ep-label').textContent === '日收入' &&
+      paceBtn.querySelector('.ep-val').textContent === paceFmt(paceDayVal));
+    var numBeforePace = document.getElementById('earning-number');
+    if (paceBtn) paceBtn.click();
+    out.earnings.paceHour = !!(paceBtn && paceBtn.getAttribute('data-unit') === 'hour' &&
+      paceBtn.classList.contains('is-hour') &&
+      paceBtn.querySelector('.ep-label').textContent === '时收入' &&
+      paceBtn.querySelector('.ep-val').textContent === paceFmt(paceHourVal) &&
+      numBeforePace === document.getElementById('earning-number'));
+    if (paceBtn) paceBtn.click();
+    out.earnings.paceBackDay = !!(paceBtn && paceBtn.getAttribute('data-unit') === 'day' &&
+      !paceBtn.classList.contains('is-hour') &&
+      paceBtn.querySelector('.ep-label').textContent === '日收入');
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
     clockNow += 10000;
@@ -121,9 +139,12 @@ const PROBE = `(async () => {
     try {
       XJ.calc.summary = function () { var s = savedSummary.apply(this, arguments); s.missingFx = true; return s; };
       XJ.store.setUI({tab:'overview'});
-      out.earnings.missingFx = document.getElementById('earning-number').textContent === '—' && document.querySelector('.earning-note').textContent.includes('汇率');
+      out.earnings.missingFx = document.getElementById('earning-number').textContent === '—' &&
+        document.querySelector('.earning-pace .ep-val').textContent === '—' &&
+        document.querySelector('.earning-note').textContent.includes('汇率');
     } finally { XJ.calc.summary = savedSummary; }
   } finally {
+    try { localStorage.removeItem('xj.clock.pace'); } catch (e) {}
     Date.now = realNow;
     delete document.hidden;
     XJ.store.init(XJ.model.fromImport(JSON.parse(JSON.stringify(SEED_JSON))));
