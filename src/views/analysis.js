@@ -94,7 +94,7 @@ XJ.views.analysis = (function () {
     var unrealized = s.totalUnrealized;
     html += '<div class="hero-dark" style="margin-bottom:12px">' +
       '<div class="hd-status" style="justify-content:space-between;flex-wrap:wrap">' +
-      '<span><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</span>' +
+      '<span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</span>' +
       '<button type="button" class="hd-share-btn" data-act="openShareCard">' + UI.icon('share', 12) + ' 战报</button></div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalMarketValue) + '</div>' +
       (delta
@@ -111,8 +111,7 @@ XJ.views.analysis = (function () {
       '</div>';
 
     /* ③ 概览三列 */
-    html += '<div class="sx-kicker-row"><span class="sx-kicker">PORTFOLIO OVERVIEW</span></div>' +
-      '<div class="metric-grid">' +
+    html += '<div class="metric-grid">' +
       '<div class="metric"><div class="k">持仓只数</div><div class="v" data-anim="B">' + s.count + '</div><div class="s">只</div></div>' +
       '<div class="metric"><div class="k">单只平均市值</div><div class="v" data-anim="B">¥' + U.moneyCompact(s.avgMarketValue) + '</div><div class="s">元</div></div>' +
       '<div class="metric"><div class="k">综合股息率</div><div class="v c-div" data-anim="B">' +
@@ -130,7 +129,7 @@ XJ.views.analysis = (function () {
     /* ⑤⑥ 一组：盈亏榜 + 股息率分层（平板横屏并排） */
     html += '<div class="an-split">';
     html += '<div class="an-col">';
-    html += '<div class="section-title"><span class="sx-kicker">PNL RANKING</span>持仓盈亏榜</div>';
+    html += '<div class="section-title">持仓盈亏榜</div>';
     if (!an.byPnl.length) {
       html += '<div class="card"><div class="tiny" style="text-align:center;padding:14px 0">缺少行情时无法计算盈亏。</div></div>';
     } else {
@@ -155,7 +154,7 @@ XJ.views.analysis = (function () {
     html += '<div class="an-col">';            // 第 2 列：股息率分层
 
     /* ⑥ 股息率分层（每个区间具体列出成分股） */
-    html += '<div class="section-title"><span class="sx-kicker">YIELD TIERS</span>股息率分层</div>';
+    html += '<div class="section-title">股息率分层</div>';
     var maxBucket = Math.max.apply(null, an.yieldBuckets.map(function (b) { return b.count; }).concat([1]));
     html += '<div class="card">' + an.yieldBuckets.map(function (b) {
       var w = Math.max(0, b.count / maxBucket * 100);
@@ -181,7 +180,7 @@ XJ.views.analysis = (function () {
     /* ⑦⑧ 一组：市场分布 + 集中度 */
     html += '<div class="an-split">';
     html += '<div class="an-col">';
-    html += '<div class="section-title"><span class="sx-kicker">MARKET ALLOCATION</span>市场分布</div>';
+    html += '<div class="section-title">市场分布</div>';
     html += '<div class="card">' + (an.byAssetType.length ? an.byAssetType.map(function (g) {
       var pct = g.weight || 0;
       var stocks = (g.stocks || []).length
@@ -204,7 +203,7 @@ XJ.views.analysis = (function () {
     html += '<div class="an-col">';            // 第 2 列：集中度
     /* ⑧ 集中度（具体列出每只股票的占比与累计占比） */
     var cc = an.concentration;
-    html += '<div class="section-title"><span class="sx-kicker">CONCENTRATION INDEX</span>集中度</div>';
+    html += '<div class="section-title">集中度</div>';
     html += '<div class="card">' +
       '<div class="card-head" style="margin-bottom:8px"><h2 style="font-size:14px">' + U.esc(cc.level) + '</h2>' +
       '<div class="spacer"></div><span class="hint">HHI ' + (cc.hhi === null ? '—' : cc.hhi.toFixed(3)) + '</span></div>' +
