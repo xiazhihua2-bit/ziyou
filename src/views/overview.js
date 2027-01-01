@@ -677,6 +677,8 @@ XJ.views.overview = (function () {
         '<b class="opp-nm">' + U.esc(topYld.name) + '</b>' +
         '<em class="opp-v c-div">' + U.pct(topYld.dividendYield) + '</em></button>';
     }
+    pills += '<button type="button" class="ov-pulse-pill is-share" data-act="openReport" data-mode="monthly">' +
+      UI.icon('mail', 12) + '<span>月报/年报</span></button>';
     pills += '<button type="button" class="ov-pulse-pill is-share" data-act="openShareCard">' +
       UI.icon('share', 12) + '<span>生成战报</span></button>';
     return '<div class="ov-pulse-bar" aria-label="组合亮点与快捷操作">' + pills + '</div>';
