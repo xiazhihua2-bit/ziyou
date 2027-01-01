@@ -137,8 +137,50 @@ XJ.views.overview = (function () {
     var ms = now === undefined ? Date.now() : now;
     var shifted = ms + 8 * 3600000;
     var elapsed = ((shifted % 86400000) + 86400000) % 86400000;
-    var rate = Math.max(0, U.num(annual) || 0) / 365 / 86400;
-    return { rate: rate, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+    var perDay = Math.max(0, U.num(annual) || 0) / 365;
+    var perHour = perDay / 24;
+    var rate = perDay / 86400;
+    return { rate: rate, daily: perDay, hourly: perHour, amount: rate * elapsed / 1000, day: Math.floor(shifted / 86400000) };
+  }
+
+  var PACE_KEY = 'xj.clock.pace';
+  function getEarningPace() {
+    try { return localStorage.getItem(PACE_KEY) === 'hour' ? 'hour' : 'day'; } catch (e) { return 'day'; }
+  }
+  function setEarningPace(unit) {
+    var v = unit === 'hour' ? 'hour' : 'day';
+    try { localStorage.setItem(PACE_KEY, v); } catch (e) { /* 忽略 */ }
+    return v;
+  }
+  function formatPaceValue(val, unavailable) {
+    if (unavailable) return '—';
+    return '¥' + U.money(val, (val > 0 && val < 0.01) ? 4 : 2);
+  }
+  function earningPaceInner(clock, unit, unavailable) {
+    var isHour = unit === 'hour';
+    var label = isHour ? '时收入' : '日收入';
+    var val = isHour ? clock.hourly : clock.daily;
+    return '<span class="ep-label">' + label + '</span>' +
+      '<span class="ep-val">' + formatPaceValue(val, unavailable) + '</span>' +
+      '<span class="ep-swap" aria-hidden="true">' +
+      '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M3 5.5h10M10.5 3l2.5 2.5-2.5 2.5M13 10.5H3M5.5 8L3 10.5 5.5 13"/></svg></span>';
+  }
+  function toggleEarningPace(btn) {
+    var next = setEarningPace(getEarningPace() === 'hour' ? 'day' : 'hour');
+    var el = btn || document.querySelector('.earning-pace');
+    if (el) {
+      var card = el.closest ? el.closest('.earnings-card') : document.querySelector('.earnings-card');
+      var raw = card ? card.getAttribute('data-annual') : '';
+      var unavailable = raw === '';
+      var clock = dividendClock(unavailable ? 0 : Number(raw));
+      el.innerHTML = earningPaceInner(clock, next, unavailable);
+      el.setAttribute('data-unit', next);
+      el.setAttribute('aria-label', '切换日收入与时收入，当前' + (next === 'hour' ? '时收入' : '日收入'));
+      el.classList.toggle('is-hour', next === 'hour');
+      el.classList.toggle('is-idle', unavailable || !clock.rate);
+    }
+    return next;
   }
 
   function clockNumberHtml(text) {
@@ -155,6 +197,7 @@ XJ.views.overview = (function () {
 
   function earningsCard(s) {
     var clock = dividendClock(s.totalPredicted);
+    var paceUnit = getEarningPace();
     var st = XJ.store;
     var cumulative = XJ.calc.dividendAccrual(st.state, st.acc());
     var unavailable = s.missingFx;
@@ -164,7 +207,7 @@ XJ.views.overview = (function () {
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
       '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">实时 · 分红时钟' +
-      C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
+      C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。日收入按预测年度分红 ÷ 365，时收入按日收入 ÷ 24，点击右侧胶囊可切换。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
       '<span class="earning-number" id="earning-number">' + clockNumberHtml(unavailable ? '—' : U.money(clock.amount, 4)) + '</span></div>' +
@@ -174,8 +217,13 @@ XJ.views.overview = (function () {
       '<span class="earning-number" id="earning-total-number">' + clockNumberHtml(cumulative.missingFx ? '—' : U.money(cumulative.amount, 4)) + '</span></div>' +
       '<div class="earning-caption">' + (cumulative.missingFx ? '补齐历史标的汇率后可计算' :
         (cumulative.from ? '自 ' + cumulative.from + ' 建仓起估算' : '添加持仓后开始累计')) + '</div></div></div>' +
+      '<div class="earning-rate-row">' +
       '<div class="earning-rate' + (unavailable || !clock.rate ? ' is-idle' : '') + '"><i aria-hidden="true"></i>' +
       (unavailable ? '每秒收益待计算' : '每秒 +¥' + U.money(clock.rate, 4)) + '</div>' +
+      '<button type="button" class="earning-pace' + (paceUnit === 'hour' ? ' is-hour' : '') + (unavailable || !clock.rate ? ' is-idle' : '') +
+      '" data-act="toggleEarningPace" data-unit="' + paceUnit + '" aria-label="切换日收入与时收入，当前' + (paceUnit === 'hour' ? '时收入' : '日收入') + '">' +
+      earningPaceInner(clock, paceUnit, unavailable) + '</button>' +
+      '</div>' +
       (XJ.spacex && XJ.spacex.propellantDayBar ? XJ.spacex.propellantDayBar() : '') +
       '<p class="earning-note">' + note + '</p></section>';
   }
@@ -852,6 +900,7 @@ XJ.views.overview = (function () {
     bind: bind,
     unbind: unbind,
     dividendClock: dividendClock,
+    toggleEarningPace: toggleEarningPace,
     updateSearch: updateSearch,
     sortHoldings: sortHoldings,
     holdingCard: holdingCard,
