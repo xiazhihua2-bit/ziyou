@@ -102,8 +102,15 @@ XJ.views.networth = (function () {
       series: sample(res.series),
       twr: sample(XJ.calc.twrIndex(res.series)),
     };
-    /* 区间收益：与曲线用同一份（降采样后的）序列，保证「大数字 == 曲线末点」 */
-    value.rangeRet = XJ.calc.rangeReturn(res.series);
+    /* 区间收益：与曲线用同一份（降采样后的）序列，保证「大数字 == 曲线末点」。
+       开头的「首笔交易前一天」全 0 基线点只用于 TWR 的期初锚点；它会让期初总资产 = 0
+       导致区间收益率恒为 null、退回旧的「较区间起点」徽章，这里先剔掉再算区间收益。 */
+    var rrSeries = res.series;
+    while (rrSeries.length > 1 && U.n0(rrSeries[0].mv) === 0 && U.n0(rrSeries[0].recv) === 0 &&
+      U.n0(rrSeries[0].net) === 0 && U.n0(rrSeries[0].nw) === 0) {
+      rrSeries = rrSeries.slice(1);
+    }
+    value.rangeRet = XJ.calc.rangeReturn(rrSeries);
     if (value.rangeRet) value.rangeRet.points = sample(value.rangeRet.points);
     cache[key] = value;
     cacheOrder.push(key);
