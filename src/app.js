@@ -95,9 +95,89 @@
     notifyTimer = setTimeout(function () { notifyTimer = null; render(); }, delay === undefined ? 300 : delay);
   }
 
+  function viewModeGet(key) {
+    try {
+      return localStorage.getItem(key) === 'list' ? 'list' : 'galaxy';
+    } catch (e) { return 'galaxy'; }
+  }
+  function viewModeSet(key, val) {
+    var mode = val === 'list' ? 'list' : 'galaxy';
+    try { localStorage.setItem(key, mode); } catch (e) { /* 忽略 */ }
+    return mode;
+  }
+
+  function symbolNavList() {
+    try {
+      if (S.ui.tab === 'watchlist' && XJ.views.watchlist && typeof XJ.views.watchlist.currentSymbols === 'function') {
+        return XJ.views.watchlist.currentSymbols() || [];
+      }
+      var list = XJ.views.overview && XJ.views.overview.sortHoldings
+        ? XJ.views.overview.sortHoldings(C.summary(S.state, S.acc()).holdings, S.ui.sortMode)
+        : C.summary(S.state, S.acc()).holdings;
+      return (list || []).map(function (h) { return h.symbol; });
+    } catch (e) { return []; }
+  }
+
+  function switchSymbolInPlace(sym) {
+    if (!sym) return;
+    haptic(6);
+    S.setUI({ subPage: 'symbol', subArg: sym, floatOpen: false });
+    window.scrollTo(0, 0);
+    ensureSymbolDividends(sym);
+    ensureSymbolValuation(sym, false);
+    ensurePctData(sym);
+    ensureLogosFor([sym]);
+  }
+
+  function syncTopbarScroll() {
+    var tb = document.querySelector('.topbar');
+    if (!tb) return;
+    var active = S.ui.subPage === 'symbol' && (window.scrollY || 0) > 110;
+    tb.classList.toggle('is-sym-scrolled', active);
+  }
+
   function topHtml() {
     /* 子页面：返回 + 居中标题 + 航天遥测副标 */
     if (S.ui.subPage) {
+      if (S.ui.subPage === 'symbol' && S.ui.subArg) {
+        var sym = S.ui.subArg;
+        var symName = S.symbolName(sym);
+        var symCode = XJ.market.displayCode(sym);
+        var q = S.state.quoteCache && S.state.quoteCache[sym];
+        var hObj = C.holdings(S.state, S.acc()).filter(function (x) { return x.symbol === sym; })[0];
+        var px = hObj && hObj.price !== null && hObj.price !== undefined ? hObj.price : (q ? U.num(q.price) : null);
+        var chg = hObj && hObj.changePct !== null && hObj.changePct !== undefined ? hObj.changePct : (q ? U.num(q.changePct) : null);
+        var navList = symbolNavList();
+        var navIdx = navList.indexOf(sym);
+        var prevSym = navIdx > 0 ? navList[navIdx - 1] : null;
+        var nextSym = (navIdx >= 0 && navIdx < navList.length - 1) ? navList[navIdx + 1] : null;
+        var chgHtml = chg !== null && chg !== undefined
+          ? '<span class="chg ' + (U.direction(chg) === 'flat' ? 'flat' : U.direction(chg)) + '">' + U.signPct(chg) + '</span>'
+          : '';
+        return '<div class="topbar-row is-sub is-sym-sub">' +
+          '<button class="icon-btn" data-act="closeSubPage" aria-label="返回">' + UI.icon('back', 18) + '</button>' +
+          '<div class="top-center sym-top-center">' +
+          '<div class="sym-top-id">' +
+          '<h1 style="font-size:16.5px">' + U.esc(symName) + '</h1>' +
+          '<button type="button" class="top-code-btn" data-act="copySymbolCode" data-code="' + U.esc(symCode) + '" title="点击复制代码">' +
+          U.esc(symCode) + UI.icon('copy', 10) + '</button>' +
+          '</div>' +
+          '<div class="sym-top-quote" aria-hidden="true">' +
+          '<span class="stq-name">' + U.esc(symName) + '</span>' +
+          (px !== null && px !== undefined ? '<b class="stq-px">' + U.money(px, px >= 100 ? 2 : 3) + '</b>' : '') +
+          chgHtml +
+          '</div>' +
+          '</div>' +
+          '<div class="sym-nav-group">' +
+          '<button type="button" class="icon-btn sym-nav-btn" data-act="prevSymbol"' +
+          (prevSym ? ' data-symbol="' + U.esc(prevSym) + '" title="上一只 (' + navIdx + '/' + navList.length + ')"' : ' disabled title="已是第一只"') +
+          ' aria-label="上一只标的">' + UI.icon('back', 15) + '</button>' +
+          '<button type="button" class="icon-btn sym-nav-btn" data-act="nextSymbol"' +
+          (nextSym ? ' data-symbol="' + U.esc(nextSym) + '" title="下一只 (' + (navIdx + 2) + '/' + navList.length + ')"' : ' disabled title="已是最后一只"') +
+          ' aria-label="下一只标的">' + UI.icon('chevron', 15) + '</button>' +
+          '</div>' +
+          '</div>';
+      }
       var subTitle = {
         analysis: '账户分析',
         divsummary: '分红汇总',
@@ -283,6 +363,7 @@
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
+    syncTopbarScroll();
     /* 全量重建或切页时释放各视图的定时器 / IntersectionObserver */
     ['overview', 'watchlist'].forEach(function (vk) {
       if (XJ.views[vk] && typeof XJ.views[vk].unbind === 'function') {
@@ -1568,6 +1649,75 @@
   UI.on('scrollToTop', function () {
     haptic(6);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  UI.on('setHoldView', function (node) {
+    var mode = viewModeSet('ziyou.holdView', node.getAttribute('data-v'));
+    haptic(6);
+    S.setUI({ holdView: mode, holdGalaxySel: null });
+  });
+
+  UI.on('setWlView', function (node) {
+    var mode = viewModeSet('ziyou.wlView', node.getAttribute('data-v'));
+    haptic(6);
+    S.setUI({ wlView: mode, wlGalaxySel: null });
+  });
+
+  UI.on('copySymbolCode', function (node) {
+    var code = node.getAttribute('data-code') || '';
+    if (!code) return;
+    haptic(6);
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      } catch (e) { /* 忽略 */ }
+      UI.toast('已复制代码 ' + code);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () {
+        UI.toast('已复制代码 ' + code);
+      }).catch(fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  UI.on('prevSymbol', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) switchSymbolInPlace(sym);
+  });
+
+  UI.on('nextSymbol', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) switchSymbolInPlace(sym);
+  });
+
+  function applyTargetYield(sym, rawVal) {
+    if (!sym) return;
+    var v = Math.max(1.5, Math.min(12, Number(rawVal) || 5));
+    if (!S.ui.targetYieldMap) S.ui.targetYieldMap = {};
+    S.ui.targetYieldMap[sym] = v;
+    if (XJ.views.symbol && typeof XJ.views.symbol.updateTargetYield === 'function') {
+      XJ.views.symbol.updateTargetYield(sym, v);
+    }
+  }
+  UI.on('setTargetYield', function (node) {
+    haptic(6);
+    applyTargetYield(node.getAttribute('data-symbol'), node.getAttribute('data-v'));
+  });
+  UI.on('slideTargetYield', function (node) {
+    applyTargetYield(node.getAttribute('data-symbol'), node.value);
+  });
+  UI.on('inputTargetYield', function (node) {
+    applyTargetYield(node.getAttribute('data-symbol'), node.value);
   });
 
   /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
@@ -4703,10 +4853,6 @@
     applyTheme();
   });
 
-  UI.on('toggleAiDeck', function () {
-    S.setUI({ aiDeckOpen: !S.ui.aiDeckOpen });
-  });
-
   UI.on('fireReset', function () {
     var tier = S.state.settings.fire.activeTier;
     S.commit(function (s) {
@@ -5372,11 +5518,14 @@
       window.addEventListener('popstate', onPopState);
       applyTheme();          // 外观（深空黑 / 洁净浅 / 跟随系统）必须在首屏渲染前落地，否则会闪一下
       applyPrivacy();        // 隐私模式（模糊隐藏金额）首屏同步落地，避免闪烁
+      S.ui.holdView = viewModeGet('ziyou.holdView');
+      S.ui.wlView = viewModeGet('ziyou.wlView');
 
-      /* 智能「回到顶部」按钮监听 */
+      /* 智能「回到顶部」按钮与个股吸顶行情栏监听 */
       window.addEventListener('scroll', function () {
         var btt = document.getElementById('back-to-top');
         if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
+        syncTopbarScroll();
       }, { passive: true });
 
       /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
@@ -5400,6 +5549,16 @@
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
         if (cmdkState.open || document.querySelector('#modal-root .mask')) return;
         var k = String(e.key || '').toLowerCase();
+        if (k === '[') {
+          var pv = document.querySelector('[data-act="prevSymbol"]:not([disabled])');
+          if (pv) { e.preventDefault(); pv.click(); }
+          return;
+        }
+        if (k === ']') {
+          var nx = document.querySelector('[data-act="nextSymbol"]:not([disabled])');
+          if (nx) { e.preventDefault(); nx.click(); }
+          return;
+        }
         if (k === '/') { e.preventDefault(); openCmdK(); return; }
         if (k === 'p') { togglePrivacy(); return; }
         if (k === 't') {
