@@ -2906,17 +2906,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .sx-feed-tag{ font-size:7.5px; letter-spacing:.05em; padding-left:5px; }
 }
 
-/* ---- 英雄卡双圆弧仪表盘 + 9 机引擎点阵 ---- */
+/* ---- 英雄卡仪表布局 ---- */
 .hd-webcast-row{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   position:relative; z-index:1;
 }
 .hd-webcast-row .hd-row{ margin-top:0; flex:1 1 auto; min-width:0; }
-.sx-gauges-wrap{ flex:0 0 auto; width:176px; max-width:48%; }
-.sx-gauges-svg{ width:100%; height:auto; display:block; }
 @media(max-width:360px){
   .hd-webcast-row{ flex-direction:column; align-items:flex-start; gap:8px; }
-  .sx-gauges-wrap{ width:100%; max-width:210px; }
 }
 
 /* ---- 分红时钟：LOX / DAY 推进剂进度条 + 北京时间 T+ ---- */
@@ -4750,4 +4747,189 @@ button.alloc-seg:hover{ opacity:.85; }
   .rp-metrics .v{ font-size:14px; }
   .rp-mgrid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .rp-title{ font-size:18px; }
+}
+
+/* ==================== 世界级前端 UI/UX 与微交互工艺升级 ==================== */
+
+/* ---- 全局字体渲染优化 & 精致滚动条 ---- */
+html{
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+@media (hover: hover) and (pointer: fine){
+  ::-webkit-scrollbar{ width:7px; height:7px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{
+    background:var(--scrollbar); border-radius:999px;
+    border:2px solid transparent; background-clip:content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover{ background:var(--text-3); background-clip:content-box; }
+}
+
+/* ---- 顶部阅读进度微线 + 滚动顶栏浮起深度 ---- */
+.read-progress{
+  position:fixed; top:0; left:0; right:0; height:2px; z-index:140;
+  pointer-events:none; opacity:0; transition:opacity .22s ease;
+}
+.read-progress.is-show{ opacity:1; }
+.read-progress i{
+  display:block; width:100%; height:100%;
+  background:linear-gradient(90deg, var(--dividend), #F59E0B);
+  transform-origin:0 50%; transform:scaleX(0);
+  will-change:transform;
+}
+.topbar{
+  transition:box-shadow .22s ease, border-color .22s ease, background-color .22s ease;
+}
+.topbar.is-elevated{
+  box-shadow:0 8px 26px rgba(0,0,0,.14);
+  border-bottom-color:var(--line);
+}
+
+/* ---- 移动端下拉刷新弹性指示胶囊 ---- */
+.ptr-pill{
+  position:fixed; top:calc(var(--safe-t) + 6px); left:50%;
+  transform:translate(-50%, -44px);
+  z-index:160; pointer-events:none; opacity:0;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:6px 14px; border-radius:999px;
+  background:var(--glass-bg-strong);
+  border:1px solid var(--glass-border);
+  box-shadow:0 8px 24px rgba(0,0,0,.20);
+  backdrop-filter:saturate(160%) blur(18px);
+  -webkit-backdrop-filter:saturate(160%) blur(18px);
+  font-size:12px; font-weight:600; color:var(--text-2);
+  transition:opacity .18s ease, transform .22s var(--ease-out), border-color .18s ease, color .18s ease;
+}
+.ptr-pill.is-pull{ opacity:1; transition:opacity .12s ease; }
+.ptr-pill.is-ready{ color:var(--dividend); border-color:var(--dividend); }
+.ptr-spin{
+  width:12px; height:12px; border-radius:50%;
+  border:2px solid var(--line); border-top-color:var(--text-2);
+  display:inline-block;
+}
+.ptr-pill.is-ready .ptr-spin{
+  border-top-color:var(--dividend);
+  animation:ptrSpin .7s linear infinite;
+}
+@keyframes ptrSpin{ to{ transform:rotate(360deg); } }
+
+/* ---- 桌面端卡片光标微光聚光灯 + 微高光边缘 ---- */
+.card{
+  box-shadow:inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+@media (hover: hover) and (pointer: fine){
+  .card, .hold-card, .metric, .ty-card, .drip-card, .an-health-card{
+    position:relative;
+    transition:border-color .22s ease, transform .22s var(--ease-out), box-shadow .22s ease;
+  }
+  .card::after, .hold-card::after, .metric::after{
+    content:""; position:absolute; inset:0; border-radius:inherit;
+    pointer-events:none; opacity:0; transition:opacity .28s ease;
+    background:radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(232,70,31,.07), transparent 65%);
+    z-index:0;
+  }
+  :root[data-theme="dark"] .card::after,
+  :root[data-theme="dark"] .hold-card::after,
+  :root[data-theme="dark"] .metric::after{
+    background:radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.075), transparent 65%);
+  }
+  .card:hover::after, .hold-card:hover::after, .metric:hover::after{ opacity:1; }
+  .hold-card:hover{ border-color:var(--line); transform:translateY(-1px); }
+}
+
+/* ---- iOS 18 底部抽屉手势拖动 ---- */
+.sheet{
+  transition:transform .26s var(--ease-out);
+  will-change:transform;
+}
+.sheet.is-dragging{ transition:none !important; }
+.sheet-grip{
+  width:38px; height:4.5px; border-radius:999px;
+  background:var(--fill-2); margin:0 auto 12px;
+  cursor:grab;
+}
+
+/* ---- Stripe / Vercel 语义玻璃 Toast + 倒计时微进度条 ---- */
+.toast{
+  position:relative; overflow:hidden;
+  display:inline-flex; align-items:center; gap:7px;
+  padding:9px 14px 10px; border-radius:999px;
+  background:var(--glass-bg-strong); color:var(--text);
+  border:1px solid var(--glass-border);
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+  backdrop-filter:saturate(170%) blur(20px);
+  -webkit-backdrop-filter:saturate(170%) blur(20px);
+  font-size:12.5px; font-weight:580; max-width:min(90vw, 380px);
+  animation:toastIn .24s var(--ease-out);
+}
+.toast-ico{ display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; color:var(--text-2); }
+.toast.is-ok .toast-ico{ color:#10B981; }
+.toast.is-ok{ border-color:rgba(16,185,129,.32); }
+.toast.is-warn .toast-ico{ color:#F59E0B; }
+.toast.is-warn{ border-color:rgba(245,158,11,.36); }
+.toast-msg{ min-width:0; line-height:1.35; }
+.toast-bar{
+  position:absolute; left:0; right:0; bottom:0; height:2px;
+  background:var(--dividend); opacity:.68; transform-origin:0 50%;
+  animation:toastBarShrink linear forwards;
+}
+.toast.is-ok .toast-bar{ background:#10B981; }
+.toast.is-warn .toast-bar{ background:#F59E0B; }
+@keyframes toastIn{
+  from{ opacity:0; transform:translateY(10px) scale(.95); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes toastBarShrink{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
+
+/* ---- Shimmer 呼吸骨架屏 ---- */
+.skel-card{ display:flex; flex-direction:column; gap:12px; padding:18px 16px; }
+.skel-line{
+  height:14px; border-radius:6px;
+  background:linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 50%, var(--fill) 75%);
+  background-size:200% 100%;
+  animation:skelShimmer 1.3s ease-in-out infinite;
+}
+.skel-title{ width:46%; height:20px; }
+.skel-mid{ width:72%; }
+.skel-full{ width:100%; height:44px; border-radius:8px; }
+.skel-short{ width:58%; }
+@keyframes skelShimmer{
+  0%{ background-position:200% 0; }
+  100%{ background-position:-200% 0; }
+}
+
+/* ---- 视图切换卡片分层入场 + 微控件统一按压反馈 ---- */
+.view-enter > .card:nth-of-type(1), .view-push > .card:nth-of-type(1){ animation:cardStagger .24s var(--ease-out) both; }
+.view-enter > .card:nth-of-type(2), .view-push > .card:nth-of-type(2){ animation:cardStagger .28s var(--ease-out) 30ms both; }
+.view-enter > .card:nth-of-type(3), .view-push > .card:nth-of-type(3){ animation:cardStagger .30s var(--ease-out) 58ms both; }
+.view-enter > .card:nth-of-type(4), .view-push > .card:nth-of-type(4){ animation:cardStagger .32s var(--ease-out) 84ms both; }
+.view-enter > .card:nth-of-type(5), .view-push > .card:nth-of-type(5){ animation:cardStagger .34s var(--ease-out) 108ms both; }
+@keyframes cardStagger{
+  from{ opacity:0; transform:translateY(8px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+
+.chip:active, .ty-chip:active, .ov-pulse-pill:active,
+.mine-q-btn:active, .view-toggle button:active,
+.drip-seg button:active, .cal-rp-link:active, .hd-share-btn:active{
+  transform:scale(.96);
+  transition-duration:.08s;
+}
+.chip:focus-visible, .ty-chip:focus-visible, .ov-pulse-pill:focus-visible,
+.mine-q-btn:focus-visible, .drip-seg button:focus-visible,
+.cal-rp-link:focus-visible, .ghost-btn:focus-visible, .btn-block:focus-visible{
+  outline:2px solid var(--dividend);
+  outline-offset:2px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .skel-line, .toast, .toast-bar, .ptr-pill.is-ready .ptr-spin,
+  .view-enter > .card, .view-push > .card{
+    animation:none !important;
+  }
+  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after{
+    transition:none !important;
+  }
 }
