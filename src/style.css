@@ -3932,6 +3932,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 html[data-privacy="1"] .ad-amount,
 html[data-privacy="1"] .earning-number,
 html[data-privacy="1"] .earning-rate,
+html[data-privacy="1"] .earning-pace .ep-val,
 html[data-privacy="1"] .hd-daily-amount,
 html[data-privacy="1"] .hd-receipts-amount:not(.is-empty),
 html[data-privacy="1"] .ad-metric [data-anim-key="receivedThisYear"],
@@ -4969,7 +4970,8 @@ html{
   .view-enter > .card, .view-push > .card{
     animation:none !important;
   }
-  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after{
+  .read-progress, .topbar, .sheet, .card::after, .hold-card::after, .metric::after,
+  .earning-pace, .earning-pace .ep-swap{
     transition:none !important;
   }
 }
@@ -5254,6 +5256,27 @@ body{
 .earning-amount{ margin-top:8px; letter-spacing:-.8px; }
 .earning-caption{ font-size:11px; color:var(--ds-text-3); margin-top:6px; }
 .earning-rate{ font-size:13px; color:var(--ds-text-2); }
+.earning-rate-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; row-gap:6px; flex-wrap:wrap;
+}
+.earning-pace{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; max-width:100%;
+  padding:3px 9px 3px 10px; border-radius:999px;
+  background:var(--ds-fill); border:1px solid var(--ds-sep);
+  color:var(--ds-text-2); font-size:11px; line-height:1.35; cursor:pointer;
+  transition:background .15s ease, border-color .15s ease, transform .08s ease;
+}
+.earning-pace .ep-label{ font-weight:550; color:var(--ds-text-2); letter-spacing:.01em; }
+.earning-pace .ep-val{ font-size:12px; font-weight:650; color:var(--ds-text); font-variant-numeric:tabular-nums; }
+.earning-pace.is-idle .ep-val{ color:var(--ds-text-3); }
+.earning-pace .ep-swap{
+  display:inline-flex; align-items:center; color:var(--ds-text-3);
+  transition:transform .2s var(--ease-out);
+}
+.earning-pace.is-hour .ep-swap{ transform:rotate(180deg); }
+.earning-pace:active{ transform:scale(.96); background:var(--ds-sep); }
+.earning-pace:focus-visible{ outline:2px solid var(--dividend); outline-offset:2px; }
 .earning-note{ font-size:12.5px; color:var(--ds-text-2); line-height:1.55; margin-top:10px; }
 
 /* ---- 首页主卡 ②：预计年度分红（指标六宫格降为无框静默数据） ---- */
