@@ -214,6 +214,34 @@ const PROBE = `(async () => {
     out.nwEmbedded.recollapsed = !!document.querySelector('.overview-hero .nw-card.is-embedded.collapsed .nw-mini');
   }
 
+  /* ---- 隐私模式 & 命令面板 (Ctrl+K) & 回到顶部 ---- */
+  var privBtn = document.querySelector('[data-act="togglePrivacy"]');
+  var privOk = false;
+  if (privBtn) {
+    privBtn.click();
+    var pOn = document.documentElement.getAttribute('data-privacy') === '1';
+    var privBtn2 = document.querySelector('[data-act="togglePrivacy"]');
+    if (privBtn2) privBtn2.click();
+    var pOff = !document.documentElement.getAttribute('data-privacy');
+    privOk = pOn && pOff;
+  }
+  var cmdkOk = false;
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
+  await sleep(60);
+  var cmdkInp = document.getElementById('cmdk-input');
+  if (cmdkInp) {
+    cmdkInp.value = '招商';
+    cmdkInp.dispatchEvent(new Event('input', { bubbles: true }));
+    var hasCmb = !!document.querySelector('.cmdk-item');
+    cmdkInp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    cmdkOk = hasCmb && !document.querySelector('.cmdk-mask');
+  }
+  out.uxEnhancements = {
+    privacyToggle: privOk,
+    cmdPalette: cmdkOk,
+    backToTop: !!document.getElementById('back-to-top'),
+  };
+
   /* ---- 持仓卡价格行：主位涨跌% / 次位现价 / 价差已删除 ---- */
   var pxRow = document.querySelector('.hc-intra');
   var pxChg = document.querySelector('.hc-px .chg-lg');
@@ -816,6 +844,11 @@ try {
     if (ne.insideHero && ne.noStandaloneCard && ne.collapsedInit && ne.expanded && ne.recollapsed)
       ok('★ 资产走势已融入预计年度分红卡片（无独立卡、点击展开/收起正常）');
     else bad('资产走势融入检查异常 ' + JSON.stringify(ne));
+
+    const ux = out.uxEnhancements || {};
+    if (ux.privacyToggle && ux.cmdPalette && ux.backToTop)
+      ok('★ 新交互增强：隐私模式开关、Ctrl+K 命令面板、回到顶部按钮均通过');
+    else bad('新交互增强异常 ' + JSON.stringify(ux));
 
     const px = out.price || {};
     if (px.rowExists && px.chgText && /[+-]?\d/.test(px.chgText)) ok('② 价格行始终显示（涨跌% 主位：' + px.chgText + '）');
