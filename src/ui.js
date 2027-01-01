@@ -441,6 +441,10 @@ XJ.galaxy = (function () {
   function layout(items, opts) {
     opts = opts || {};
     var pad = opts.pad !== undefined ? opts.pad : 8;
+    /* 星体下方带指标标签时（自选按股息率/百分位排序），标签会垂到圆外 ——
+       给带标签的星体加一段「碰撞半径」，星体间距按它放大，标签不再压到相邻星体。 */
+    var badgeSpace = (opts.badgeSpace || 0);
+    function bsOf(it) { return it && it.badge ? badgeSpace : 0; }
     var radii = computeRadii(items, opts);
     var n = items.length;
     var placed = [];
@@ -456,10 +460,11 @@ XJ.galaxy = (function () {
       return { x: rad * Math.cos(a), y: rad * Math.sin(a) };
     }
 
-    placed.push({ x: 0, y: 0, r: radii[0], theta: 0 });
+    placed.push({ x: 0, y: 0, r: radii[0], theta: 0, bs: bsOf(items[0]) });
     var lastTheta = 0;
     for (var i = 1; i < n; i++) {
       var ri = radii[i];
+      var bsI = bsOf(items[i]);
       var th = lastTheta + 0.42;
       var guard = 0;
       while (guard++ < 4000) {
@@ -469,11 +474,11 @@ XJ.galaxy = (function () {
           var o = placed[j];
           var dx = p.x - o.x;
           var dy = p.y - o.y;
-          var minD = ri + o.r + pad;
+          var minD = ri + bsI + o.r + o.bs + pad;
           if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
         }
         if (ok) {
-          placed.push({ x: p.x, y: p.y, r: ri, theta: th });
+          placed.push({ x: p.x, y: p.y, r: ri, theta: th, bs: bsI });
           lastTheta = th;
           break;
         }
@@ -486,13 +491,11 @@ XJ.galaxy = (function () {
       if (pt.x - pt.r < minX) minX = pt.x - pt.r;
       if (pt.x + pt.r > maxX) maxX = pt.x + pt.r;
       if (pt.y - pt.r < minY) minY = pt.y - pt.r;
-      if (pt.y + pt.r > maxY) maxY = pt.y + pt.r;
+      if (pt.y + pt.r + pt.bs > maxY) maxY = pt.y + pt.r + pt.bs;   // 标签垂在圆下方
     });
     var M = 20;
     var rawW = (maxX - minX) + M * 2;
     var rawH = (maxY - minY) + M * 2;
-    /* 星体下方带指标标签（如自选按「股息率 / 百分位」排序）时，底部多留一条空间，标签不会贴边/被裁 */
-    if (items.some(function (it) { return !!it.badge; })) rawH += 12;
     var W = Math.max(336, rawW);
     var H = Math.max(230, rawH);
     var offX = (W - (maxX - minX)) / 2 - minX;
