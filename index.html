@@ -4351,6 +4351,289 @@ button.alloc-seg:hover{ opacity:.85; }
   .mine-q-btn{ font-size:11px; padding:8px 2px; }
 }
 
+/* ==================== 同行优秀设计第二批：健康体检 / 52周区间 / DRIP / 广度 / 脉冲 / 节奏 / 里程碑 / 战报 ==================== */
+
+/* ---- 底部日历 Tab 7天派息红点 ---- */
+.tab{ position:relative; }
+.tab-dot{
+  position:absolute; top:5px; right:calc(50% - 14px);
+  width:6px; height:6px; border-radius:50%;
+  background:var(--receipt-red); box-shadow:0 0 0 2px var(--bg);
+  pointer-events:none;
+}
+
+/* ---- 账户分析：组合健康体检仪 ---- */
+.hd-share-btn{
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 9px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08);
+  color:#FFFFFF; font-size:11px; font-weight:600; cursor:pointer;
+}
+.hd-share-btn:hover{ background:rgba(255,255,255,.16); }
+.an-health-card{ margin-bottom:12px; padding:14px 16px; }
+.an-grade-pill{
+  font-size:11px; font-weight:650; padding:2px 8px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--fill); color:var(--text-2);
+}
+.an-grade-pill.is-good{ color:#FFFFFF; background:#10B981; border-color:#10B981; }
+.an-grade-pill.is-mid{ color:#FFFFFF; background:#3B82F6; border-color:#3B82F6; }
+.an-grade-pill.is-warn{ color:#FFFFFF; background:#F59E0B; border-color:#F59E0B; }
+.an-health-body{
+  display:flex; align-items:center; gap:16px;
+}
+.an-ring-wrap{ position:relative; width:84px; height:84px; flex:0 0 84px; }
+.an-ring-svg{ width:84px; height:84px; display:block; }
+.an-ring-val.is-good{ stroke:#10B981; }
+.an-ring-val.is-mid{ stroke:#3B82F6; }
+.an-ring-val.is-warn{ stroke:#F59E0B; }
+.an-ring-txt{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  line-height:1;
+}
+.an-ring-txt b{ font-size:22px; font-weight:760; color:var(--text); font-variant-numeric:tabular-nums; }
+.an-ring-txt span{ font-size:9.5px; color:var(--text-3); margin-top:2px; }
+.an-dims{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:7px; }
+.an-dim-top{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11.5px; color:var(--text-2); margin-bottom:3px;
+}
+.an-dim-top em{ font-style:normal; font-family:var(--mono); font-size:10.5px; color:var(--text); font-variant-numeric:tabular-nums; }
+.an-dim-bar{ height:4px; border-radius:999px; background:var(--fill); overflow:hidden; }
+.an-dim-bar i{ display:block; height:100%; border-radius:999px; background:var(--dividend); }
+.an-health-tip{
+  margin-top:11px; padding:7px 10px; border-radius:6px;
+  background:var(--card-2); border:1px solid var(--line-2);
+  display:flex; align-items:center; gap:6px;
+  font-size:11.5px; color:var(--text-2); line-height:1.45;
+}
+.an-health-tip svg{ flex:0 0 auto; color:var(--dividend); }
+
+/* ---- 个股详情：52周价格区间条 ---- */
+.sym-52w{
+  margin-top:12px; padding-top:10px; border-top:1px solid var(--line-2);
+}
+.sym-52w-hd, .sym-52w-ft{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums;
+}
+.sym-52w-hd b{ color:var(--text); }
+.sym-52w-bar{
+  position:relative; height:5px; border-radius:999px;
+  background:var(--fill); margin:7px 0 5px;
+}
+.sym-52w-bar i{
+  position:absolute; left:0; top:0; bottom:0; border-radius:999px;
+  background:linear-gradient(90deg, var(--down), var(--dividend));
+}
+.sym-52w-bar u{
+  position:absolute; top:50%; transform:translate(-50%,-50%);
+  width:11px; height:11px; border-radius:50%;
+  background:var(--text); border:2px solid var(--card);
+  box-shadow:0 1px 3px rgba(0,0,0,.3); text-decoration:none;
+}
+
+/* ---- 个股详情：连续分红年数 & CAGR 徽章 ---- */
+.sym-div-badges{
+  display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px;
+}
+.sym-dbadge{
+  display:inline-flex; align-items:center; gap:3px;
+  padding:2px 8px; border-radius:999px;
+  background:var(--fill); border:1px solid var(--line-2);
+  font-size:11px; color:var(--text-2); font-variant-numeric:tabular-nums;
+}
+.sym-dbadge b{ color:var(--text); font-weight:650; }
+.sym-dbadge.is-up b{ color:var(--receipt-red); }
+.sym-dbadge.is-dn b{ color:var(--down); }
+
+/* ---- 个股详情：DRIP 股息复利雪球 ---- */
+.drip-card{ margin-bottom:12px; padding:14px 16px; }
+.drip-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;
+}
+.drip-title{ font-size:14px; font-weight:680; color:var(--text); }
+.drip-seg{
+  display:inline-flex; padding:2px; gap:2px; border-radius:7px;
+  background:var(--fill); border:1px solid var(--line-2);
+}
+.drip-seg button{
+  border:none; background:transparent; color:var(--text-3);
+  font-size:11px; font-weight:600; padding:3px 8px; border-radius:5px; cursor:pointer;
+}
+.drip-seg button.active{
+  color:var(--bg); background:var(--text);
+}
+.drip-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.drip-box{
+  border:1px solid var(--line-2); border-radius:8px; padding:10px 11px;
+  background:var(--card-2); display:flex; flex-direction:column; gap:3px; min-width:0;
+}
+.drip-box.is-drip{ border-color:var(--receipt-red); }
+.drip-box .k{ font-size:10.5px; color:var(--text-3); }
+.drip-box .k em{ font-style:normal; }
+.drip-box .v{ font-size:19px; font-weight:750; color:var(--text); font-variant-numeric:tabular-nums; }
+.drip-box.is-drip .v{ color:var(--receipt-red); }
+.drip-box .s{ font-size:10.5px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.drip-bar{
+  display:flex; height:6px; border-radius:999px; overflow:hidden;
+  margin-top:10px; background:var(--fill);
+}
+.drip-bar .db-base{ background:var(--text-3); opacity:.45; }
+.drip-bar .db-bonus{ background:var(--receipt-red); }
+.drip-note{ margin-top:7px; line-height:1.5; }
+
+/* ---- 持仓页：快捷亮点脉冲条 ---- */
+.ov-pulse-bar{
+  display:flex; align-items:center; gap:6px; margin:8px 0 4px;
+  overflow-x:auto; scrollbar-width:none; padding-bottom:2px;
+}
+.ov-pulse-bar::-webkit-scrollbar{ display:none; }
+.ov-pulse-pill{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  padding:5px 10px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--card);
+  color:var(--text-2); font-size:11.5px; cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.ov-pulse-pill:hover{ border-color:var(--line); background:var(--card-2); }
+.ov-pulse-pill .opp-k{ color:var(--text-3); font-size:10.5px; }
+.ov-pulse-pill .opp-nm{ color:var(--text); font-weight:620; }
+.ov-pulse-pill .opp-v{ font-style:normal; font-weight:650; font-variant-numeric:tabular-nums; }
+.ov-pulse-pill.is-share{ color:var(--text); font-weight:600; }
+
+/* ---- 自选页：分组实时涨跌广度条 ---- */
+.wl-breadth{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:2px 2px 8px; padding:7px 11px; border-radius:8px;
+  background:var(--card); border:1px solid var(--line-2);
+}
+.wl-b-left{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px; }
+.wl-b-stat{
+  display:flex; align-items:center; gap:8px; font-size:11px;
+  font-variant-numeric:tabular-nums; flex-wrap:wrap;
+}
+.wl-b-stat em{ font-style:normal; font-weight:600; }
+.wl-b-yld{ color:var(--dividend); font-weight:620; }
+.wl-b-bar{ display:flex; height:4px; border-radius:999px; overflow:hidden; gap:1.5px; }
+.wl-b-bar .is-up{ background:var(--up); }
+.wl-b-bar .is-flat{ background:var(--text-3); opacity:.4; }
+.wl-b-bar .is-dn{ background:var(--down); }
+.wl-b-lead{
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  padding:4px 8px; border-radius:6px; border:1px solid var(--line-2);
+  background:var(--card-2); font-size:11px; color:var(--text-2); cursor:pointer;
+  white-space:nowrap;
+}
+.wl-b-lead b{ font-variant-numeric:tabular-nums; }
+
+/* ---- 日历：年度月度节奏洞察条 & 回到今天高亮 ---- */
+.cal-today-btn.is-accent{
+  color:var(--dividend); font-weight:650;
+}
+.ann-rhythm-card{ margin:10px 0 12px; padding:11px 12px; }
+.ann-rhythm-grid{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+}
+.rhy-cell{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;
+  min-width:0;
+}
+.rhy-k{ font-size:10.5px; color:var(--text-3); white-space:nowrap; }
+.rhy-v{ font-size:12px; font-weight:680; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rhy-dots{ display:flex; align-items:center; gap:2.5px; height:16px; }
+.rhy-dot{ width:5px; height:5px; border-radius:50%; background:var(--fill); border:1px solid var(--line-2); }
+.rhy-dot.on{ background:var(--receipt-red); border-color:var(--receipt-red); }
+
+/* ---- 分红汇总：里程碑速览 & 年度同比 YoY ---- */
+.ds-ms-strip{
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+  padding:10px 8px; margin-bottom:12px;
+}
+.ds-ms-cell{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px;
+  padding:4px 2px; border:none; background:transparent; min-width:0;
+}
+.ds-ms-cell.is-btn{ cursor:pointer; border-radius:6px; }
+.ds-ms-cell.is-btn:hover{ background:var(--fill); }
+.ds-ms-k{
+  font-size:10px; color:var(--text-3); max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ds-ms-v{ font-size:13.5px; font-weight:720; color:var(--text); font-variant-numeric:tabular-nums; }
+.ds-yoy{
+  display:inline-block; margin-left:6px; padding:1px 5px; border-radius:4px;
+  font-style:normal; font-size:10px; font-weight:650; font-variant-numeric:tabular-nums;
+}
+.ds-yoy.is-up{ color:var(--receipt-red); background:rgba(217,45,32,.12); }
+.ds-yoy.is-dn{ color:var(--down); background:rgba(16,185,129,.12); }
+
+/* ---- 组合战报弹层 & 快捷键帮助 ---- */
+.share-sheet{ display:flex; flex-direction:column; gap:12px; }
+.sc-poster{
+  border-radius:14px; padding:18px;
+  background:linear-gradient(155deg,#0B1220 0%,#070A12 58%,#111827 100%);
+  color:#F8FAFC; border:1px solid rgba(255,255,255,.14);
+}
+.sc-poster-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.sc-brand{ font-size:16px; font-weight:760; letter-spacing:.02em; }
+.sc-sub{ font-size:11px; color:#94A3B8; margin-top:2px; }
+.sc-pill{
+  font-size:10.5px; padding:2px 8px; border-radius:999px;
+  background:rgba(255,255,255,.10); color:#E2E8F0; white-space:nowrap;
+}
+.sc-hero{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,.10); }
+.sc-hero-r{ text-align:right; }
+.sc-lbl{ display:block; font-size:10.5px; color:#94A3B8; margin-bottom:3px; }
+.sc-big{ font-size:28px; font-weight:780; color:#FF5A3C; font-variant-numeric:tabular-nums; }
+.sc-yld{ font-size:21px; font-weight:740; color:#F8FAFC; font-variant-numeric:tabular-nums; }
+.sc-kpis{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.10); }
+.sc-kpis span{ display:block; font-size:10.5px; color:#94A3B8; }
+.sc-kpis b{ font-size:14.5px; font-weight:700; color:#F8FAFC; font-variant-numeric:tabular-nums; }
+.sc-kpis b.c-receipt{ color:#FF4D4F; }
+.sc-top{ padding:12px 0 6px; }
+.sc-top-row{
+  display:grid; grid-template-columns:68px minmax(0,1fr) 42px; align-items:center; gap:8px;
+  font-size:11.5px; margin-top:6px;
+}
+.sc-top-row span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#E2E8F0; }
+.sc-top-bar{ height:6px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+.sc-top-bar i{ display:block; height:100%; background:#FF5A3C; border-radius:999px; }
+.sc-top-row b{ text-align:right; font-variant-numeric:tabular-nums; font-size:11px; color:#F8FAFC; }
+.sc-foot{
+  margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.08);
+  display:flex; justify-content:space-between; font-size:10.5px; color:#94A3B8;
+}
+.sc-foot b{ color:#38BDF8; }
+.sc-mask-row{
+  display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-2); cursor:pointer;
+}
+.sc-mask-row input{ width:16px; height:16px; accent-color:var(--dividend); }
+.sc-actions{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.sc-actions .btn-block{ margin:0; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:13px; }
+.kb-list{ display:flex; flex-direction:column; gap:8px; }
+.kb-row{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 10px; border-radius:8px; background:var(--card-2); border:1px solid var(--line-2);
+  font-size:12.5px; color:var(--text-2);
+}
+.kb-row kbd{
+  font-family:var(--mono); font-size:11px; font-weight:650;
+  padding:2px 7px; border-radius:5px;
+  background:var(--card); border:1px solid var(--line); color:var(--text);
+  white-space:nowrap;
+}
+
+@media(max-width:360px){
+  .an-health-body{ gap:12px; }
+  .an-ring-wrap, .an-ring-svg{ width:72px; height:72px; flex-basis:72px; }
+  .drip-box .v{ font-size:16px; }
+  .ann-rhythm-grid{ gap:4px; }
+  .rhy-v{ font-size:11px; }
+  .ds-ms-v{ font-size:12px; }
+  .sc-big{ font-size:24px; }
+}
+
 
 /* ==================== 手动主题（build 自动派生，勿手改） ====================
  * 由「浅色 :root」与「@media (prefers-color-scheme: dark) 里的 :root」各复制一份，
@@ -17968,6 +18251,8 @@ XJ.ui = (function () {
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     galaxy: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(32 12 12)" opacity=".6"/>',
     list: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+    share: '<path d="M4 12v7a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-7"/><path d="M12 3.5v12M7.8 7.7 12 3.5l4.2 4.2"/>',
+    keyboard: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M6.5 13h.01M10 13h.01M13.5 13h.01M17 13h.01M8.5 16h7"/>',
     cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z"/>',
 
     /* ---- 底部 Tab 填充式图标（SpaceX 航天实底几何字形，currentColor 着色） ---- */
@@ -19689,6 +19974,33 @@ XJ.views.overview = (function () {
     return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
   }
 
+  /* ---------------- 持仓亮点脉冲条（今日领涨 / 息率之王 / 生成战报） ---------------- */
+  function pulseStrip(st, all) {
+    if (!all || !all.length) return '';
+    var withChg = all.filter(function (h) { return h.changePct !== null && h.changePct !== undefined && isFinite(h.changePct); });
+    var topGainer = withChg.length ? withChg.slice().sort(function (a, b) { return b.changePct - a.changePct; })[0] : null;
+    var withYld = all.filter(function (h) { return h.dividendYield !== null && h.dividendYield !== undefined && isFinite(h.dividendYield) && h.dividendYield > 0; });
+    var topYld = withYld.length ? withYld.slice().sort(function (a, b) { return b.dividendYield - a.dividendYield; })[0] : null;
+
+    var pills = '';
+    if (topGainer) {
+      var up = topGainer.changePct >= 0;
+      pills += '<button type="button" class="ov-pulse-pill" data-act="openSymbol" data-symbol="' + U.esc(topGainer.symbol) + '">' +
+        '<span class="opp-k">' + (up ? '今日领涨' : '今日抗跌') + '</span>' +
+        '<b class="opp-nm">' + U.esc(topGainer.name) + '</b>' +
+        '<em class="opp-v ' + (up ? 'c-up' : 'c-down') + '">' + U.signPct(topGainer.changePct) + '</em></button>';
+    }
+    if (topYld) {
+      pills += '<button type="button" class="ov-pulse-pill" data-act="openSymbol" data-symbol="' + U.esc(topYld.symbol) + '">' +
+        '<span class="opp-k">高息之王</span>' +
+        '<b class="opp-nm">' + U.esc(topYld.name) + '</b>' +
+        '<em class="opp-v c-div">' + U.pct(topYld.dividendYield) + '</em></button>';
+    }
+    pills += '<button type="button" class="ov-pulse-pill is-share" data-act="openShareCard">' +
+      UI.icon('share', 12) + '<span>生成战报</span></button>';
+    return '<div class="ov-pulse-bar" aria-label="组合亮点与快捷操作">' + pills + '</div>';
+  }
+
   function metricInfoOf(h, mode) {
     if (mode === 'marketValue') {
       return { val: h.marketValueCny, label: '市值', text: h.marketValueCny !== null ? U.moneySign(h.marketValueCny, 0) : '—' };
@@ -19827,6 +20139,7 @@ XJ.views.overview = (function () {
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div></div>';
 
     html += allocationStrip(st, all);
+    html += pulseStrip(st, all);
 
     html += '<div class="chips overview-sort" role="group" aria-label="持仓排序">' + [['dividend', '分红'], ['marketValue', '市值'], ['yield', '股价息'], ['costYield', '成本息率'], ['pl', '盈亏']].map(function (o) {
       var selected = st.ui.sortMode === o[0];
@@ -20985,7 +21298,9 @@ XJ.views.calendar = (function () {
       '<div class="ym">' + y + ' 年 ' + m + ' 月</div>' +
       '<button class="icon-btn" data-act="calNext" aria-label="下一个月">' + UI.icon('chevron', 16) + '</button>' +
       '</div>' +
-      '<div style="text-align:center;margin:-6px 0 10px"><button class="tiny cal-today-btn" data-act="calToday">RETURN TO TODAY // 回今天</button></div>' +
+      '<div style="text-align:center;margin:-6px 0 10px"><button class="tiny cal-today-btn' +
+      ((y !== U.yearOf(U.today()) || m !== U.monthOf(U.today()) || (st.ui.selDate && st.ui.selDate !== U.today())) ? ' is-accent' : '') +
+      '" data-act="calToday">回到今天</button></div>' +
       '<div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>' +
       '<div class="cal-grid">' + monthGrid(visibleMonth, st.ui.selDate, pnl.byDate, mode, st.ui.calPnlDate) + '</div>' +
       '<div class="cal-legend">' +
@@ -21162,6 +21477,33 @@ XJ.views.calendar = (function () {
       '</div><div class="bar-legend forecast-company-legend">' + legendHtml + '</div></div>';
   }
 
+  /* ---------------- 年度月度分红节奏洞察条（高峰月 / 有息月矩阵 / 均匀度） ---------------- */
+  function annualRhythmStrip(monthTotals, year) {
+    var vals = (monthTotals || []).map(function (v) { return Math.max(0, Number(v) || 0); });
+    var total = U.sum(vals, function (v) { return v; });
+    if (!(total > 0)) return '';
+    var activeCnt = 0, peakIdx = 0, peakVal = 0;
+    vals.forEach(function (v, i) {
+      if (v > 0) activeCnt++;
+      if (v > peakVal) { peakVal = v; peakIdx = i; }
+    });
+    /* 均匀度：1 - 归一化 HHI，均匀分布在 12 个月 = 100 分，全部集中 1 个月 = 0 分 */
+    var hhi = U.sum(vals, function (v) { var w = v / total; return w * w; });
+    var evenScore = Math.round(U.clamp((1 - (hhi - 1 / 12) / (1 - 1 / 12)) * 100, 0, 100));
+    var dots = vals.map(function (v, i) {
+      return '<i class="rhy-dot' + (v > 0 ? ' on' : '') + '" title="' + (i + 1) + '月 ' + U.moneySign(v, 0) + '"></i>';
+    }).join('');
+    return '<section class="card ann-rhythm-card" aria-label="' + year + '年月度分红节奏">' +
+      '<div class="ann-rhythm-grid">' +
+      '<div class="rhy-cell"><span class="rhy-k">高峰月</span>' +
+      '<b class="rhy-v">' + (peakIdx + 1) + '月 · <span class="c-receipt">' + U.moneySign(peakVal, 0) + '</span></b></div>' +
+      '<div class="rhy-cell"><span class="rhy-k">有息月份 ' + activeCnt + '/12</span>' +
+      '<span class="rhy-dots" aria-hidden="true">' + dots + '</span></div>' +
+      '<div class="rhy-cell"><span class="rhy-k">现金流均匀度</span>' +
+      '<b class="rhy-v">' + evenScore + ' 分</b></div>' +
+      '</div></section>';
+  }
+
   function renderForecast(st, av, forecast, isCurYear, curMonth) {
     var first = forecast.byMonth.findIndex(function (rows) { return rows.length; }) + 1;
     var selected = st.ui.annualMonth || (isCurYear ? curMonth : first || 1);
@@ -21208,6 +21550,7 @@ XJ.views.calendar = (function () {
       '<div class="annual-forecast-total' + (first ? '' : ' is-empty') + '">' + (first ? XJ.calc.dividendAmountText(forecast.amounts) : '暂无预测数据') + '</div>' +
       (av.count ? '<div class="tiny">已登记 <b class="c-receipt">' + XJ.calc.dividendAmountText(av.amounts) + '</b></div>' : '') + '</div>';
     html += forecastBars(st, av, forecast, receivedMonths, selected, monthBySym, barSyms, colorOfSym);
+    html += annualRhythmStrip(forecast.monthAmounts.map(function (a, i) { return a.total + av.months[i]; }), av.year);
     html += '<div class="section-title annual-forecast-heading"><span>' + selected + '月预计到账</span>' +
       (monthRows.length ? '<strong>' + XJ.calc.dividendAmountText(forecast.monthAmounts[selected - 1]) + '</strong>' : '') + '</div>' +
       (monthRows.length ? forecastDetail(st, monthRows, colorOfSym) : '<div class="card tiny forecast-empty">暂无预测数据</div>');
@@ -21282,6 +21625,7 @@ XJ.views.calendar = (function () {
       '<span><i style="background:var(--dividend)"></i>选中月</span>' +
       '</div>' +
       '</div>';
+    html += annualRhythmStrip(av.months, year);
 
     /* 月度明细 */
     var monthRecords = av.records.filter(function (r) { return U.monthOf(r.exDividendDate) === selMonth; });
@@ -21827,16 +22171,72 @@ XJ.views.divsummary = (function () {
       }).join('');
   }
 
+  /* ---------------- 里程碑速览（月均实收 / 单笔最高 / 同比增速 YoY） ---------------- */
+  function milestoneStrip(sum, st) {
+    if (!sum || !sum.count) return '';
+    var allRecs = [];
+    (sum.bySymbolList || []).forEach(function (g) {
+      (g.records || []).forEach(function (r) { allRecs.push(r); });
+    });
+    var monthsSpan = 12;
+    if (sum.years && sum.years.length > 1) {
+      monthsSpan = sum.years.length * 12;
+    } else if (st.ui.divsumRange === 'year' || !st.ui.divsumRange) {
+      monthsSpan = Math.max(1, U.monthOf(U.today()) || 1);
+    }
+    var monthlyAvg = (!sum.amounts.missing && sum.amounts.total > 0) ? sum.amounts.total / monthsSpan : 0;
+
+    var maxRec = null, maxCny = -1;
+    allRecs.forEach(function (r) {
+      var a = XJ.calc.dividendAmounts(st.state, [r], true).total || 0;
+      if (a > maxCny) { maxCny = a; maxRec = r; }
+    });
+
+    var yoyHtml = '';
+    if (sum.years && sum.years.length >= 2 && !sum.amounts.missing) {
+      var yCur = sum.years[0], yPrev = sum.years[1];
+      var vCur = sum.byYear[yCur] || 0, vPrev = sum.byYear[yPrev] || 0;
+      var yoy = vPrev > 0 ? (vCur - vPrev) / vPrev * 100 : null;
+      yoyHtml = '<div class="ds-ms-cell">' +
+        '<span class="ds-ms-k">' + yCur + ' 同比 ' + yPrev + '</span>' +
+        '<b class="ds-ms-v ' + (yoy === null ? '' : (yoy >= 0 ? 'c-receipt' : 'c-down')) + '">' +
+        (yoy === null ? '—' : U.signPct(yoy, 1)) + '</b></div>';
+    } else {
+      var avgRec = (!sum.amounts.missing && sum.count > 0) ? sum.amounts.total / sum.count : 0;
+      yoyHtml = '<div class="ds-ms-cell">' +
+        '<span class="ds-ms-k">平均每笔</span>' +
+        '<b class="ds-ms-v c-receipt">' + (avgRec > 0 ? U.moneySign(avgRec, 0) : '—') + '</b></div>';
+    }
+
+    var maxCell = maxRec
+      ? '<button type="button" class="ds-ms-cell is-btn" data-act="openSymbol" data-symbol="' + U.esc(maxRec.symbol) + '">' +
+        '<span class="ds-ms-k">单笔最高 · ' + U.esc(st.symbolName(maxRec.symbol)) + '</span>' +
+        '<b class="ds-ms-v c-receipt">' + U.moneySign(maxCny, 0) + '</b></button>'
+      : '<div class="ds-ms-cell"><span class="ds-ms-k">单笔最高</span><b class="ds-ms-v">—</b></div>';
+
+    return '<div class="card ds-ms-strip" aria-label="分红里程碑速览">' +
+      '<div class="ds-ms-cell"><span class="ds-ms-k">折算月均</span>' +
+      '<b class="ds-ms-v c-receipt">' + (monthlyAvg > 0 ? U.moneySign(monthlyAvg, 0) : '—') + '</b></div>' +
+      maxCell + yoyHtml + '</div>';
+  }
+
   /* ---------------- 按年（原「发现 · 股息统计」的年度汇总，搬到这里） ----------------
      区间跨 2 个自然年以上才有意义，单年区间不占版面。 */
   function yearBars(sum) {
     if (sum.years.length < 2) return '';
     var max = Math.max.apply(null, sum.years.map(function (y) { return sum.byYear[y]; }).concat([1]));
-    var rows = sum.years.map(function (y) {
+    var rows = sum.years.map(function (y, idx) {
         var amt = sum.byYear[y];
         var w = Math.max(2, amt / max * 100);
+        var prevY = sum.years[idx + 1];
+        var prevAmt = prevY !== undefined ? (sum.byYear[prevY] || 0) : null;
+        var yoyTag = '';
+        if (prevAmt !== null && prevAmt > 0) {
+          var yoy = (amt - prevAmt) / prevAmt * 100;
+          yoyTag = '<em class="ds-yoy ' + (yoy >= 0 ? 'is-up' : 'is-dn') + '">' + U.signPct(yoy, 1) + '</em>';
+        }
         return '<div class="ds-year">' +
-          '<div class="ds-year-top"><span>' + y + ' 年</span>' +
+          '<div class="ds-year-top"><span>' + y + ' 年' + yoyTag + '</span>' +
           '<span class="c-div ds-year-amt" data-anim="B">' + U.moneySign(amt) + '</span></div>' +
           '<div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
           '</div>';
@@ -21882,6 +22282,7 @@ XJ.views.divsummary = (function () {
     }
 
     html += hero(sum, fun);
+    html += milestoneStrip(sum, st);
 
     if (sum.count) {
       html += symList(sum, st);
@@ -22983,6 +23384,49 @@ XJ.views.watchlist = (function () {
       '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
 
+  /* ---------------- 当前分组实时涨跌广度条（涨/平/跌 + 组均息率 + 今日领涨） ---------------- */
+  function breadthStrip(st, rows) {
+    if (!rows || rows.length < 2) return '';
+    var up = 0, flat = 0, dn = 0;
+    var best = null, bestChg = -Infinity;
+    var yldSum = 0, yldCnt = 0;
+    var ctx = sortCtx(st);
+    rows.forEach(function (it) {
+      var q = quoteOf(it.symbol);
+      if (q && q.price != null && q.prevClose != null && q.prevClose > 0) {
+        var chg = (q.price - q.prevClose) / q.prevClose * 100;
+        if (chg > 0.005) up++;
+        else if (chg < -0.005) dn++;
+        else flat++;
+        if (chg > bestChg) { bestChg = chg; best = { symbol: it.symbol, name: st.symbolName(it.symbol), chg: chg }; }
+      }
+      var m = XJ.wlSort.metricsOf(ctx, it.symbol);
+      if (m && typeof m.yld === 'number' && isFinite(m.yld) && m.yld > 0) { yldSum += m.yld; yldCnt++; }
+    });
+    var quoted = up + flat + dn;
+    if (!quoted && !yldCnt) return '';
+    var bar = '';
+    if (quoted > 0) {
+      bar = '<div class="wl-b-bar" aria-hidden="true">' +
+        (up > 0 ? '<i class="is-up" style="flex-grow:' + up + '"></i>' : '') +
+        (flat > 0 ? '<i class="is-flat" style="flex-grow:' + flat + '"></i>' : '') +
+        (dn > 0 ? '<i class="is-dn" style="flex-grow:' + dn + '"></i>' : '') +
+        '</div>';
+    }
+    return '<div class="wl-breadth" aria-label="分组涨跌广度">' +
+      '<div class="wl-b-left">' +
+      '<span class="wl-b-stat">' +
+      '<em class="c-up">涨 ' + up + '</em>' +
+      '<em class="muted">平 ' + flat + '</em>' +
+      '<em class="c-down">跌 ' + dn + '</em>' +
+      (yldCnt > 0 ? '<span class="wl-b-yld">均息 ' + (yldSum / yldCnt).toFixed(2) + '%</span>' : '') +
+      '</span>' + bar + '</div>' +
+      (best ? '<button type="button" class="wl-b-lead" data-act="wlOpenSymbol" data-sym="' + U.esc(best.symbol) + '">' +
+        '<span>领涨 ' + U.esc(best.name) + '</span>' +
+        '<b class="' + (best.chg >= 0 ? 'c-up' : 'c-down') + '">' + U.signPct(best.chg) + '</b></button>' : '') +
+      '</div>';
+  }
+
   function render() {
     var st = XJ.store;
     var groups = st.wlGroups();
@@ -23011,6 +23455,7 @@ XJ.views.watchlist = (function () {
     /* 主动预取前 N 只分位数据：ensurePctData 对已就绪条目为 O(1) 跳过，
        能避免未排序状态下首屏卡片因 IO 延迟或空占位一直缺分位。 */
     prepPct(rows.slice(0, PCT_PREFETCH));
+    html += breadthStrip(st, rows);
     html += listHtml(st, cur, rows);
     return html;
   }
@@ -24088,6 +24533,71 @@ XJ.views.mine = (function () {
 XJ.views.analysis = (function () {
   var U = XJ.util, UI = XJ.ui, C = XJ.views.common;
 
+  /* ---------------- 组合健康体检仪（0–100 分 + 4 维诊断） ---------------- */
+  function healthScoreCard(an, s) {
+    var cc = an.concentration || {};
+    var top1 = Number(cc.top1) || 0;
+    var hhi = cc.hhi === null || cc.hhi === undefined ? 0.5 : Number(cc.hhi);
+    var divScore = top1 <= 20 ? 25 : Math.max(4, Math.round(25 - (top1 - 20) * 0.42 - Math.max(0, hhi - 0.15) * 18));
+    divScore = U.clamp(divScore, 0, 25);
+
+    var yld = s.marketYield === null || s.marketYield === undefined ? null : Number(s.marketYield);
+    var yldScore = 10;
+    if (yld !== null) {
+      if (yld >= 3 && yld <= 7) yldScore = 25;
+      else if (yld < 3) yldScore = U.clamp(Math.round(8 + (yld / 3) * 17), 4, 24);
+      else yldScore = U.clamp(Math.round(25 - (yld - 7) * 2.2), 10, 24);
+    }
+
+    var mktCnt = (an.byAssetType || []).length;
+    var mktScore = mktCnt >= 3 ? 25 : (mktCnt === 2 ? 19 : (mktCnt === 1 ? 13 : 0));
+
+    var pnlCnt = (an.gainCount || 0) + (an.lossCount || 0);
+    var winRate = pnlCnt > 0 ? (an.gainCount || 0) / pnlCnt : 0.5;
+    var uPct = s.totalUnrealizedPct === null || s.totalUnrealizedPct === undefined ? 0 : Number(s.totalUnrealizedPct);
+    var pnlScore = U.clamp(Math.round(winRate * 15 + U.clamp((uPct + 15) / 30, 0, 1) * 10), 4, 25);
+
+    var total = divScore + yldScore + mktScore + pnlScore;
+    var grade = total >= 82 ? '优秀' : (total >= 64 ? '良好' : '需关注');
+    var gradeCls = total >= 82 ? 'is-good' : (total >= 64 ? 'is-mid' : 'is-warn');
+
+    var dims = [
+      { key: '分散度', val: divScore, tip: '单只最大 ' + top1.toFixed(1) + '%' },
+      { key: '股息均衡', val: yldScore, tip: yld === null ? '待同步' : '息率 ' + yld.toFixed(2) + '%' },
+      { key: '市场多元', val: mktScore, tip: mktCnt + ' 类品种' },
+      { key: '盈利安全', val: pnlScore, tip: pnlCnt ? ('盈利 ' + an.gainCount + '/' + pnlCnt) : '待行情' },
+    ];
+    var lowest = dims.slice().sort(function (a, b) { return a.val - b.val; })[0];
+    var advice = total >= 82
+      ? '组合分散度、股息率与跨市场结构均较均衡，继续保持纪律再平衡。'
+      : ('短板在「' + lowest.key + '」（' + lowest.tip + '），可优先关注并逐步优化。');
+
+    var r = 34, circ = 2 * Math.PI * r;
+    var dash = (total / 100) * circ;
+    return '<section class="card an-health-card" aria-label="组合健康体检仪">' +
+      '<div class="card-head" style="margin-bottom:10px"><h2>组合健康体检</h2>' +
+      '<span class="an-grade-pill ' + gradeCls + '">' + grade + '</span></div>' +
+      '<div class="an-health-body">' +
+      '<div class="an-ring-wrap">' +
+      '<svg viewBox="0 0 84 84" class="an-ring-svg" aria-hidden="true">' +
+      '<circle cx="42" cy="42" r="' + r + '" fill="none" stroke="var(--fill)" stroke-width="7"/>' +
+      '<circle cx="42" cy="42" r="' + r + '" fill="none" class="an-ring-val ' + gradeCls + '" stroke-width="7" ' +
+      'stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 42 42)"/>' +
+      '</svg>' +
+      '<div class="an-ring-txt"><b>' + total + '</b><span>/ 100</span></div>' +
+      '</div>' +
+      '<div class="an-dims">' +
+      dims.map(function (d) {
+        return '<div class="an-dim">' +
+          '<div class="an-dim-top"><span>' + d.key + '</span><em>' + d.val + '/25</em></div>' +
+          '<div class="an-dim-bar"><i style="width:' + (d.val / 25 * 100).toFixed(0) + '%"></i></div>' +
+          '</div>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="an-health-tip">' + UI.icon('spark', 12) + '<span>' + U.esc(advice) + '</span></div>' +
+      '</section>';
+  }
+
   function render() {
     var st = XJ.store;
     var acc = st.acc();
@@ -24114,7 +24624,9 @@ XJ.views.analysis = (function () {
     /* ② 总资产（深色卡） */
     var unrealized = s.totalUnrealized;
     html += '<div class="hero-dark" style="margin-bottom:12px">' +
-      '<div class="hd-status"><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</div>' +
+      '<div class="hd-status" style="justify-content:space-between;flex-wrap:wrap">' +
+      '<span><span class="hd-tag">NET ASSET</span>当前总资产（基于 ' + U.esc(priceDate) + ' 价格）</span>' +
+      '<button type="button" class="hd-share-btn" data-act="openShareCard">' + UI.icon('share', 12) + ' 战报</button></div>' +
       '<div class="hd-amount" data-anim="S"><span class="cur">¥</span>' + U.money(s.totalMarketValue) + '</div>' +
       (delta
         ? '<div class="hd-status" style="margin-top:6px">较上次记录 <b>' + U.signMoney(delta.mv, 0) + '</b>' +
@@ -24137,6 +24649,9 @@ XJ.views.analysis = (function () {
       '<div class="metric"><div class="k">综合股息率</div><div class="v c-div" data-anim="B">' +
       (s.marketYield === null ? '—' : U.pct(s.marketYield)) + '</div><div class="s">预测分红/市值</div></div>' +
       '</div>';
+
+    /* ③b 组合健康体检仪（0–100 分 + 4 维诊断） */
+    html += healthScoreCard(an, s);
 
     /* ④ 资产走势（与首页同一张卡：持仓市值 / 净资产 / 收益率，区间/粒度/指数/收起齐全）
        控件状态用独立实例（ns='an'），不会与首页那张互相影响。
@@ -24708,8 +25223,30 @@ XJ.views.symbol = (function () {
       steps[steps.length - 1].year + ' 财年股息率 ' + (current === null ? '—' : U.pct(current)) +
       (hkTax > 0 ? '（扣' + Math.round(hkTax * 100) + '%税）' : '') +
       (fiscalFolded ? ' · 点标题展开查看' : '') + '</p>';
-    if (fiscalFolded) return head + summary + '</section>';
-    return head + summary +
+    /* 连续分红年数 & 复合增长率 CAGR 徽章 */
+    var consec = 1;
+    for (var ci = steps.length - 1; ci > 0; ci--) {
+      if (steps[ci].year - steps[ci - 1].year === 1 && steps[ci].perShare > 0 && steps[ci - 1].perShare > 0) consec++;
+      else break;
+    }
+    var badges = '<div class="sym-div-badges">';
+    badges += '<span class="sym-dbadge">连续分红 <b>' + consec + '</b> 年</span>';
+    if (steps.length >= 3) {
+      var lookback = Math.min(5, steps.length - 1);
+      var sEnd = steps[steps.length - 1];
+      var sBeg = steps[steps.length - 1 - lookback];
+      var spanY = sEnd.year - sBeg.year;
+      if (spanY >= 2 && sBeg.perShare > 0 && sEnd.perShare > 0) {
+        var cagr = (Math.pow(sEnd.perShare / sBeg.perShare, 1 / spanY) - 1) * 100;
+        if (isFinite(cagr) && Math.abs(cagr) < 200) {
+          badges += '<span class="sym-dbadge' + (cagr >= 0 ? ' is-up' : ' is-dn') + '">近 ' + spanY + ' 年复合 <b>' +
+            (cagr >= 0 ? '+' : '') + cagr.toFixed(1) + '%/年</b></span>';
+        }
+      }
+    }
+    badges += '</div>';
+    if (fiscalFolded) return head + badges + summary + '</section>';
+    return head + badges + summary +
       steps.slice().reverse().map(function (s) {
         return '<details><summary><b>' + s.year + '</b><i><em style="width:' +
           (max ? s.perShare / max * 100 : 0) + '%"></em></i><strong>' + U.money(s.perShare, 4) + '</strong></summary>' +
@@ -24722,6 +25259,102 @@ XJ.views.symbol = (function () {
               ' /股 · ' + U.esc(p.assignProgress || '状态待核实') + ' · 公告 ' + U.esc(p.planNoticeDate || p.noticeDate || '待补') + '</p>';
           }).join('') + '</details>';
       }).join('') + '</section>';
+  }
+
+  function range52wHtml(st, symbol, price) {
+    if (!(price > 0)) return '';
+    var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st.state, symbol) : null;
+    if (!closes || closes.length < 20) return '';
+    var cutoff = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+    var lo = Infinity, hi = -Infinity, cnt = 0;
+    for (var i = 0; i < closes.length; i++) {
+      var row = closes[i];
+      if (!row || row.length < 2 || row[0] < cutoff) continue;
+      var v = U.num(row[1]);
+      if (v !== null && v > 0) {
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+        cnt++;
+      }
+    }
+    if (cnt < 20 || !(hi > lo)) return '';
+    if (price < lo) lo = price;
+    if (price > hi) hi = price;
+    var pct = U.clamp((price - lo) / (hi - lo) * 100, 0, 100);
+    var dec = price >= 100 ? 2 : 3;
+    return '<div class="sym-52w" aria-label="52周价格区间">' +
+      '<div class="sym-52w-hd"><span>52周区间</span><span>当前处于 <b>' + Math.round(pct) + '%</b> 位置</span></div>' +
+      '<div class="sym-52w-bar"><i style="width:' + pct.toFixed(1) + '%"></i><u style="left:' + pct.toFixed(1) + '%"></u></div>' +
+      '<div class="sym-52w-ft"><span>低 ' + U.money(lo, dec) + '</span><span>高 ' + U.money(hi, dec) + '</span></div>' +
+      '</div>';
+  }
+
+  function calcDrip(h, price, years) {
+    var y = (years === 5 || years === 10 || years === 20) ? years : 10;
+    var r = Math.min(0.25, Math.max(0, h.annualPerShare / price));
+    var baseDiv = h.qty * h.annualPerShare;
+    var cashTotal = baseDiv * y;
+    var dripShares = h.qty * Math.pow(1 + r, y);
+    var dripDiv = dripShares * h.annualPerShare;
+    var gainPct = baseDiv > 0 ? (dripDiv - baseDiv) / baseDiv * 100 : 0;
+    return { years: y, ratePct: r * 100, baseDiv: baseDiv, cashTotal: cashTotal, dripShares: dripShares, dripDiv: dripDiv, gainPct: gainPct };
+  }
+
+  function dripCard(symbol, st, h, price) {
+    if (!h || !(h.qty > 0 && h.annualPerShare > 0 && price > 0)) return '';
+    var map = (st.ui && st.ui.dripYearsMap) || {};
+    var years = map[symbol] || 10;
+    var d = calcDrip(h, price, years);
+    var presets = [5, 10, 20];
+    var ratioBar = d.dripDiv > 0 ? U.clamp(d.baseDiv / d.dripDiv * 100, 10, 95) : 50;
+    return '<section class="card drip-card" data-drip-sym="' + U.esc(symbol) + '" aria-label="股息复利雪球推演">' +
+      '<div class="drip-head">' +
+      '<span class="drip-title">红利再投 · DRIP 复利雪球</span>' +
+      '<div class="drip-seg" role="group" aria-label="推演年限">' +
+      presets.map(function (yv) {
+        return '<button type="button" class="' + (yv === d.years ? 'active' : '') + '" data-act="setDripYears" data-symbol="' +
+          U.esc(symbol) + '" data-y="' + yv + '">' + yv + '年</button>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="drip-grid">' +
+      '<div class="drip-box"><span class="k">仅领现金 · 第<em data-drip-y>' + d.years + '</em>年分红</span>' +
+      '<b class="v" data-drip-base>' + U.moneySign(d.baseDiv, 0) + '</b>' +
+      '<span class="s" data-drip-cash>累计现金 ' + U.moneySign(d.cashTotal, 0) + '</span></div>' +
+      '<div class="drip-box is-drip"><span class="k">红利再投 · 第<em data-drip-y2>' + d.years + '</em>年分红</span>' +
+      '<b class="v c-receipt" data-drip-val>' + U.moneySign(d.dripDiv, 0) + '</b>' +
+      '<span class="s" data-drip-gain>年分红 +' + d.gainPct.toFixed(0) + '% · 约 ' + U.qtyText(Math.round(d.dripShares)) + ' 股</span></div>' +
+      '</div>' +
+      '<div class="drip-bar" aria-hidden="true">' +
+      '<i class="db-base" style="width:' + ratioBar.toFixed(1) + '%"></i>' +
+      '<i class="db-bonus" style="width:' + (100 - ratioBar).toFixed(1) + '%"></i></div>' +
+      '<div class="tiny drip-note">按当前股价息率 ' + d.ratePct.toFixed(2) + '% 静态恒定测算（不含股价涨跌），仅作复利直觉参考。</div>' +
+      '</section>';
+  }
+
+  function updateDrip(symbol, years) {
+    var card = document.querySelector('.drip-card[data-drip-sym="' + symbol + '"]');
+    if (!card) return;
+    var st = XJ.store;
+    var h = XJ.calc.holdings(st.state, st.acc()).filter(function (x) { return x.symbol === symbol; })[0];
+    var quote = st.state.quoteCache[symbol];
+    var price = h ? h.price : (quote ? U.num(quote.price) : null);
+    if (!h || !(h.qty > 0 && h.annualPerShare > 0 && price > 0)) return;
+    var d = calcDrip(h, price, Number(years));
+    var ratioBar = d.dripDiv > 0 ? U.clamp(d.baseDiv / d.dripDiv * 100, 10, 95) : 50;
+    var set = function (sel, txt) { var el = card.querySelector(sel); if (el) el.textContent = txt; };
+    set('[data-drip-y]', String(d.years));
+    set('[data-drip-y2]', String(d.years));
+    set('[data-drip-base]', U.moneySign(d.baseDiv, 0));
+    set('[data-drip-cash]', '累计现金 ' + U.moneySign(d.cashTotal, 0));
+    set('[data-drip-val]', U.moneySign(d.dripDiv, 0));
+    set('[data-drip-gain]', '年分红 +' + d.gainPct.toFixed(0) + '% · 约 ' + U.qtyText(Math.round(d.dripShares)) + ' 股');
+    var b1 = card.querySelector('.db-base'), b2 = card.querySelector('.db-bonus');
+    if (b1) b1.style.width = ratioBar.toFixed(1) + '%';
+    if (b2) b2.style.width = (100 - ratioBar).toFixed(1) + '%';
+    var btns = card.querySelectorAll('.drip-seg button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', Number(btns[i].getAttribute('data-y')) === d.years);
+    }
   }
 
   function calcTargetYield(annualPerShare, price, targetPct) {
@@ -24932,10 +25565,12 @@ XJ.views.symbol = (function () {
     } else {
       html += '<div class="tiny" style="margin-top:10px">当前账户下没有该标的的持仓。</div>';
     }
+    html += range52wHtml(st, symbol, price);
     html += '</div>';
 
-    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ 股息率曲线 */
+    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ DRIP 复利雪球 + 股息率曲线 */
     html += targetYieldCard(symbol, st, h, plans, price);
+    html += dripCard(symbol, st, h, price);
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
     html += valuationCard(symbol, st, h);
@@ -25166,7 +25801,7 @@ XJ.views.symbol = (function () {
     return html;
   }
 
-  return { render: render, updateTargetYield: updateTargetYield };
+  return { render: render, updateTargetYield: updateTargetYield, updateDrip: updateDrip };
 })();
 
 
@@ -25425,12 +26060,30 @@ XJ.views.symbol = (function () {
       '<div class="topbar-scan' + (S.ui.busy ? ' is-busy' : '') + '" aria-hidden="true"></div>';
   }
 
+  var payoutDotMemo = { key: '', val: false };
+  function hasUpcomingPayout7() {
+    var today = U.today();
+    var key = S.revision + '|' + today + '|' + S.acc();
+    if (payoutDotMemo.key === key) return payoutDotMemo.val;
+    var has = false;
+    try {
+      var end = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      var evs = C.calendarEvents(S.state, S.acc(), today, end);
+      has = evs.some(function (e) { return e.type === 'payout' && e.date >= today && e.date <= end; });
+    } catch (e) { has = false; }
+    payoutDotMemo = { key: key, val: has };
+    return has;
+  }
+
   function tabsHtml() {
     if (S.ui.subPage) return '';
+    var calDot = hasUpcomingPayout7();
     return tabOrderList().map(function (t) {
       var act = S.ui.tab === t.id;
+      var dot = (t.id === 'calendar' && calDot) ? '<i class="tab-dot" title="7天内有分红派息" aria-hidden="true"></i>' : '';
       return '<button class="tab' + (act ? ' active' : '') + '" data-act="gotoTab" data-tab="' + t.id + '" aria-label="' + t.label + '"' + (act ? ' aria-current="page"' : '') + '>' +
         '<i class="tab-laser" aria-hidden="true"></i>' +
+        dot +
         UI.icon(t.icon, 22) +
         '<span>' + t.label + '</span></button>';
     }).join('');
@@ -26892,6 +27545,219 @@ XJ.views.symbol = (function () {
     applyTargetYield(node.getAttribute('data-symbol'), node.value);
   });
 
+  UI.on('setDripYears', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    var y = Number(node.getAttribute('data-y')) || 10;
+    if (!sym) return;
+    haptic(6);
+    if (!S.ui.dripYearsMap) S.ui.dripYearsMap = {};
+    S.ui.dripYearsMap[sym] = y;
+    if (XJ.views.symbol && typeof XJ.views.symbol.updateDrip === 'function') {
+      XJ.views.symbol.updateDrip(sym, y);
+    }
+  });
+
+  /* ==================== 组合战报卡片（隐私脱敏 + Canvas PNG + 复制文本） ==================== */
+  var shareMaskOn = false;
+  function buildShareData() {
+    var acc = S.acc();
+    var s = C.summary(S.state, acc);
+    var cov = C.coverage(s.totalPredicted, S.state.expenses, 7);
+    var ySum = C.dividendSummary(S.state, acc, { type: 'year' });
+    var hs = (s.holdings || []).slice().sort(function (a, b) { return (b.marketValueCny || 0) - (a.marketValueCny || 0); });
+    var totalMv = Math.max(0, U.n0(s.totalMarketValue));
+    var top3 = hs.slice(0, 3).map(function (h) {
+      return { name: h.name, pct: totalMv > 0 ? Math.max(0, U.n0(h.marketValueCny)) / totalMv * 100 : 0 };
+    });
+    return {
+      accName: S.accountName(acc),
+      date: U.today(),
+      count: s.count,
+      mv: s.totalMarketValue,
+      yieldPct: s.marketYield,
+      predYear: s.totalPredicted,
+      predMonth: s.totalPredicted / 12,
+      receivedYear: ySum.total || 0,
+      unrealizedPct: s.totalUnrealizedPct,
+      coverPct: Math.round(cov.overallProgress || 0),
+      top3: top3,
+    };
+  }
+  function shareCardInnerHtml(d, masked) {
+    var mvTxt = masked ? '¥ ****' : U.moneySign(d.mv, 0);
+    var predTxt = masked ? '¥ ****' : U.moneySign(d.predYear, 0);
+    var moTxt = masked ? '¥ ****' : U.moneySign(d.predMonth, 0);
+    var recTxt = masked ? '¥ ****' : U.moneySign(d.receivedYear, 0);
+    var yldTxt = d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct);
+    var retTxt = d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct);
+    var topHtml = d.top3.map(function (x) {
+      return '<div class="sc-top-row"><span>' + U.esc(x.name) + '</span>' +
+        '<div class="sc-top-bar"><i style="width:' + U.clamp(x.pct, 2, 100).toFixed(1) + '%"></i></div>' +
+        '<b>' + x.pct.toFixed(1) + '%</b></div>';
+    }).join('');
+    return '<div class="sc-poster-head">' +
+      '<div><div class="sc-brand">自由 · 股息投资战报</div><div class="sc-sub">' + U.esc(d.accName) + ' · ' + U.esc(d.date) + '</div></div>' +
+      '<span class="sc-pill">' + d.count + ' 只持仓</span></div>' +
+      '<div class="sc-hero">' +
+      '<div><span class="sc-lbl">预计年度分红</span><b class="sc-big">' + predTxt + '</b></div>' +
+      '<div class="sc-hero-r"><span class="sc-lbl">综合股息率</span><b class="sc-yld">' + U.esc(yldTxt) + '</b></div>' +
+      '</div>' +
+      '<div class="sc-kpis">' +
+      '<div><span>总市值</span><b>' + mvTxt + '</b></div>' +
+      '<div><span>月均分红</span><b>' + moTxt + '</b></div>' +
+      '<div><span>今年已收</span><b class="c-receipt">' + recTxt + '</b></div>' +
+      '<div><span>浮动盈亏</span><b>' + U.esc(retTxt) + '</b></div>' +
+      '</div>' +
+      (topHtml ? '<div class="sc-top"><div class="sc-lbl">前三大持仓权重</div>' + topHtml + '</div>' : '') +
+      '<div class="sc-foot"><span>生活费覆盖率 <b>' + d.coverPct + '%</b></span><span>ziyou · 仅作个人记录</span></div>';
+  }
+  function shareTextOf(d, masked) {
+    var lines = [
+      '【自由 · 股息投资战报】' + d.accName + ' · ' + d.date,
+      '持仓标的：' + d.count + ' 只',
+      '综合股息率：' + (d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct)),
+      '预计年分红：' + (masked ? '****' : U.moneySign(d.predYear, 0)) + '（月均 ' + (masked ? '****' : U.moneySign(d.predMonth, 0)) + '）',
+      '今年已到账：' + (masked ? '****' : U.moneySign(d.receivedYear, 0)),
+      '浮动盈亏率：' + (d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct)),
+      '生活费覆盖：' + d.coverPct + '%',
+    ];
+    if (d.top3.length) {
+      lines.push('前三大权重：' + d.top3.map(function (x) { return x.name + ' ' + x.pct.toFixed(1) + '%'; }).join(' / '));
+    }
+    return lines.join('\n');
+  }
+  function downloadSharePng(d, masked) {
+    var W = 750, H = 920;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return UI.toast('当前环境不支持生成图片');
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0B1220'); bg.addColorStop(0.55, '#070A12'); bg.addColorStop(1, '#111827');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    // Subtle decorative nebula circles
+    var rad = ctx.createRadialGradient(580, 180, 10, 580, 180, 260);
+    rad.addColorStop(0, 'rgba(56,189,248,0.22)'); rad.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText('自由 · 股息投资战报', 76, 118);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText(d.accName + ' · ' + d.date + ' · ' + d.count + ' 只持仓', 76, 158);
+
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('预计年度分红', 76, 250);
+    ctx.fillStyle = '#FF5A3C'; ctx.font = 'bold 64px system-ui, sans-serif';
+    ctx.fillText(masked ? '¥ ****' : U.moneySign(d.predYear, 0), 76, 326);
+
+    ctx.fillStyle = '#94A3B8'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText('综合股息率', 510, 250);
+    ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 46px system-ui, sans-serif';
+    ctx.fillText(d.yieldPct === null || d.yieldPct === undefined ? '—' : U.pct(d.yieldPct), 510, 316);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.moveTo(76, 378); ctx.lineTo(W - 76, 378); ctx.stroke();
+
+    var kpis = [
+      ['总市值', masked ? '¥ ****' : U.moneySign(d.mv, 0), '#F8FAFC'],
+      ['月均分红', masked ? '¥ ****' : U.moneySign(d.predMonth, 0), '#F8FAFC'],
+      ['今年已收', masked ? '¥ ****' : U.moneySign(d.receivedYear, 0), '#FF4D4F'],
+      ['浮动盈亏', d.unrealizedPct === null || d.unrealizedPct === undefined ? '—' : U.signPct(d.unrealizedPct), '#38BDF8'],
+    ];
+    kpis.forEach(function (k, idx) {
+      var col = idx % 2, row = Math.floor(idx / 2);
+      var x = 76 + col * 320, y = 438 + row * 104;
+      ctx.fillStyle = '#94A3B8'; ctx.font = '20px system-ui, sans-serif'; ctx.fillText(k[0], x, y);
+      ctx.fillStyle = k[2]; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText(k[1], x, y + 44);
+    });
+
+    if (d.top3.length) {
+      ctx.fillStyle = '#94A3B8'; ctx.font = '20px system-ui, sans-serif';
+      ctx.fillText('前三大持仓权重', 76, 668);
+      d.top3.forEach(function (it, idx) {
+        var y = 708 + idx * 42;
+        ctx.fillStyle = '#E2E8F0'; ctx.font = '22px system-ui, sans-serif';
+        ctx.fillText(it.name, 76, y);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(250, y - 16, 330, 14);
+        ctx.fillStyle = '#FF5A3C'; ctx.fillRect(250, y - 16, Math.max(8, 3.3 * U.clamp(it.pct, 0, 100)), 14);
+        ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText(it.pct.toFixed(1) + '%', 602, y);
+      });
+    }
+
+    ctx.fillStyle = '#64748B'; ctx.font = '20px system-ui, sans-serif';
+    ctx.fillText('生活费覆盖率 ' + d.coverPct + '%  ·  仅作个人记录，不构成投资建议', 76, 856);
+    var url = cv.toDataURL('image/png');
+    var a = document.createElement('a');
+    a.href = url; a.download = 'ziyou-report-' + d.date + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    UI.toast('已生成并下载战报图片');
+  }
+  function openShareCard() {
+    shareMaskOn = isPrivacyOn();
+    var d = buildShareData();
+    UI.openSheet({
+      title: '生成组合战报',
+      hist: 'shareCard',
+      html: '<div class="share-sheet">' +
+        '<div class="sc-poster" id="sc-poster">' + shareCardInnerHtml(d, shareMaskOn) + '</div>' +
+        '<label class="sc-mask-row"><input type="checkbox" data-act="toggleShareMask"' + (shareMaskOn ? ' checked' : '') + '>' +
+        '<span>隐藏具体金额（隐私脱敏，仅保留息率与占比）</span></label>' +
+        '<div class="sc-actions">' +
+        '<button type="button" class="btn-block" data-act="downloadSharePng">' + UI.icon('download', 15) + ' 保存高清图片</button>' +
+        '<button type="button" class="btn-block ghost" data-act="copyShareText">' + UI.icon('copy', 15) + ' 复制文本战报</button>' +
+        '</div></div>',
+    });
+  }
+  UI.on('openShareCard', openShareCard);
+  UI.on('toggleShareMask', function (node) {
+    shareMaskOn = !!node.checked;
+    var el = document.getElementById('sc-poster');
+    if (el) el.innerHTML = shareCardInnerHtml(buildShareData(), shareMaskOn);
+  });
+  UI.on('downloadSharePng', function () { haptic(8); downloadSharePng(buildShareData(), shareMaskOn); });
+  UI.on('copyShareText', function () {
+    haptic(6);
+    var txt = shareTextOf(buildShareData(), shareMaskOn);
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      } catch (e) {}
+      UI.toast('已复制文本战报');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { UI.toast('已复制文本战报'); }).catch(fb);
+    } else fb();
+  });
+
+  /* ==================== 快捷键帮助面板（?） ==================== */
+  function openShortcuts() {
+    var rows = [
+      ['⌘K / Ctrl+K', '打开全局快捷命令面板'],
+      ['/', '快速搜索股票与功能'],
+      ['1 – 5', '切换底部 5 个主页面'],
+      ['P', '一键开启 / 关闭隐私模式'],
+      ['T', '一键切换深浅色主题'],
+      ['R', '立即刷新行情与分红'],
+      ['[ / ]', '个股详情页切换上一只 / 下一只'],
+      ['Esc', '关闭弹层或返回上一页'],
+      ['?', '打开本快捷键帮助'],
+    ];
+    UI.openSheet({
+      title: '键盘快捷键',
+      hist: 'shortcuts',
+      html: '<div class="kb-list">' + rows.map(function (r) {
+        return '<div class="kb-row"><kbd>' + U.esc(r[0]) + '</kbd><span>' + U.esc(r[1]) + '</span></div>';
+      }).join('') + '</div>',
+    });
+  }
+  UI.on('openShortcuts', openShortcuts);
+
   /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
   var cmdkState = { open: false, q: '', sel: 0, items: [] };
 
@@ -26906,6 +27772,8 @@ XJ.views.symbol = (function () {
       { group: '快捷操作', title: '刷新全部行情与分红', sub: '同步最新股价与汇率', icon: 'refresh', act: 'refresh', kw: 'sync refresh shuaxin' },
       { group: '快捷操作', title: isPrivacyOn() ? '关闭隐私模式' : '开启隐私模式（隐藏金额）', sub: '快捷键 P', icon: isPrivacyOn() ? 'eye' : 'eyeOff', fn: togglePrivacy, kw: 'privacy hide blur yinsi' },
       { group: '快捷操作', title: '切换深浅主题', sub: '快捷键 T', icon: 'palette', act: 'quickToggleTheme', kw: 'theme dark light zhuti' },
+      { group: '快捷操作', title: '生成组合战报卡片', sub: '支持隐私脱敏与 PNG 导出', icon: 'share', fn: openShareCard, kw: 'share report poster zhanbao' },
+      { group: '快捷操作', title: '查看快捷键说明', sub: '快捷键 ?', icon: 'keyboard', fn: openShortcuts, kw: 'shortcut key help kuaijiejian' },
       { group: '快捷操作', title: '展开 / 收起资产走势', sub: '持仓页预计年度分红卡内嵌图', icon: 'chart', fn: function () {
         var cur = S.ui.nwCollapsed;
         S.setUI({ tab: 'overview', subPage: null, nwCollapsed: !cur });
@@ -30731,6 +31599,7 @@ XJ.views.symbol = (function () {
           if (nx) { e.preventDefault(); nx.click(); }
           return;
         }
+        if (e.key === '?' || (e.shiftKey && e.key === '/')) { e.preventDefault(); openShortcuts(); return; }
         if (k === '/') { e.preventDefault(); openCmdK(); return; }
         if (k === 'p') { togglePrivacy(); return; }
         if (k === 't') {
