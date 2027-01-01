@@ -461,6 +461,128 @@ XJ.views.symbol = (function () {
       }).join('') + '</section>';
   }
 
+  function calcTargetYield(annualPerShare, price, targetPct) {
+    var tp = Math.max(1.5, Math.min(12, Number(targetPct) || 5));
+    var targetPrice = annualPerShare > 0 ? annualPerShare / (tp / 100) : null;
+    var curYield = (annualPerShare > 0 && price > 0) ? annualPerShare / price * 100 : null;
+    var gapPct = (targetPrice !== null && price > 0) ? (targetPrice - price) / price * 100 : null;
+    return {
+      targetPct: tp,
+      targetPrice: targetPrice,
+      curYield: curYield,
+      gapPct: gapPct,
+      reached: gapPct !== null && gapPct >= 0,
+    };
+  }
+
+  function targetYieldData(symbol, st) {
+    var acc = st.acc();
+    var h = XJ.calc.holdings(st.state, acc).filter(function (x) { return x.symbol === symbol; })[0];
+    var plans = XJ.calc.plansOf(st.state, symbol);
+    var quote = st.state.quoteCache[symbol];
+    var price = h ? h.price : (quote ? U.num(quote.price) : null);
+    var hkTax = XJ.calc.hkTaxRate(st.state, symbol);
+    var annual = 0;
+    if (h && h.annualPerShare > 0) {
+      annual = h.annualPerShare;
+    } else {
+      var source = XJ.market.dividendSource(symbol);
+      if (source === 'cn' || source === 'hk') {
+        var steps = XJ.calc.yieldFiscalSteps(plans).filter(function (s) { return s.effectiveFrom <= U.today(); });
+        if (steps.length) annual = steps[steps.length - 1].perShare * XJ.calc.hkNetFactor(st.state, symbol);
+      }
+    }
+    return { annual: annual, price: price, hkTax: hkTax };
+  }
+
+  function defaultTargetPct(annual, price) {
+    if (!(annual > 0 && price > 0)) return 5;
+    var cur = annual / price * 100;
+    return Math.min(12, Math.max(2, Math.ceil((cur + 0.3) * 2) / 2));
+  }
+
+  function targetYieldCard(symbol, st, h, plans, price) {
+    var info = targetYieldData(symbol, st);
+    var annual = info.annual;
+    if (!(annual > 0 && price > 0)) return '';
+    var map = (st.ui && st.ui.targetYieldMap) || {};
+    var targetPct = (map[symbol] !== undefined && map[symbol] !== null)
+      ? Number(map[symbol])
+      : defaultTargetPct(annual, price);
+    var r = calcTargetYield(annual, price, targetPct);
+    var curSym = XJ.market.currencySymbol ? XJ.market.currencySymbol(symbol) : '';
+    var pxDec = r.targetPrice >= 100 ? 2 : 3;
+    var presets = [4, 5, 6, 7, 8];
+    var pillTxt = r.reached ? '已达标' : ('距买点 ' + r.gapPct.toFixed(1) + '%');
+    var gapTxt = r.reached
+      ? ('高于目标价 +' + r.gapPct.toFixed(1) + '%')
+      : ('需回调 ' + Math.abs(r.gapPct).toFixed(1) + '%');
+    return '<section class="card ty-card" data-ty-sym="' + U.esc(symbol) + '" aria-label="目标买点反算">' +
+      '<div class="ty-head">' +
+      '<div class="ty-title">目标买点反算</div>' +
+      '<span class="ty-pill' + (r.reached ? ' is-hit' : '') + '" data-ty-pill>' + U.esc(pillTxt) + '</span>' +
+      '</div>' +
+      '<div class="ty-main">' +
+      '<div class="ty-left">' +
+      '<div class="tiny">目标买入价（税' + (info.hkTax > 0 ? '后' : '前') + '）</div>' +
+      '<div class="ty-price" data-ty-price>' + U.esc(curSym) + U.money(r.targetPrice, pxDec) + '</div>' +
+      '</div>' +
+      '<div class="ty-right">' +
+      '<div class="ty-gap' + (r.reached ? ' is-hit' : '') + '" data-ty-gap>' + U.esc(gapTxt) + '</div>' +
+      '<div class="tiny">现价 ' + U.esc(curSym) + U.money(price, price >= 100 ? 2 : 3) +
+      ' · 当前息率 ' + r.curYield.toFixed(2) + '%</div>' +
+      '</div></div>' +
+      '<div class="ty-chips" role="group" aria-label="快捷目标股息率">' +
+      presets.map(function (v) {
+        var on = Math.abs(r.targetPct - v) < 0.05;
+        return '<button type="button" class="ty-chip' + (on ? ' active' : '') + '" data-act="setTargetYield" data-symbol="' +
+          U.esc(symbol) + '" data-v="' + v + '">' + v + '%</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="ty-ctrl">' +
+      '<input type="range" class="ty-range" min="1.5" max="12" step="0.1" value="' + r.targetPct.toFixed(1) +
+      '" data-input="slideTargetYield" data-symbol="' + U.esc(symbol) + '" aria-label="目标股息率滑块">' +
+      '<label class="ty-input-wrap">' +
+      '<input type="number" class="ty-num" min="1.5" max="12" step="0.1" value="' + r.targetPct.toFixed(1) +
+      '" data-input="inputTargetYield" data-symbol="' + U.esc(symbol) + '" aria-label="目标股息率数值"><span>%</span></label>' +
+      '</div>' +
+      (info.hkTax > 0 ? '<div class="tiny ty-note">已按港股通扣 ' + Math.round(info.hkTax * 100) + '% 股息税后的每股年分红估算</div>' : '') +
+      '</section>';
+  }
+
+  function updateTargetYield(symbol, val) {
+    var card = document.querySelector('.ty-card[data-ty-sym="' + symbol + '"]');
+    if (!card) return;
+    var info = targetYieldData(symbol, XJ.store);
+    if (!(info.annual > 0 && info.price > 0)) return;
+    var r = calcTargetYield(info.annual, info.price, val);
+    var curSym = XJ.market.currencySymbol ? XJ.market.currencySymbol(symbol) : '';
+    var pxDec = r.targetPrice >= 100 ? 2 : 3;
+    var elPrice = card.querySelector('[data-ty-price]');
+    var elPill = card.querySelector('[data-ty-pill]');
+    var elGap = card.querySelector('[data-ty-gap]');
+    var elRange = card.querySelector('.ty-range');
+    var elNum = card.querySelector('.ty-num');
+    if (elPrice) elPrice.textContent = curSym + U.money(r.targetPrice, pxDec);
+    if (elPill) {
+      elPill.textContent = r.reached ? '已达标' : ('距买点 ' + r.gapPct.toFixed(1) + '%');
+      elPill.classList.toggle('is-hit', r.reached);
+    }
+    if (elGap) {
+      elGap.textContent = r.reached
+        ? ('高于目标价 +' + r.gapPct.toFixed(1) + '%')
+        : ('需回调 ' + Math.abs(r.gapPct).toFixed(1) + '%');
+      elGap.classList.toggle('is-hit', r.reached);
+    }
+    if (elRange && document.activeElement !== elRange) elRange.value = r.targetPct.toFixed(1);
+    if (elNum && document.activeElement !== elNum) elNum.value = r.targetPct.toFixed(1);
+    var chips = card.querySelectorAll('.ty-chip');
+    for (var i = 0; i < chips.length; i++) {
+      var cv = Number(chips[i].getAttribute('data-v'));
+      chips[i].classList.toggle('active', Math.abs(r.targetPct - cv) < 0.05);
+    }
+  }
+
   function render() {
     var st = XJ.store;
     var symbol = st.ui.subArg;
@@ -507,7 +629,7 @@ XJ.views.symbol = (function () {
       html += '<div class="card sym-div-hero">' +
         '<div style="display:flex;align-items:flex-start;gap:10px">' +
         '<div style="flex:1;min-width:0">' +
-        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px"><span class="hd-tag is-light">ANNUAL PROJECTION</span>预测年分红</div>' +
+        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px">预测年分红</div>' +
         '<div style="font-size:32px;font-weight:700;letter-spacing:-1px;color:var(--dividend);margin-top:5px;font-variant-numeric:tabular-nums">' +
         U.moneySign(h.predictedDividendCny) + '</div>' +
         '<div class="tiny" style="margin-top:6px;font-variant-numeric:tabular-nums">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
@@ -528,7 +650,9 @@ XJ.views.symbol = (function () {
       (h && h.changePct !== null && h.changePct !== undefined
         ? '<span class="chg ' + (U.direction(h.changePct) === 'flat' ? 'flat' : U.direction(h.changePct)) + '" data-anim="A">' + U.signPct(h.changePct) + '</span>' : '') +
       '</div>' +
-      '<div class="row-s">' + U.esc(XJ.market.displayCode(symbol)) + sig + '</div>' +
+      '<div class="row-s"><button type="button" class="sym-code-copy" data-act="copySymbolCode" data-code="' +
+      U.esc(XJ.market.displayCode(symbol)) + '" title="点击复制股票代码">' +
+      U.esc(XJ.market.displayCode(symbol)) + UI.icon('copy', 11) + '</button>' + sig + '</div>' +
       '</div>' +
       '<div style="text-align:right">' +
       '<div class="row-v ' + U.dirClass(h ? h.changePct : null) + '" data-anim="S">' +
@@ -547,8 +671,8 @@ XJ.views.symbol = (function () {
     }
     html += '</div>';
 
-    /* ★ 股息率曲线（财年口径）—— 紧跟当前市值，位置最醒目。
-       无持仓也照常渲染：这是标的的基本面属性，与是否持有无关。 */
+    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ 股息率曲线 */
+    html += targetYieldCard(symbol, st, h, plans, price);
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
     html += valuationCard(symbol, st, h);
@@ -779,6 +903,6 @@ XJ.views.symbol = (function () {
     return html;
   }
 
-  return { render: render };
+  return { render: render, updateTargetYield: updateTargetYield };
 })();
 
