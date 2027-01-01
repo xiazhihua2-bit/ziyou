@@ -163,8 +163,6 @@
       '<button class="icon-btn sx-hud-btn' + (privacyOn ? ' is-on' : '') + '" data-act="togglePrivacy" title="' +
       (privacyOn ? '关闭隐私模式 (P)' : '隐藏资产金额 (P)') + '" aria-label="' + (privacyOn ? '关闭隐私模式' : '开启隐私模式') +
       '" aria-pressed="' + privacyOn + '">' + UI.icon(privacyOn ? 'eyeOff' : 'eye', 16) + '</button>' +
-      '<button class="icon-btn sx-hud-btn" data-act="replayRocket" title="重播火箭回收动画" aria-label="重播火箭回收动画">' +
-      UI.icon('rocket', 16) + '</button>' +
       '<button class="icon-btn sx-hud-btn" data-act="quickToggleTheme" title="切换深浅主题" aria-label="切换深浅主题">' +
       UI.icon(isDarkNow ? 'sun' : 'moon', 16) + '</button>' +
       '<button class="icon-btn' + (S.ui.busy ? ' spinning' : '') + '" data-act="refresh" title="同步数据" aria-label="同步数据">' +
@@ -4687,10 +4685,6 @@
     applyTheme();
   });
 
-  UI.on('replayRocket', function () {
-    if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(true);
-  });
-
   UI.on('toggleAiDeck', function () {
     S.setUI({ aiDeckOpen: !S.ui.aiDeckOpen });
   });
@@ -5410,7 +5404,6 @@
           }
         }
       });
-      if (XJ.spacex && XJ.spacex.playIntro) XJ.spacex.playIntro(false);
       S.subscribe(render);
       injectManifest();
       requestAnimationFrame(function () { setTimeout(registerSW, 0); });
