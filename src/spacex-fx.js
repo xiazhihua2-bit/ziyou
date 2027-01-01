@@ -36,7 +36,7 @@ XJ.spacex = (function () {
     var mm = U.pad2(Math.floor((sec % 3600) / 60));
     var ss = U.pad2(sec % 60);
     return '<div class="sx-prop-bar" aria-hidden="true">' +
-      '<span class="sx-prop-lbl">DAY // LOX</span>' +
+      '<span class="sx-prop-lbl">今日进度</span>' +
       '<span class="sx-prop-track"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
       '<span class="sx-prop-clk">T+ ' + hh + ':' + mm + ':' + ss + '</span></div>';
   }
