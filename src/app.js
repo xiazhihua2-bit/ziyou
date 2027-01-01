@@ -61,6 +61,8 @@
     var root = document.getElementById('app');
     root.innerHTML =
       '<div class="app-shell">' +
+      '<div id="read-progress" class="read-progress" aria-hidden="true"><i></i></div>' +
+      '<div id="ptr-pill" class="ptr-pill" aria-hidden="true"><i class="ptr-spin"></i><span>下拉刷新行情</span></div>' +
       '<header class="topbar" id="view-top"></header>' +
       '<main class="view-body" id="view-body"></main>' +
       '<nav class="tabbar"><div class="tabbar-inner" id="view-tabs"></div></nav>' +
@@ -134,10 +136,23 @@
   }
 
   function syncTopbarScroll() {
+    var y = window.scrollY || 0;
     var tb = document.querySelector('.topbar');
-    if (!tb) return;
-    var active = S.ui.subPage === 'symbol' && (window.scrollY || 0) > 110;
-    tb.classList.toggle('is-sym-scrolled', active);
+    if (tb) {
+      tb.classList.toggle('is-sym-scrolled', S.ui.subPage === 'symbol' && y > 110);
+      tb.classList.toggle('is-elevated', y > 12);
+    }
+    var rp = document.getElementById('read-progress');
+    if (rp) {
+      var docH = Math.max(0, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
+      var show = docH > 120 && y > 16;
+      rp.classList.toggle('is-show', show);
+      var bar = rp.firstElementChild;
+      if (bar) {
+        var p = docH > 0 ? Math.max(0, Math.min(1, y / docH)) : 0;
+        bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+    }
   }
 
   function topHtml() {
@@ -306,7 +321,12 @@
     }
     return snapshotLoads[page] === 'error'
       ? '<div class="card">暂时无法读取数据 <button class="ghost-btn" data-act="retrySnapshot">重试</button></div>'
-      : '<div class="card" role="status">正在读取数据…</div>';
+      : '<div class="card skel-card" role="status" aria-label="正在读取数据">' +
+        '<div class="skel-line skel-title"></div>' +
+        '<div class="skel-line skel-mid"></div>' +
+        '<div class="skel-line skel-full"></div>' +
+        '<div class="skel-line skel-short"></div>' +
+        '</div>';
   }
   UI.on('retrySnapshot', function () { delete snapshotLoads[S.ui.subPage]; render(); });
 
@@ -5819,12 +5839,82 @@
       S.ui.holdView = viewModeGet('ziyou.holdView');
       S.ui.wlView = viewModeGet('ziyou.wlView');
 
-      /* 智能「回到顶部」按钮与个股吸顶行情栏监听 */
+      /* 智能「回到顶部」按钮与个股吸顶行情栏/阅读进度条监听 */
       window.addEventListener('scroll', function () {
         var btt = document.getElementById('back-to-top');
         if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
         syncTopbarScroll();
       }, { passive: true });
+
+      /* 桌面端卡片光标微光聚光灯（Linear / Vercel 风格，单监听器 rAF 节流） */
+      if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        var spotRaf = 0, spotEv = null;
+        document.addEventListener('pointermove', function (e) {
+          spotEv = e;
+          if (spotRaf) return;
+          spotRaf = requestAnimationFrame(function () {
+            spotRaf = 0;
+            if (!spotEv || (XJ.anim && XJ.anim.reduced())) return;
+            var el = spotEv.target && spotEv.target.closest
+              ? spotEv.target.closest('.card, .hold-card, .metric, .ty-card, .drip-card, .an-health-card')
+              : null;
+            if (!el) return;
+            var r = el.getBoundingClientRect();
+            el.style.setProperty('--mx', Math.round(spotEv.clientX - r.left) + 'px');
+            el.style.setProperty('--my', Math.round(spotEv.clientY - r.top) + 'px');
+          });
+        }, { passive: true });
+      }
+
+      /* 移动端顶部下拉刷新弹性指示器 */
+      (function bindPullToRefresh() {
+        var ptr = document.getElementById('ptr-pill');
+        if (!ptr) return;
+        var ptrLbl = ptr.querySelector('span');
+        var startY = 0, pull = 0, active = false, ready = false;
+        document.addEventListener('touchstart', function (e) {
+          if ((window.scrollY || 0) > 0 || !e.touches || e.touches.length !== 1) { active = false; return; }
+          if (cmdkState.open || document.querySelector('#modal-root .mask')) { active = false; return; }
+          var tg = e.target;
+          if (tg && tg.closest && tg.closest('.tabbar-inner, svg[data-chart], svg[data-hb], input, select, textarea, .gx-stage')) {
+            active = false; return;
+          }
+          startY = e.touches[0].clientY;
+          pull = 0; ready = false; active = true;
+        }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+          if (!active || !e.touches || !e.touches.length) return;
+          var dy = e.touches[0].clientY - startY;
+          if (dy <= 6 || (window.scrollY || 0) > 0) {
+            pull = 0; ptr.classList.remove('is-pull', 'is-ready'); ptr.style.transform = '';
+            return;
+          }
+          pull = Math.min(86, dy * 0.48);
+          ptr.classList.add('is-pull');
+          ptr.style.transform = 'translate(-50%, ' + Math.round(pull - 16) + 'px)';
+          var nowReady = pull >= 62;
+          if (nowReady !== ready) {
+            ready = nowReady;
+            ptr.classList.toggle('is-ready', ready);
+            if (ptrLbl) ptrLbl.textContent = ready ? '松手立即同步' : '下拉刷新行情';
+            if (ready) haptic(6);
+          }
+        }, { passive: true });
+        function endPtr() {
+          if (!active) return;
+          active = false;
+          var shouldRefresh = ready && pull >= 62;
+          ptr.classList.remove('is-pull', 'is-ready');
+          ptr.style.transform = '';
+          if (ptrLbl) ptrLbl.textContent = '下拉刷新行情';
+          if (shouldRefresh) {
+            var rb = document.querySelector('[data-act="refresh"]');
+            if (rb) rb.click();
+          }
+        }
+        document.addEventListener('touchend', endPtr, { passive: true });
+        document.addEventListener('touchcancel', endPtr, { passive: true });
+      })();
 
       /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
       document.addEventListener('keydown', function (e) {
