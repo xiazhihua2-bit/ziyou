@@ -336,3 +336,209 @@ XJ.ui = (function () {
     readFields: readFields,
   };
 })();
+
+/* ==================== 星系漩涡布局引擎（持仓 & 自选共用） ==================== */
+XJ.galaxy = (function () {
+  var U = XJ.util;
+
+  function computeRadii(items, opts) {
+    var n = items.length;
+    if (n === 1) return [34];
+    var rMin = (opts && opts.rMin) || 19;
+    var rMax = (opts && opts.rMax) || 38;
+    var aMin = rMin * rMin;
+    var aMax = rMax * rMax;
+    var areaMode = (opts && opts.areaMode) || 'value';
+
+    var vals = [];
+    items.forEach(function (it) {
+      if (typeof it.val === 'number' && isFinite(it.val)) vals.push(it.val);
+    });
+
+    var useRank = areaMode === 'rank' || vals.length < 2;
+    var minV = useRank ? 0 : Math.min.apply(null, vals);
+    var maxV = useRank ? 0 : Math.max.apply(null, vals);
+    if (!useRank && maxV === minV) useRank = true;
+
+    return items.map(function (it, i) {
+      var hasVal = typeof it.val === 'number' && isFinite(it.val);
+      if (useRank) {
+        if (!hasVal && areaMode !== 'rank') return rMin;
+        var rt = n > 1 ? 1 - i / (n - 1) : 1;
+        return Math.sqrt(aMin + (0.25 + 0.75 * rt) * (aMax - aMin));
+      }
+      if (!hasVal) return rMin;
+      var t;
+      if (minV < 0) {
+        t = (it.val - minV) / (maxV - minV);
+      } else if (maxV / Math.max(minV, 1e-6) >= 2.2) {
+        t = Math.max(0, Math.min(1, it.val / maxV));
+      } else {
+        t = 0.12 + 0.88 * ((it.val - minV) / (maxV - minV));
+      }
+      return Math.sqrt(aMin + Math.max(0, Math.min(1, t)) * (aMax - aMin));
+    });
+  }
+
+  function layout(items, opts) {
+    opts = opts || {};
+    var pad = opts.pad !== undefined ? opts.pad : 8;
+    var radii = computeRadii(items, opts);
+    var n = items.length;
+    var placed = [];
+    if (!n) return { W: 336, H: 230, coreX: 168, coreY: 115, maxTheta: 0, r0: 24, b: 12, placed: [] };
+
+    var avgR = radii.reduce(function (s, r) { return s + r; }, 0) / n;
+    var r0 = radii[0] * 0.78;
+    var b = Math.max(10, avgR * 0.44);
+
+    function posOf(th) {
+      var rad = r0 + b * th;
+      var a = th - Math.PI / 2;
+      return { x: rad * Math.cos(a), y: rad * Math.sin(a) };
+    }
+
+    placed.push({ x: 0, y: 0, r: radii[0], theta: 0 });
+    var lastTheta = 0;
+    for (var i = 1; i < n; i++) {
+      var ri = radii[i];
+      var th = lastTheta + 0.42;
+      var guard = 0;
+      while (guard++ < 4000) {
+        var p = posOf(th);
+        var ok = true;
+        for (var j = 0; j < placed.length; j++) {
+          var o = placed[j];
+          var dx = p.x - o.x;
+          var dy = p.y - o.y;
+          var minD = ri + o.r + pad;
+          if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
+        }
+        if (ok) {
+          placed.push({ x: p.x, y: p.y, r: ri, theta: th });
+          lastTheta = th;
+          break;
+        }
+        th += 0.06;
+      }
+    }
+
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    placed.forEach(function (pt) {
+      if (pt.x - pt.r < minX) minX = pt.x - pt.r;
+      if (pt.x + pt.r > maxX) maxX = pt.x + pt.r;
+      if (pt.y - pt.r < minY) minY = pt.y - pt.r;
+      if (pt.y + pt.r > maxY) maxY = pt.y + pt.r;
+    });
+    var M = 20;
+    var rawW = (maxX - minX) + M * 2;
+    var rawH = (maxY - minY) + M * 2;
+    var W = Math.max(336, rawW);
+    var H = Math.max(230, rawH);
+    var offX = (W - (maxX - minX)) / 2 - minX;
+    var offY = (H - (maxY - minY)) / 2 - minY;
+    placed.forEach(function (pt) {
+      pt.x += offX;
+      pt.y += offY;
+    });
+
+    return {
+      W: W,
+      H: H,
+      coreX: offX,
+      coreY: offY,
+      maxTheta: lastTheta,
+      r0: r0,
+      b: b,
+      placed: placed,
+    };
+  }
+
+  function spiralArmPath(cx, cy, r0, b, maxTheta, phase) {
+    var end = Math.max(Math.PI * 2.4, maxTheta + 0.65);
+    var steps = Math.max(48, Math.ceil(end / 0.14));
+    var pts = [];
+    for (var s = 0; s <= steps; s++) {
+      var th = end * (s / steps);
+      var rad = r0 * 0.45 + b * th;
+      var a = th + phase - Math.PI / 2;
+      pts.push((cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1));
+    }
+    return 'M' + pts.join(' L');
+  }
+
+  function renderHtml(items, opts) {
+    opts = opts || {};
+    var L = layout(items, opts);
+    var gradId = 'gx-glow-' + String(opts.id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+    var glowR = Math.max(L.W, L.H) * 0.48;
+
+    var rings = [0.28, 0.52, 0.78].map(function (f) {
+      var rr = Math.min(L.W, L.H) * f * 0.62;
+      return '<circle cx="' + L.coreX.toFixed(1) + '" cy="' + L.coreY.toFixed(1) + '" r="' + rr.toFixed(1) +
+        '" fill="none" stroke="var(--gx-arm-2)" stroke-width="0.9" stroke-dasharray="3 5"/>';
+    }).join('');
+
+    var arms =
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, 0) +
+      '" fill="none" stroke="var(--gx-arm)" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, Math.PI * 2 / 3) +
+      '" fill="none" stroke="var(--gx-arm-2)" stroke-width="1.1" stroke-linecap="round"/>' +
+      '<path d="' + spiralArmPath(L.coreX, L.coreY, L.r0, L.b, L.maxTheta, Math.PI * 4 / 3) +
+      '" fill="none" stroke="var(--gx-arm-2)" stroke-width="1.1" stroke-linecap="round"/>';
+
+    var stars = '';
+    for (var k = 0; k < 24; k++) {
+      var sx = (((k * 73.1 + 19.7) % 100) / 100 * L.W).toFixed(1);
+      var sy = (((k * 41.9 + 53.3) % 100) / 100 * L.H).toFixed(1);
+      var sr = (0.7 + (k % 3) * 0.45).toFixed(2);
+      var sop = (0.28 + (k % 5) * 0.13).toFixed(2);
+      stars += '<circle cx="' + sx + '" cy="' + sy + '" r="' + sr + '" fill="var(--gx-star)" opacity="' + sop + '"/>';
+    }
+
+    var svgBg = '<svg class="gx-bg" viewBox="0 0 ' + L.W.toFixed(1) + ' ' + L.H.toFixed(1) +
+      '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><radialGradient id="' + gradId + '" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="var(--gx-core)" stop-opacity="1"/>' +
+      '<stop offset="100%" stop-color="var(--gx-core)" stop-opacity="0"/>' +
+      '</radialGradient></defs>' +
+      stars +
+      '<circle cx="' + L.coreX.toFixed(1) + '" cy="' + L.coreY.toFixed(1) + '" r="' + glowR.toFixed(1) +
+      '" fill="url(#' + gradId + ')"/>' +
+      rings + arms + '</svg>';
+
+    var nodes = items.map(function (it, i) {
+      var pt = L.placed[i];
+      var isSel = opts.selected === it.symbol;
+      var cls = 'gx-node' + (i === 0 ? ' is-core' : '') + (isSel ? ' is-sel' : '') +
+        (it.dir === 'up' ? ' is-up' : (it.dir === 'down' ? ' is-down' : ''));
+      var leftPct = (pt.x / L.W * 100).toFixed(3);
+      var topPct = (pt.y / L.H * 100).toFixed(3);
+      var wPct = (pt.r * 2 / L.W * 100).toFixed(3);
+      var hPct = (pt.r * 2 / L.H * 100).toFixed(3);
+      var bg = U.colorOf(it.symbol || it.name);
+      var mono = U.shortName(it.name || it.symbol);
+      var title = it.title || it.name || it.symbol;
+      var img = it.logo
+        ? '<img class="av-img" src="' + U.esc(it.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=&quot;none&quot;">'
+        : '';
+      return '<button type="button" class="' + cls + '" data-act="' + U.esc(opts.act || '') +
+        '" data-symbol="' + U.esc(it.symbol) + '" data-sym="' + U.esc(it.symbol) +
+        '" data-rank="' + i + '" data-r="' + pt.r.toFixed(1) +
+        '" title="' + U.esc(title) + '" aria-label="' + U.esc(title) +
+        '" aria-pressed="' + (isSel ? 'true' : 'false') +
+        '" style="left:' + leftPct + '%;top:' + topPct + '%;width:' + wPct + '%;height:' + hPct + '%">' +
+        '<span class="gx-ico" style="background:' + bg + '"><span class="av-txt">' + U.esc(mono) + '</span>' + img + '</span>' +
+        '</button>';
+    }).join('');
+
+    return '<div class="gx-card">' +
+      (opts.caption ? '<div class="gx-cap">' + U.esc(opts.caption) + '</div>' : '') +
+      '<div class="gx-stage" style="aspect-ratio:' + L.W.toFixed(1) + ' / ' + L.H.toFixed(1) + '">' +
+      svgBg + nodes + '</div>' +
+      (opts.hint ? '<div class="gx-hint">' + U.esc(opts.hint) + '</div>' : '') +
+      '</div>';
+  }
+
+  return { layout: layout, renderHtml: renderHtml };
+})();
