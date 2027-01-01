@@ -240,7 +240,24 @@ const PROBE = `(async () => {
     privacyToggle: privOk,
     cmdPalette: cmdkOk,
     backToTop: !!document.getElementById('back-to-top'),
+    noAiStrip: !document.querySelector('.sx-ai-strip'),
+    footNote: !!document.querySelector('.overview-foot-note'),
   };
+
+  /* ---- 持仓页 星系 ↔ 列表 视图切换 ---- */
+  var listBtn = document.querySelector('[data-act="setHoldView"][data-v="list"]');
+  var holdViewToggleOk = false;
+  if (listBtn) {
+    listBtn.click();
+    await sleep(100);
+    var inList = !!document.querySelector('.hold-list .hold-card');
+    var galBtn = document.querySelector('[data-act="setHoldView"][data-v="galaxy"]');
+    if (galBtn) galBtn.click();
+    await sleep(100);
+    holdViewToggleOk = inList && !!document.querySelector('.hold-galaxy .gx-node');
+    try { localStorage.removeItem('ziyou.holdView'); } catch (e) {}
+  }
+  out.uxEnhancements.holdViewToggle = holdViewToggleOk;
 
   /* ---- 持仓卡价格行：点开星体后检查预览卡主位涨跌% / 次位现价 / 价差已删除 ---- */
   var holdNode = document.querySelector('.hold-galaxy .gx-node[data-symbol="sh600036"]') || document.querySelector('.hold-galaxy .gx-node');
