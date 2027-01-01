@@ -2633,7 +2633,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
     display:grid;
     grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
     gap:14px;
-    align-items:stretch;
+    align-items:start;
     margin-bottom:12px;
   }
   .sx-command-grid > .earnings-card,
@@ -3919,7 +3919,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 @media (min-width:860px){
   .annual-div-card .ad-cadence,
   .annual-div-card .ad-metrics{ margin-bottom:12px; }
-  .annual-div-card .ad-actions{ margin-top:auto; }
 }
 .annual-div-card .ad-act-btn{
   min-height:36px; padding:4px 6px; border-radius:var(--radius);
@@ -3934,6 +3933,60 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 @media (max-width:340px){
   .annual-div-card .ad-metrics{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- 融入预计年度分红卡的「资产走势」内嵌区 ---- */
+.nw-card.is-embedded{
+  margin:10px 0 0; padding:11px 12px 10px;
+  background:var(--card-2); border:1px solid var(--line-2); border-radius:var(--radius);
+  box-shadow:none;
+}
+.nw-emb-head{
+  width:100%; display:flex; align-items:center; gap:6px; min-height:28px;
+  padding:0; background:none; border:0; text-align:left; cursor:pointer;
+}
+.nw-emb-head-static{ display:flex; align-items:center; gap:6px; min-height:24px; }
+.nw-emb-title{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:13px; font-weight:650; color:var(--text); letter-spacing:.02em;
+  flex:0 0 auto;
+}
+.nw-emb-meta{
+  flex:1 1 auto; min-width:0; text-align:right;
+  font-size:11px; color:var(--text-3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
+}
+.nw-emb-head .fold-caret{
+  flex:0 0 auto; display:inline-flex; align-items:center; color:var(--text-3);
+  transition:transform .2s ease;
+}
+.nw-emb-head .fold-caret.folded{ transform:rotate(-90deg); }
+.nw-card.is-embedded .nw-mini{
+  margin-top:4px; padding:0; min-height:24px; align-items:baseline; gap:6px 8px;
+}
+.nw-card.is-embedded .nw-mini-v{ font-size:17px; }
+.nw-card.is-embedded .nw-mini-l{ font-size:11px; }
+.nw-card.is-embedded .nw-toprow{ margin:8px 0 8px; gap:6px; flex-wrap:wrap; }
+.nw-card.is-embedded .nw-metrics{ gap:2px; margin-top:0; }
+.nw-card.is-embedded .nw-metrics .nw-metric{
+  padding:5px 10px; font-size:12px;
+}
+.nw-card.is-embedded .nw-gran button{ padding:4px 8px; font-size:12px; }
+.nw-card.is-embedded .nw-amount{
+  font-size:clamp(22px, 6vw, 30px); margin:8px 0 3px;
+}
+.nw-card.is-embedded .nw-ranges{ gap:5px; }
+.nw-card.is-embedded .nw-ranges .chip{
+  background:var(--card); border:1px solid var(--line-2);
+  padding:4px 8px; font-size:11.5px;
+}
+.nw-card.is-embedded .nw-ranges .chip.active{
+  background:var(--text); color:var(--invert-fg); border-color:var(--text);
+}
+@media (max-width:360px){
+  .nw-card.is-embedded{ padding:10px; }
+  .nw-card.is-embedded .nw-metrics .nw-metric{ padding:4px 8px; font-size:11.5px; }
 }
 
 /* ==================== 分红到账数字统一红色 ==================== */
@@ -19133,6 +19186,8 @@ XJ.views.overview = (function () {
     var ledgerNote = s.includesAutoReceipts
       ? '含公告税前估算，实际到账待核对'
       : (s.receivedCount ? '共 ' + s.receivedCount + ' 笔记录 · 点击查看明细' : '点击查看或手动登记分红');
+    var nwHtml = (XJ.views.networth && (st.hasAnyData() || s.receivedCount))
+      ? XJ.views.networth.render('', { embedded: true }) : '';
 
     return '<section class="card annual-div-card overview-hero' + (collapsed ? ' collapsed' : '') + '" data-hero="' + U.esc(heroColor) + '" aria-label="预计年度分红">' +
       /* Zone 1：标题栏 */
@@ -19174,6 +19229,7 @@ XJ.views.overview = (function () {
       (collapsed ? '' : '<div class="ad-metrics hd-metrics">' + metrics + '</div>') +
       /* Zone 6：底部操作栏 */
       '<div class="ad-actions hd-actions">' + actions + '</div>' +
+      nwHtml +
       '</section>';
   }
 
@@ -19442,9 +19498,6 @@ XJ.views.overview = (function () {
       !!st.ui.overviewForecast + '"><span>分红试算</span>' + UI.icon('chevron', 16) + '</button>' +
       (st.ui.overviewForecast ? (s.missingFx ? '<p class="forecast-unavailable">补齐汇率后可计算组合预测。</p>' : forecastStrip(st, s)) : '') + '</div>';
 
-    /* ---- 资产走势（市值 / 净资产曲线，卡片自带标题与折叠） ---- */
-    html += XJ.views.networth.render();
-
     /* ---- 我的持仓 ---- */
     var all = sortHoldings(s.holdings, st.ui.sortMode);
 
@@ -19616,18 +19669,22 @@ XJ.views.networth = (function () {
         delete pendingSummaries[ns];
         var node = document.querySelector('.nw-card.collapsed[data-ns="' + ns + '"]');
         if (!node) return;
+        var embedded = node.classList.contains('is-embedded');
         build(XJ.store, ns);
-        node.outerHTML = render(ns);
+        node.outerHTML = render(ns, embedded ? { embedded: true } : null);
       }, {timeout: 1000});
     });
   }
 
-  function render(ns) {
+  function render(ns, opts) {
     ns = ns || '';
+    var embedded = !!(opts && opts.embedded);
     var st = XJ.store;
     var holdings = XJ.calc.holdings(st.state, st.acc());
     if (holdings.some(function (h) { return h.fxRate === null; })) {
-      return '<div class="card nw-card"><h2>资产走势</h2><p class="muted">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>';
+      return embedded
+        ? '<div class="nw-card is-embedded" data-ns="' + ns + '"><div class="nw-emb-head-static"><span class="nw-emb-title"><i class="ad-tick" aria-hidden="true"></i>资产走势</span></div><p class="muted" style="margin:6px 0 0;font-size:12px">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>'
+        : '<div class="card nw-card"><h2>资产走势</h2><p class="muted">部分持仓缺少汇率，暂无法计算完整的组合走势。</p></div>';
     }
     var metricV = getUI(ns, 'metric');
     var metric = (metricV === 'nw' || metricV === 'ret') ? metricV : 'mv';
@@ -19650,17 +19707,28 @@ XJ.views.networth = (function () {
     var isToday = b.range === 'today';
     var retLabel = isToday ? '当日涨跌幅' : '收益率';
 
-    var html = '<div class="card nw-card' + (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
+    var html = '<div class="' + (embedded ? 'nw-card is-embedded' : 'card nw-card') +
+      (collapsed ? ' collapsed' : '') + '" data-ns="' + ns + '">';
 
-    /* 标题行（spacex.com 极简遥测 kicker） */
-    html += '<div class="card-head" style="margin-bottom:6px">' +
-      (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
-      '<h2>资产走势</h2><div class="spacer"></div>' +
-      '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
-      (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
-      '<button class="fold-head nw-fold" data-act="toggleNw" data-ns="' + ns + '" aria-label="展开或收起">' +
-      '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
-      '</button></div>';
+    /* 标题行（spacex.com 极简遥测 kicker；内嵌进年度分红大卡时使用紧凑一体化标题条） */
+    if (embedded) {
+      html += '<button type="button" class="nw-emb-head" data-act="toggleNw" data-ns="' + ns +
+        '" aria-expanded="' + (!collapsed) + '" aria-label="展开或收起资产走势">' +
+        '<span class="nw-emb-title"><i class="ad-tick" aria-hidden="true"></i>资产走势</span>' +
+        '<span class="nw-emb-meta">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
+        (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
+        '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+        '</button>';
+    } else {
+      html += '<div class="card-head" style="margin-bottom:6px">' +
+        (ns ? '' : '<span class="sx-kicker">TELEMETRY</span>') +
+        '<h2>资产走势</h2><div class="spacer"></div>' +
+        '<span class="hint">' + U.esc(metricLabel) + ' · ' + U.esc(rangeLabel) +
+        (collapsed || isToday ? '' : ' · ' + U.esc(granLabel)) + '</span>' +
+        '<button class="fold-head nw-fold" data-act="toggleNw" data-ns="' + ns + '" aria-label="展开或收起">' +
+        '<span class="fold-caret' + (collapsed ? ' folded' : '') + '">' + UI.icon('chevron', 14) + '</span>' +
+        '</button></div>';
+    }
 
     if (collapsed && isToday) {
       var minuteSeries = buildIntraday(st, metric).filter(function (item) { return item.key === metric; })[0];
