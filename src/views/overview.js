@@ -163,7 +163,7 @@ XJ.views.overview = (function () {
         clock.rate ? '这笔钱，你不用上班它也在涨' : '同步或补充分红数据，开启你的分红时钟');
     return '<section class="card earnings-card" aria-label="今日分红估算" data-annual="' +
       (unavailable ? '' : s.totalPredicted) + '">' +
-      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">T+ LIVE · 分红时钟' +
+      '<div class="earning-head"><span class="eh-title"><i class="eh-tick" aria-hidden="true"></i>今天钱替你赚了</span><span class="earning-badge">实时 · 分红时钟' +
       C.qmark('今日金额按当前账户预测年度分红 ÷ 365 ÷ 86400，从北京时间零点累计，午夜归零。累计金额按历史每段实际持股数量和时长，以最新年度每股分红及当前汇率折算，包含已清仓标的的持有期间，空仓期间不增长。交易日期按北京时间当日零点生效，未有分红数据的标的按零估算。两项均为分红估算，不是实际到账或行情盈亏；不与已登记分红相加。闰年仍按365天折算，数据变化后重新估算。') + '</span></div>' +
       '<div class="earning-columns"><div class="earning-column"><div class="earning-label">今日分红估算</div>' +
       '<div class="earning-amount" aria-live="off"><span class="earning-currency">¥</span>' +
