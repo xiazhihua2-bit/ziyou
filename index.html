@@ -2518,95 +2518,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 :root[data-theme="light"] .sx-bg-orbit{ opacity:.30; }
 .sx-sat{ filter:drop-shadow(0 0 5px currentColor); }
 
-/* ---- 全屏火箭回收开场动画 ---- */
-#sx-launch-splash{
-  position:fixed; inset:0; z-index:99999;
-  background:radial-gradient(ellipse at 50% 35%, #0D1729 0%, #05070B 68%, #020306 100%);
-  color:#F0F4F8;
-  display:flex; align-items:center; justify-content:center;
-  padding:calc(var(--safe-t) + 18px) 20px calc(var(--safe-b) + 20px);
-  cursor:pointer;
-  transition:opacity .34s var(--ease-out), transform .34s var(--ease-out);
-  overflow:hidden;
-}
-#sx-launch-splash.is-leaving{ opacity:0; transform:scale(1.03); pointer-events:none; }
-.sx-sp-stars{
-  position:absolute; inset:0; pointer-events:none;
-  background-image:
-    radial-gradient(1.5px 1.5px at 18% 22%, rgba(255,255,255,.75), transparent),
-    radial-gradient(1.2px 1.2px at 82% 18%, rgba(56,189,248,.85), transparent),
-    radial-gradient(1px 1px at 36% 12%, rgba(226,242,255,.65), transparent),
-    radial-gradient(1.4px 1.4px at 66% 28%, rgba(255,255,255,.55), transparent),
-    radial-gradient(1px 1px at 12% 58%, rgba(148,197,255,.50), transparent),
-    radial-gradient(1.3px 1.3px at 88% 66%, rgba(56,189,248,.65), transparent),
-    radial-gradient(1px 1px at 52% 8%, rgba(255,255,255,.60), transparent),
-    radial-gradient(1.2px 1.2px at 26% 78%, rgba(226,242,255,.45), transparent);
-}
-.sx-sp-hud{
-  position:relative; z-index:1;
-  width:100%; max-width:420px; height:100%; max-height:760px;
-  display:flex; flex-direction:column; justify-content:space-between; gap:12px;
-}
-.sx-sp-top{
-  display:flex; align-items:center; justify-content:space-between; gap:8px;
-}
-.sx-sp-badge{
-  display:inline-flex; align-items:center; gap:7px;
-  padding:4px 10px; border-radius:4px;
-  font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.12em;
-  color:#BAE6FD; background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.30);
-}
-.sx-sp-badge i{
-  width:6px; height:6px; border-radius:50%; background:#38BDF8;
-  box-shadow:0 0 8px #38BDF8; animation:telemetryPulse 1.1s ease-in-out infinite;
-}
-.sx-sp-skip{
-  padding:5px 10px; border-radius:4px;
-  font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.08em;
-  color:rgba(240,244,248,.78); background:rgba(255,255,255,.06);
-  border:1px solid rgba(255,255,255,.16);
-}
-.sx-sp-stage{
-  position:relative; flex:1 1 auto; min-height:280px;
-  display:flex; align-items:center; justify-content:center;
-}
-.sx-sp-scene{ width:100%; max-width:340px; height:auto; max-height:100%; display:block; }
-.sx-sp-wordmark{
-  position:absolute; left:0; right:0; top:14%;
-  display:flex; flex-direction:column; align-items:center; gap:6px;
-  opacity:0; transform:translateY(10px) scale(.96);
-  transition:opacity .42s var(--ease-out), transform .42s var(--ease-out);
-  pointer-events:none;
-}
-.sx-sp-wordmark.is-visible{ opacity:1; transform:translateY(0) scale(1); }
-.sx-sp-wordmark .sx-wordmark{ width:196px; height:24px; color:#F8FAFC; filter:drop-shadow(0 0 18px rgba(56,189,248,.45)); }
-.sx-sp-wordmark span{
-  font-family:var(--mono); font-size:9.5px; letter-spacing:.24em; color:#7DD3FC;
-}
-.sx-sp-telemetry{
-  border:1px solid rgba(148,197,255,.22); border-radius:6px;
-  background:rgba(11,16,24,.78); padding:12px 14px;
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-}
-.sx-sp-phase{
-  font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.10em;
-  color:#38BDF8; margin-bottom:10px;
-}
-.sx-sp-grid{
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
-}
-.sx-sp-grid > div{
-  border-left:2px solid rgba(56,189,248,.35); padding-left:8px;
-  display:flex; flex-direction:column; gap:2px;
-}
-.sx-sp-grid span{
-  font-family:var(--mono); font-size:8.5px; letter-spacing:.10em; color:#8B9BB4;
-}
-.sx-sp-grid b{
-  font-family:var(--mono); font-size:12.5px; font-weight:700; color:#F0F4F8;
-  font-variant-numeric:tabular-nums; white-space:nowrap;
-}
-
 /* ---- 顶栏指挥台增强 ---- */
 .topbar{
   border-bottom:1px solid var(--line);
@@ -2643,7 +2554,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
 }
-.earnings-card, .hero-dark, .sx-starbase-banner, .fire-hero{
+.earnings-card, .hero-dark, .fire-hero{
   border-radius:var(--radius);
 }
 .hero-dark{
@@ -2712,92 +2623,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 @keyframes sxRadar{ to{ transform:rotate(360deg); } }
 
-/* ---- 星链 + AI 组合遥测舱 ---- */
-.sx-ai-strip{ padding:0; border:1px solid var(--line); overflow:hidden; }
-.sx-ai-strip::before{
-  content:""; position:absolute; left:0; top:0; bottom:0; width:2px;
-  background:linear-gradient(180deg, var(--tab-accent), var(--dividend));
-}
-.sx-ai-head{
-  width:100%; display:flex; align-items:center; gap:10px;
-  padding:11px 14px; text-align:left; background:transparent;
-}
-.sx-ai-orb{
-  width:28px; height:28px; border-radius:6px; flex:0 0 auto;
-  display:flex; align-items:center; justify-content:center;
-  color:var(--tab-accent); background:var(--tab-pill);
-  border:1px solid var(--line);
-}
-.sx-ai-strip .sx-ai-orb svg{ animation:sxSpinSlow 14s linear infinite; }
-@keyframes sxSpinSlow{ to{ transform:rotate(360deg); } }
-.sx-ai-meta{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.sx-ai-tag{
-  font-family:var(--mono); font-size:9px; font-weight:700; letter-spacing:.12em;
-  color:var(--tab-accent);
-}
-.sx-ai-line{
-  font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  font-variant-numeric:tabular-nums;
-}
-.sx-ai-caret{ color:var(--text-3); transition:transform .2s var(--ease-out); flex:0 0 auto; }
-.sx-ai-strip.is-open .sx-ai-caret{ transform:rotate(90deg); }
-.sx-ai-body{
-  padding:0 14px 12px; border-top:1px solid var(--line-2); background:var(--card-2);
-}
-.sx-ai-kpis{
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:12px 0 10px;
-}
-@media(max-width:480px){
-  .sx-ai-kpis{ grid-template-columns:1fr; gap:6px; }
-}
-.sx-ai-kpi{
-  border:1px solid var(--line); border-radius:4px; background:var(--card);
-  padding:7px 9px; display:flex; flex-direction:column; gap:2px; min-width:0;
-}
-.sx-ai-kpi span{
-  font-family:var(--mono); font-size:8.5px; letter-spacing:.08em; color:var(--text-3);
-}
-.sx-ai-kpi b{
-  font-size:12px; font-weight:650; color:var(--text);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  font-variant-numeric:tabular-nums;
-}
-.sx-ai-sub{
-  font-family:var(--mono); font-size:9px; letter-spacing:.10em; color:var(--text-3);
-  margin:4px 0 8px;
-}
-.sx-ai-bar-row{
-  display:grid; grid-template-columns:40px minmax(0,1fr) 44px; align-items:center; gap:8px;
-  font-size:11.5px; margin-bottom:6px;
-}
-.sx-ai-bar-row .k{ color:var(--text-2); }
-.sx-ai-bar-row .v{ text-align:right; font-family:var(--mono); color:var(--text); font-variant-numeric:tabular-nums; }
-.sx-ai-bar-track{ height:5px; border-radius:2px; background:var(--fill); overflow:hidden; }
-.sx-ai-bar-track i{
-  display:block; height:100%; border-radius:2px;
-  background:linear-gradient(90deg, var(--tab-accent), var(--dividend));
-}
-.sx-ai-foot{
-  margin-top:8px; font-family:var(--mono); font-size:9.5px; color:var(--text-3); letter-spacing:.03em;
-}
-
 /* ---- FIRE 逃逸轨道图 ---- */
 .sx-traj-wrap{
   margin:10px 0 4px; padding:8px 10px 4px;
   border:1px solid var(--line-2); border-radius:4px; background:var(--card-2);
 }
 .sx-traj-svg{ width:100%; height:auto; display:block; }
-
-/* ---- 我的页：星舰基地横幅 ---- */
-.sx-starbase-banner{
-  background:var(--hero-grad);
-  border:1px solid var(--line);
-  margin-bottom:12px;
-}
-.sx-sb-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.sx-sb-top .sx-wordmark{ height:16px; }
-.sx-sb-sub{ font-size:12px; color:var(--text-2); margin:8px 0 12px; }
-.sx-sb-actions{ display:flex; gap:8px; flex-wrap:wrap; }
 
 /* ---- 日历发射窗口 & 自选星链上行徽章 ---- */
 .sx-cal-badge{ margin:0 0 8px; }
@@ -2822,7 +2653,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .segmented button{ border-radius:4px; }
 
 @media (prefers-reduced-motion: reduce){
-  .hud-sweep, .sx-ai-strip .sx-ai-orb svg, .topbar-scan.is-busy::after, .sx-sp-badge i{ animation:none; }
+  .hud-sweep, .topbar-scan.is-busy::after{ animation:none; }
   .sx-sat-group{ display:none; }
 }
 
@@ -2876,21 +2707,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .sx-bg-orbit{ opacity:.22; }
 .sx-sat{ filter:none; }
 
-/* ---- 火箭回收开场：纯黑官网风 ---- */
-#sx-launch-splash{
-  background:radial-gradient(ellipse at 50% 35%, #111111 0%, #000000 72%);
-}
-.sx-sp-badge{
-  color:#FFFFFF; background:rgba(255,255,255,.05);
-  border:1px solid rgba(255,255,255,.26); border-radius:2px;
-}
-.sx-sp-badge i{ background:#FFFFFF; box-shadow:0 0 6px #FFFFFF; }
-.sx-sp-skip{ border-radius:2px; border-color:rgba(255,255,255,.28); }
-.sx-sp-telemetry{
-  border-radius:2px; border-color:rgba(255,255,255,.22); background:rgba(0,0,0,.88);
-}
-.sx-sp-phase{ color:#FFFFFF; }
-.sx-sp-grid > div{ border-left-color:rgba(255,255,255,.32); }
 
 /* ---- 顶栏 / 底栏 / 控件：锐角纯黑白反白 ---- */
 .topbar{ box-shadow:none; }
@@ -3140,20 +2956,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .sx-ai-head{
   flex-direction:column; align-items:stretch; gap:6px; padding:11px 14px 9px;
 }
-.sx-arc-top{
-  display:flex; align-items:center; gap:8px; width:100%;
-}
-.sx-arc-top .sx-ai-tag{
-  flex:0 0 auto; font-family:var(--mono); font-size:9px; font-weight:700;
-  letter-spacing:.12em; color:var(--text);
-}
-.sx-arc-top .sx-ai-line{
-  flex:1 1 auto; min-width:0; font-size:11px; color:var(--text-2);
-  text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  font-family:var(--mono);
-}
-.sx-arc-wrap{ width:100%; }
-.sx-arc-svg{ width:100%; height:auto; display:block; }
 
 /* ---- 开场直播：底部三分栏遥测条 ---- */
 .sx-sp-live{ border-left-color:rgba(255,255,255,.32); color:#FFFFFF; padding-left:8px; }
@@ -4388,6 +4190,165 @@ button.alloc-seg:hover{ opacity:.85; }
   .sx-gal-spin, .sx-gal-spin-rev, .sx-gal-spin-slow, .sx-star-tw, .sx-meteor{
     animation:none !important;
   }
+}
+
+/* ==================== 优秀设计升级：视图切换 / 吸顶行情 / 买点反算 / 我的快捷栏 ==================== */
+.overview-foot-note{
+  margin:14px 4px 4px; text-align:center;
+  font-size:11px; line-height:1.6; color:var(--text-3);
+}
+.ov-head-actions{
+  display:flex; align-items:center; gap:8px; flex:0 0 auto;
+}
+.view-toggle{
+  display:inline-flex; align-items:center; padding:2px; gap:2px;
+  border-radius:8px; background:var(--fill); border:1px solid var(--line-2);
+  flex:0 0 auto;
+}
+.view-toggle button{
+  width:28px; height:24px; border-radius:6px; padding:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  color:var(--text-3); background:transparent; border:none; cursor:pointer;
+  transition:background .15s ease, color .15s ease;
+}
+.view-toggle button.active{
+  color:var(--text); background:var(--card);
+  box-shadow:0 1px 2px rgba(0,0,0,.12);
+}
+.view-toggle button:focus-visible{ outline:2px solid var(--dividend); outline-offset:1px; }
+.hold-list{ display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+.wl-head-row{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:0 12px 8px; margin-top:-2px;
+}
+.wl-head-row .wl-sortbar{
+  flex:1 1 auto; min-width:0; padding:0; margin:0;
+  justify-content:flex-start;
+}
+.wl-head-row .wl-sortbar::before{ content:''; display:none; }
+
+/* ---- 个股详情顶栏：吸顶实时行情 + 一键复制代码 + 上/下一只 ---- */
+.topbar-row.is-sym-sub{ gap:6px; }
+.sym-top-center{
+  position:relative; min-width:0; flex:1 1 auto;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.sym-top-id{
+  display:flex; flex-direction:column; align-items:center; min-width:0; max-width:100%;
+  transition:opacity .18s ease, transform .18s ease;
+}
+.sym-top-id h1{
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.top-code-btn, .sym-code-copy{
+  display:inline-flex; align-items:center; gap:3px;
+  padding:1px 5px; margin:0; border:none; border-radius:4px;
+  background:transparent; color:var(--text-3);
+  font-family:var(--mono); font-size:10.5px; line-height:1.3;
+  cursor:pointer; transition:background .15s ease, color .15s ease;
+}
+.top-code-btn:hover, .sym-code-copy:hover{ background:var(--fill); color:var(--text); }
+.sym-code-copy{ padding:1px 4px 1px 0; font-size:12px; color:var(--text-2); }
+.sym-top-quote{
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  opacity:0; transform:translateY(6px); pointer-events:none;
+  transition:opacity .18s ease, transform .18s ease;
+  min-width:0;
+}
+.sym-top-quote .stq-name{
+  font-size:13.5px; font-weight:650; color:var(--text);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:44%;
+}
+.sym-top-quote .stq-px{
+  font-size:14px; font-weight:700; color:var(--text);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.sym-top-quote .chg{ font-size:10.5px; padding:1.5px 5px; white-space:nowrap; }
+.topbar.is-sym-scrolled .sym-top-id{ opacity:0; transform:translateY(-6px); pointer-events:none; }
+.topbar.is-sym-scrolled .sym-top-quote{ opacity:1; transform:translateY(0); pointer-events:auto; }
+.sym-nav-group{ display:flex; align-items:center; gap:2px; flex:0 0 auto; }
+.sym-nav-btn{ width:30px; height:32px; padding:0; }
+.sym-nav-btn:disabled{ opacity:.28; cursor:default; pointer-events:none; }
+
+/* ---- 个股详情：目标股息率 ↔ 目标买入价 反算器 ---- */
+.ty-card{ margin-bottom:12px; padding:14px 16px; }
+.ty-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.ty-title{ font-size:14px; font-weight:680; color:var(--text); }
+.ty-pill{
+  font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px;
+  background:var(--fill); color:var(--text-2); border:1px solid var(--line-2);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.ty-pill.is-hit{
+  color:#FFFFFF; background:var(--down); border-color:var(--down);
+}
+.ty-main{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
+  margin-bottom:12px; flex-wrap:wrap;
+}
+.ty-price{
+  font-size:26px; font-weight:760; letter-spacing:-0.6px; color:var(--dividend);
+  line-height:1.15; margin-top:2px; font-variant-numeric:tabular-nums;
+}
+.ty-right{ text-align:right; min-width:0; }
+.ty-gap{
+  font-size:13px; font-weight:650; color:var(--text); margin-bottom:2px;
+  font-variant-numeric:tabular-nums;
+}
+.ty-gap.is-hit{ color:var(--down); }
+.ty-chips{ display:flex; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+.ty-chip{
+  flex:1 1 0; min-width:44px; padding:5px 0; border-radius:6px;
+  border:1px solid var(--line-2); background:var(--card-2);
+  color:var(--text-2); font-size:12px; font-weight:600;
+  font-variant-numeric:tabular-nums; cursor:pointer;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.ty-chip.active{
+  color:var(--bg); background:var(--text); border-color:var(--text);
+}
+.ty-ctrl{ display:flex; align-items:center; gap:10px; }
+.ty-range{
+  flex:1 1 auto; min-width:0; height:4px; accent-color:var(--dividend); cursor:pointer;
+}
+.ty-input-wrap{
+  display:inline-flex; align-items:center; gap:2px; flex:0 0 auto;
+  padding:4px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card-2);
+  font-size:12.5px; color:var(--text-2);
+}
+.ty-num{
+  width:46px; border:none; outline:none; background:transparent;
+  color:var(--text); font-size:13px; font-weight:650; text-align:right;
+  font-variant-numeric:tabular-nums; padding:0;
+}
+.ty-note{ margin-top:8px; line-height:1.5; }
+
+/* ---- 我的页：顶部 4 格快捷工具栏 ---- */
+.mine-quick-card{ padding:10px 8px; margin-bottom:12px; }
+.mine-quick-grid{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
+}
+.mine-q-btn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  padding:10px 4px; border-radius:8px; border:none; background:transparent;
+  color:var(--text-2); font-size:11.5px; font-weight:560; cursor:pointer;
+  transition:background .15s ease, color .15s ease; min-width:0;
+}
+.mine-q-btn:hover, .mine-q-btn:active{ background:var(--fill); color:var(--text); }
+.mine-q-btn span:last-child{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.mine-q-ico{
+  width:34px; height:34px; border-radius:10px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--fill); color:var(--text); border:1px solid var(--line-2);
+}
+@media(max-width:360px){
+  .wl-head-row{ padding:0 10px 7px; gap:6px; }
+  .sym-top-quote .stq-name{ max-width:38%; font-size:12.5px; }
+  .sym-nav-btn{ width:26px; height:30px; }
+  .ty-price{ font-size:23px; }
+  .mine-q-btn{ font-size:11px; padding:8px 2px; }
 }
 
 
@@ -18004,6 +17965,9 @@ XJ.ui = (function () {
     eye: '<path d="M2.4 12s3.6-6.2 9.6-6.2S21.6 12 21.6 12s-3.6 6.2-9.6 6.2S2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="2.8"/>',
     eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 5.8c6 0 9.6 6.2 9.6 6.2a16.7 16.7 0 0 1-3.2 3.8"/><path d="M6.4 8.2A16.5 16.5 0 0 0 2.4 12s3.6 6.2 9.6 6.2c1.4 0 2.7-.3 3.9-.8"/>',
     arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    galaxy: '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-28 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(32 12 12)" opacity=".6"/>',
+    list: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
     cmd: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3Z"/>',
 
     /* ---- 底部 Tab 填充式图标（SpaceX 航天实底几何字形，currentColor 着色） ---- */
@@ -18498,39 +18462,13 @@ XJ.galaxy = (function () {
 
 /* ==================== SpaceX 发射直播遥测 HUD（Webcast Telemetry HUD） ====================
  * 参照 Falcon 9 / Starship 发射直播与 spacex.com 官网工业美学：
- *   - webcastGaugesSvg(s, cov)  双圆弧表盘（YIELD / COVER）+ 9 机猛禽引擎点火点阵
  *   - propellantDayBar(now)     LOX / DAY 推进剂式 24 小时进度条 + 北京时间 T+ 任务时钟
- *   - aiTelemetryStrip()        弧形任务时间轴（LIFTOFF → ORBIT）+ LOX/CH4 横向分布条
  *   - escapeTrajectorySvg(tier) 2D 地球地平线 + 抛物线飞行剖面图（无 data-chart）
- *   - playIntro(force)          全屏直播级星舰回收 + 星链阵列 + 卫星中继 + AI GNC 引导 + 三分栏遥测
- *   - mountBackdrop()           高频深空轨道背景（星链列车 / 星舰 / 猎鹰9号 / 卫星持续飞越）
+ *   - mountBackdrop()           高频深空轨道背景（星链列车 / 星舰 / 猎鹰9号 / 卫星持续飞越 + 日/夜宇宙星系）
  *   - spacexWordmark()          官方纯白几何 SPACEX 字标
  */
 XJ.spacex = (function () {
   var U = XJ.util;
-  var introRunning = false;
-
-  function shouldSkipAuto() {
-    try {
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-      if (navigator && navigator.webdriver) return true;
-      if (window.SEED_JSON !== undefined) return true;
-    } catch (e) { /* 忽略 */ }
-    return false;
-  }
-
-  /* ---- 通用：计算 240° 圆弧表盘路径（起点 -210°，终点 +30°） ---- */
-  function arcPath(cx, cy, r, pct) {
-    var p = Math.max(0, Math.min(1, Number(pct) || 0));
-    var a0 = -210 * Math.PI / 180;
-    var span = 240 * Math.PI / 180 * p;
-    var a1 = a0 + span;
-    var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
-    var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-    var large = span > Math.PI ? 1 : 0;
-    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) +
-      ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
-  }
 
   /* ---------------- 精密字标：SPACEX（官方纯白） ---------------- */
   function spacexWordmark(cls) {
@@ -18549,45 +18487,6 @@ XJ.spacex = (function () {
       '</svg>';
   }
 
-  /* ---------------- 英雄卡双圆弧仪表盘 + 9 机猛禽点阵 ---------------- */
-  function webcastGaugesSvg(s, cov) {
-    var yld = (s && s.marketYield !== null && s.marketYield !== undefined) ? Number(s.marketYield) : null;
-    var yldPct = yld !== null ? Math.min(1, Math.max(0, yld / 10)) : 0;
-    var yldTxt = yld !== null ? yld.toFixed(1) + '%' : '—';
-    var covVal = (cov && cov.overallProgress !== undefined) ? Math.max(0, Math.min(100, Number(cov.overallProgress) || 0)) : 0;
-    var covPct = covVal / 100;
-    var covTxt = Math.round(covVal) + '%';
-
-    var litCount = (s && s.count > 0) ? Math.max(1, Math.round(covPct * 9)) : 0;
-    if (covVal >= 100) litCount = 9;
-    var dots = [{ x: 170, y: 31 }];
-    for (var i = 0; i < 8; i++) {
-      var ang = (-90 + i * 45) * Math.PI / 180;
-      dots.push({ x: 170 + 13 * Math.cos(ang), y: 31 + 13 * Math.sin(ang) });
-    }
-    var dotSvg = dots.map(function (d, idx) {
-      var on = idx < litCount;
-      return '<circle cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="' + (idx === 0 ? '3.1' : '2.7') +
-        '" fill="' + (on ? '#FFFFFF' : 'none') + '" stroke="' + (on ? '#FFFFFF' : 'rgba(255,255,255,0.28)') +
-        '" stroke-width="1"/>';
-    }).join('');
-
-    return '<div class="sx-gauges-wrap" aria-hidden="true">' +
-      '<svg viewBox="0 0 202 64" class="sx-gauges-svg">' +
-      '<path d="' + arcPath(32, 34, 24, 1) + '" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4" stroke-linecap="round"/>' +
-      (yldPct > 0 ? '<path d="' + arcPath(32, 34, 24, yldPct) + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>' : '') +
-      '<text x="32" y="34" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(yldTxt) + '</text>' +
-      '<text x="32" y="46" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">YIELD</text>' +
-      '<path d="' + arcPath(102, 34, 24, 1) + '" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4" stroke-linecap="round"/>' +
-      (covPct > 0 ? '<path d="' + arcPath(102, 34, 24, covPct) + '" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>' : '') +
-      '<text x="102" y="34" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="11.5" font-weight="700">' + U.esc(covTxt) + '</text>' +
-      '<text x="102" y="46" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6.4" letter-spacing="0.12em">COVER</text>' +
-      '<line x1="142" y1="12" x2="142" y2="52" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
-      dotSvg +
-      '<text x="170" y="56" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-family="var(--mono)" font-size="6" letter-spacing="0.10em">ENG ' + litCount + '/9</text>' +
-      '</svg></div>';
-  }
-
   /* ---------------- LOX / DAY 推进剂式 24 小时进度条 ---------------- */
   function propellantDayBar(now) {
     var ms = now === undefined ? Date.now() : now;
@@ -18602,10 +18501,6 @@ XJ.spacex = (function () {
       '<span class="sx-prop-lbl">DAY // LOX</span>' +
       '<span class="sx-prop-track"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
       '<span class="sx-prop-clk">T+ ' + hh + ':' + mm + ':' + ss + '</span></div>';
-  }
-
-  function starshipBlueprintSvg() {
-    return '';
   }
 
   /* ---------------- FIRE 2D 地球地平线与抛物线飞行剖面 ---------------- */
@@ -18896,462 +18791,15 @@ XJ.spacex = (function () {
     document.body.appendChild(fg);
   }
 
-  /* ---------------- 全屏 SpaceX 发射直播级助推器回收（星链 + 卫星 + AI GNC） ---------------- */
-  function playIntro(force) {
-    /* 开屏火箭回收动画已按需求关闭 */
-    return;
-    if (introRunning) return;
-    if (!force && shouldSkipAuto()) return;
-    if (force) {
-      try {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          XJ.ui.toast('当前系统已开启减少动态效果，已跳过火箭回收动画');
-          return;
-        }
-      } catch (e) { /* 忽略 */ }
-    }
-    introRunning = true;
-    var existing = document.getElementById('sx-launch-splash');
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
 
-    /* 13 台猛禽着陆引擎集群（1 中 + 4 内 + 8 外） */
-    var engPts = [{ x: 24, y: 24 }];
-    for (var ei = 0; ei < 4; ei++) {
-      var ea = (ei * 90) * Math.PI / 180;
-      engPts.push({ x: 24 + 8 * Math.cos(ea), y: 24 + 8 * Math.sin(ea) });
-    }
-    for (var eo = 0; eo < 8; eo++) {
-      var eb = (eo * 45 + 22.5) * Math.PI / 180;
-      engPts.push({ x: 24 + 16 * Math.cos(eb), y: 24 + 16 * Math.sin(eb) });
-    }
-    var engSvg = engPts.map(function (pt, idx) {
-      return '<circle class="sx-sp-eng" data-idx="' + idx + '" cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) +
-        '" r="2.2" fill="#FFFFFF" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>';
-    }).join('');
-
-    /* 顶部星链 V2 卫星阵列节点 */
-    var slNodes = '';
-    for (var si = 0; si < 6; si++) {
-      slNodes += '<circle class="sx-sp-sl-dot" cx="' + (si * 16) + '" cy="0" r="' + (si === 5 ? 2.6 : 1.9) + '" fill="#FFFFFF"/>';
-    }
-
-    var splash = document.createElement('div');
-    splash.id = 'sx-launch-splash';
-    splash.setAttribute('role', 'dialog');
-    splash.setAttribute('aria-label', 'SpaceX 星舰回收直播动画');
-    splash.innerHTML =
-      '<div class="sx-sp-stars" aria-hidden="true"></div>' +
-      '<div class="sx-sp-grid-bg" aria-hidden="true"></div>' +
-      '<div class="sx-sp-hud">' +
-      /* 顶部直播状态栏 */
-      '<div class="sx-sp-top">' +
-      '<div class="sx-sp-top-l">' +
-      '<span class="sx-feed-tag sx-sp-live"><i class="sx-live-dot" aria-hidden="true"></i>LIVE | STARBASE PAD A · FLIGHT TELEMETRY</span>' +
-      '<span class="sx-sp-chip">STARLINK UPLINK</span>' +
-      '<span class="sx-sp-chip is-ai">AI GNC: AUTO</span>' +
-      '</div>' +
-      '<button type="button" class="sx-sp-skip" data-sx-skip="1">SKIP // 跳过</button>' +
-      '</div>' +
-
-      /* 主舞台 SVG */
-      '<div class="sx-sp-stage" aria-hidden="true">' +
-      '<svg class="sx-sp-scene" viewBox="0 0 420 500">' +
-      '<defs>' +
-      '<linearGradient id="sxBoosterMetal" x1="0" x2="1" y1="0" y2="0">' +
-      '<stop offset="0%" stop-color="#1E1E22"/><stop offset="26%" stop-color="#F8FAFC"/>' +
-      '<stop offset="52%" stop-color="#A1A1AA"/><stop offset="82%" stop-color="#27272A"/>' +
-      '<stop offset="100%" stop-color="#09090B"/></linearGradient>' +
-      '<linearGradient id="sxPlumeOuter" x1="0" x2="0" y1="0" y2="1">' +
-      '<stop offset="0%" stop-color="#FFFFFF"/><stop offset="24%" stop-color="#BAE6FD"/>' +
-      '<stop offset="58%" stop-color="#FF8A3D"/><stop offset="100%" stop-color="rgba(255,90,40,0)"/></linearGradient>' +
-      '<linearGradient id="sxLimbGlow" x1="0" x2="0" y1="0" y2="1">' +
-      '<stop offset="0%" stop-color="rgba(56,189,248,0.34)"/><stop offset="100%" stop-color="rgba(56,189,248,0)"/></linearGradient>' +
-      '<linearGradient id="sxBeam" x1="0" x2="0" y1="0" y2="1">' +
-      '<stop offset="0%" stop-color="rgba(56,189,248,0.28)"/><stop offset="100%" stop-color="rgba(56,189,248,0)"/></linearGradient>' +
-      '</defs>' +
-
-      /* 地球大气弧形地平线与高空轨道线 */
-      '<path d="M-20 112 Q 210 24 440 112" fill="none" stroke="rgba(186,230,253,0.45)" stroke-width="1.2"/>' +
-      '<path d="M-20 112 Q 210 24 440 112 L440 144 Q 210 62 -20 144 Z" fill="url(#sxLimbGlow)" opacity="0.5"/>' +
-      '<path d="M-10 86 Q 210 8 430 86" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="0.8" stroke-dasharray="4 6"/>' +
-
-      /* 顶部星链 V2 卫星列车 + 激光链路 */
-      '<g id="sx-sp-starlink" transform="translate(20,56) rotate(-5)">' +
-      '<line x1="0" y1="0" x2="80" y2="0" stroke="rgba(125,211,252,0.58)" stroke-width="0.9" stroke-dasharray="3 2"/>' +
-      slNodes +
-      '<text x="0" y="-8" fill="rgba(186,230,253,0.8)" font-family="var(--mono)" font-size="6.8" letter-spacing="0.12em">STARLINK V2</text>' +
-      '</g>' +
-
-      /* 轨道遥测卫星 + 下行波束 */
-      '<g id="sx-sp-sat" transform="translate(328,74)">' +
-      '<polygon points="0,4 -42,130 42,130" fill="url(#sxBeam)" opacity="0.32"/>' +
-      '<rect x="-6" y="-4" width="12" height="8" fill="#E4E4E7" stroke="#FFFFFF" stroke-width="0.6"/>' +
-      '<rect x="-24" y="-3" width="16" height="6" fill="none" stroke="#7DD3FC" stroke-width="0.9"/>' +
-      '<rect x="8" y="-3" width="16" height="6" fill="none" stroke="#7DD3FC" stroke-width="0.9"/>' +
-      '<circle cx="0" cy="0" r="1.8" fill="#38BDF8"/>' +
-      '<text x="0" y="-10" text-anchor="middle" fill="rgba(255,255,255,0.68)" font-family="var(--mono)" font-size="6.2" letter-spacing="0.1em">SAT RELAY</text>' +
-      '</g>' +
-
-      /* AI GNC 预测着陆轨迹虚线 */
-      '<path d="M236 112 C 232 210, 224 285, 224 358" fill="none" stroke="rgba(56,189,248,0.42)" stroke-width="1" stroke-dasharray="4 4"/>' +
-      '<text x="242" y="130" fill="rgba(125,211,252,0.72)" font-family="var(--mono)" font-size="6.5" letter-spacing="0.08em">AI GNC PATH</text>' +
-
-      /* 发射台基准面 */
-      '<line x1="20" y1="446" x2="400" y2="446" stroke="rgba(255,255,255,0.34)" stroke-width="1"/>' +
-      '<line x1="40" y1="452" x2="380" y2="452" stroke="rgba(255,255,255,0.12)" stroke-width="0.8" stroke-dasharray="6 4"/>' +
-
-      /* 着陆冲击波/低温蒸汽环 */
-      '<g class="sx-sp-steam" id="sx-sp-steam">' +
-      '<ellipse cx="224" cy="442" rx="28" ry="8" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity="0"/>' +
-      '<ellipse cx="224" cy="442" rx="46" ry="12" fill="none" stroke="rgba(186,230,253,0.68)" stroke-width="1.2" opacity="0"/>' +
-      '<ellipse cx="224" cy="442" rx="64" ry="16" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="0.9" opacity="0"/>' +
-      '</g>' +
-
-      /* 机械筷子发射塔（Mechazilla） */
-      '<g class="sx-sp-tower" stroke="rgba(255,255,255,0.48)" fill="none" stroke-width="1.5">' +
-      '<rect x="92" y="128" width="42" height="318" stroke="rgba(255,255,255,0.7)" stroke-width="1.6"/>' +
-      '<path d="M92 158l42 30M134 158l-42 30M92 218l42 30M134 218l-42 30M92 278l42 30M134 278l-42 30M92 338l42 30M134 338l-42 30M92 398l42 30M134 398l-42 30" stroke-width="0.95" opacity="0.62"/>' +
-      '<rect x="82" y="118" width="62" height="10" fill="#111111" stroke="rgba(255,255,255,0.72)" stroke-width="1.2"/>' +
-      '<line x1="113" y1="100" x2="113" y2="118" stroke="rgba(255,255,255,0.5)" stroke-width="1.2"/>' +
-      '<circle cx="113" cy="98" r="2.6" fill="#E0312F" stroke="none"/>' +
-      '</g>' +
-
-      /* 机械捕获臂 */
-      '<g id="sx-sp-arm-top" transform="translate(134,242)">' +
-      '<rect x="0" y="-6" width="122" height="9" rx="1" fill="#27272A" stroke="#FFFFFF" stroke-width="1"/>' +
-      '<rect x="98" y="-11" width="9" height="19" rx="1" fill="#FFFFFF" stroke="none"/>' +
-      '<line x1="10" y1="-2" x2="94" y2="-2" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/></g>' +
-      '<g id="sx-sp-arm-bot" transform="translate(134,258)">' +
-      '<rect x="0" y="-2" width="114" height="6" rx="1" fill="#18181B" stroke="rgba(255,255,255,0.6)" stroke-width="0.9"/></g>' +
-
-      /* Super Heavy B14 助推器 */
-      '<g id="sx-sp-booster" transform="translate(224, -20)">' +
-      /* 4 片栅格翼 */
-      '<rect x="-25" y="-134" width="10" height="11" fill="#52525B" stroke="#F4F4F5" stroke-width="0.8"/>' +
-      '<rect x="15" y="-134" width="10" height="11" fill="#52525B" stroke="#F4F4F5" stroke-width="0.8"/>' +
-      '<line x1="-22" y1="-130" x2="-18" y2="-130" stroke="#09090B" stroke-width="0.8"/>' +
-      '<line x1="18" y1="-130" x2="22" y2="-130" stroke="#09090B" stroke-width="0.8"/>' +
-      /* 不锈钢箭体 */
-      '<rect x="-15" y="-150" width="30" height="176" rx="2" fill="url(#sxBoosterMetal)" stroke="#FFFFFF" stroke-width="0.75"/>' +
-      /* 热级间段（黑色） */
-      '<rect x="-15" y="-150" width="30" height="14" rx="1" fill="#09090B" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/>' +
-      /* 捕获挂点 */
-      '<rect x="-21" y="-118" width="7" height="4" fill="#FFFFFF"/>' +
-      '<rect x="14" y="-118" width="7" height="4" fill="#FFFFFF"/>' +
-      /* 箭体铭文 */
-      '<text x="0" y="-60" text-anchor="middle" fill="#09090B" font-size="7.2" font-weight="800" letter-spacing="2" transform="rotate(-90 0 -60)" font-family="var(--mono)">SPACEX</text>' +
-      '<text x="0" y="10" text-anchor="middle" fill="#18181B" font-size="6.4" font-weight="700" font-family="var(--mono)">B14</text>' +
-      /* 猛禽喷口 */
-      '<path d="M-12 26l-3 9h7l-1-9M-3 26l-2 9h6l-1-9M6 26l-2 9h7l-2-9" fill="#18181B" stroke="#A1A1AA" stroke-width="0.7"/>' +
-      /* 多层马赫环尾焰 */
-      '<g id="sx-sp-plume">' +
-      '<path d="M-13 34 Q0 156 13 34 Z" fill="url(#sxPlumeOuter)"/>' +
-      '<path d="M-6 34 Q0 96 6 34 Z" fill="#FFFFFF" opacity="0.96"/>' +
-      '<polygon points="0,48 -3,55 0,62 3,55" fill="#E0F2FE" opacity="0.85"/>' +
-      '<polygon points="0,68 -2.2,74 0,80 2.2,74" fill="#FFFFFF" opacity="0.75"/>' +
-      '</g></g>' +
-
-      /* AI GNC 动态锁定框（跟随助推器） */
-      '<g id="sx-sp-reticle" transform="translate(224,40)" stroke="#38BDF8" fill="none" stroke-width="1.2" opacity="0.88">' +
-      '<path d="M-34 -18 L-34 -28 L-24 -28 M24 -28 L34 -28 L34 -18 M34 18 L34 28 L24 28 M-24 28 L-34 28 L-34 18"/>' +
-      '<text id="sx-sp-reticle-txt" x="38" y="-18" fill="#7DD3FC" stroke="none" font-family="var(--mono)" font-size="6.4" letter-spacing="0.08em">LOCK 99.8%</text>' +
-      '</g>' +
-
-      /* 右侧高度标尺 */
-      '<g stroke="rgba(255,255,255,0.28)" font-family="var(--mono)" font-size="7.2" fill="rgba(255,255,255,0.62)">' +
-      '<line x1="364" y1="112" x2="364" y2="446" stroke-width="0.9"/>' +
-      '<line x1="358" y1="112" x2="364" y2="112"/><text x="370" y="115">100KM</text>' +
-      '<line x1="358" y1="196" x2="364" y2="196"/><text x="370" y="199">15KM</text>' +
-      '<line x1="358" y1="280" x2="364" y2="280"/><text x="370" y="283">05KM</text>' +
-      '<line x1="358" y1="364" x2="364" y2="364"/><text x="370" y="367">01KM</text>' +
-      '<line x1="358" y1="446" x2="364" y2="446"/><text x="370" y="448">PAD</text>' +
-      '</g>' +
-      '</svg>' +
-      '<div class="sx-sp-wordmark" id="sx-sp-wordmark">' + spacexWordmark() + '<span>ORBITAL DIVIDEND TELEMETRY // AI · STARLINK</span></div>' +
-      '</div>' +
-
-      /* 底部直播级三分栏遥测条 */
-      '<div class="sx-sp-webcast sx-sp-webcast-3">' +
-      /* 左栏：速度 / 高度圆弧表 + 13 机引擎 + LOX/CH4 */
-      '<div class="sx-sp-wc-left">' +
-      '<svg viewBox="0 0 184 56" class="sx-sp-wc-svg" aria-hidden="true">' +
-      '<path d="' + arcPath(28, 31, 22, 1) + '" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-linecap="round"/>' +
-      '<path id="sx-sp-spd-arc" d="' + arcPath(28, 31, 22, 1) + '" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<text id="sx-sp-vel" x="28" y="31" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="9" font-weight="700">1680</text>' +
-      '<text x="28" y="42" text-anchor="middle" fill="rgba(255,255,255,.52)" font-family="var(--mono)" font-size="5.5" letter-spacing="0.08em">KM/H</text>' +
-      '<path d="' + arcPath(86, 31, 22, 1) + '" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-linecap="round"/>' +
-      '<path id="sx-sp-alt-arc" d="' + arcPath(86, 31, 22, 1) + '" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<text id="sx-sp-alt" x="86" y="31" text-anchor="middle" fill="#FFFFFF" font-family="var(--mono)" font-size="9" font-weight="700">14.8</text>' +
-      '<text x="86" y="42" text-anchor="middle" fill="rgba(255,255,255,.52)" font-family="var(--mono)" font-size="5.5" letter-spacing="0.08em">KM</text>' +
-      '<g transform="translate(128,4)">' + engSvg + '</g>' +
-      '</svg>' +
-      '<div class="sx-sp-props">' +
-      '<div><span>LOX</span><span class="sx-sp-ptrack"><i id="sx-sp-lox" style="width:18%"></i></span></div>' +
-      '<div><span>CH4</span><span class="sx-sp-ptrack"><i id="sx-sp-ch4" style="width:20%"></i></span></div>' +
-      '</div></div>' +
-
-      /* 中栏：任务时钟 + 飞行阶段 + 弧形时间轴 */
-      '<div class="sx-sp-wc-mid">' +
-      '<div class="sx-sp-clock" id="sx-sp-clock">T+ 00:06:48</div>' +
-      '<div class="sx-sp-phase" id="sx-sp-phase">ENTRY BURN</div>' +
-      '<svg viewBox="0 0 220 26" class="sx-sp-arc-svg" aria-hidden="true">' +
-      '<path d="M12 20 Q 110 2 208 20" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="1.2"/>' +
-      '<path id="sx-sp-tl-arc" d="M12 20 Q 110 2 208 20" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="200" stroke-dashoffset="160"/>' +
-      '<circle cx="12" cy="20" r="2" fill="#FFFFFF"/>' +
-      '<circle cx="77" cy="11" r="2" fill="rgba(255,255,255,.45)"/>' +
-      '<circle cx="143" cy="11" r="2" fill="rgba(255,255,255,.45)"/>' +
-      '<circle cx="208" cy="20" r="2" fill="rgba(255,255,255,.45)"/>' +
-      '</svg></div>' +
-
-      /* 右栏：星链 / AI GNC / 卫星中继 */
-      '<div class="sx-sp-wc-right">' +
-      '<div class="sx-sp-stat"><span>STARLINK</span><b id="sx-sp-sl-ms">24 MS</b></div>' +
-      '<div class="sx-sp-stat"><span>AI GNC</span><b id="sx-sp-ai-conf">99.8%</b></div>' +
-      '<div class="sx-sp-stat"><span>PITCH</span><b id="sx-sp-pitch">0.0°</b></div>' +
-      '<div class="sx-sp-stat"><span>SAT RELAY</span><b class="is-lock">LOCKED</b></div>' +
-      '</div>' +
-      '</div></div>';
-    document.body.appendChild(splash);
-
-    var closed = false;
-    var rafId = null;
-    var closeTimer = null;
-    function dismiss() {
-      if (closed) return;
-      closed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (closeTimer) clearTimeout(closeTimer);
-      splash.classList.add('is-leaving');
-      setTimeout(function () {
-        if (splash.parentNode) splash.parentNode.removeChild(splash);
-        introRunning = false;
-      }, 360);
-    }
-
-    splash.addEventListener('click', dismiss);
-
-    var booster = document.getElementById('sx-sp-booster');
-    var plume = document.getElementById('sx-sp-plume');
-    var armTop = document.getElementById('sx-sp-arm-top');
-    var armBot = document.getElementById('sx-sp-arm-bot');
-    var steam = document.getElementById('sx-sp-steam');
-    var wordmark = document.getElementById('sx-sp-wordmark');
-    var reticle = document.getElementById('sx-sp-reticle');
-    var reticleTxt = document.getElementById('sx-sp-reticle-txt');
-    var slTrain = document.getElementById('sx-sp-starlink');
-    var satNode = document.getElementById('sx-sp-sat');
-    var elAlt = document.getElementById('sx-sp-alt');
-    var elVel = document.getElementById('sx-sp-vel');
-    var elAltArc = document.getElementById('sx-sp-alt-arc');
-    var elSpdArc = document.getElementById('sx-sp-spd-arc');
-    var elLox = document.getElementById('sx-sp-lox');
-    var elCh4 = document.getElementById('sx-sp-ch4');
-    var elClock = document.getElementById('sx-sp-clock');
-    var elPhase = document.getElementById('sx-sp-phase');
-    var elTlArc = document.getElementById('sx-sp-tl-arc');
-    var elSlMs = document.getElementById('sx-sp-sl-ms');
-    var elAiConf = document.getElementById('sx-sp-ai-conf');
-    var elPitch = document.getElementById('sx-sp-pitch');
-    var engDots = splash.querySelectorAll('.sx-sp-eng');
-
-    var t0 = null;
-    var TOTAL = 3500;
-    function frame(ts) {
-      if (closed) return;
-      if (t0 === null) t0 = ts;
-      var elapsed = ts - t0;
-      var p = Math.min(1, elapsed / TOTAL);
-
-      var dropP = Math.min(1, p / 0.60);
-      var easeDrop = 1 - Math.pow(1 - dropP, 3.2);
-      var y = -20 + easeDrop * 378;
-      var tilt = (1 - easeDrop) * 7.2 * Math.sin(elapsed * 0.0075);
-      if (booster) booster.setAttribute('transform', 'translate(224,' + y.toFixed(1) + ') rotate(' + tilt.toFixed(2) + ')');
-
-      /* AI GNC 锁定框跟随助推器并实时更新置信度 */
-      if (reticle) {
-        var ry = Math.min(340, y - 58);
-        reticle.setAttribute('transform', 'translate(224,' + ry.toFixed(1) + ')');
-        reticle.setAttribute('opacity', p < 0.72 ? '0.88' : String(Math.max(0, 1 - (p - 0.72) * 3.8).toFixed(2)));
-      }
-      var confVal = (98.4 + Math.min(1.5, easeDrop * 1.5)).toFixed(1) + '%';
-      if (reticleTxt) reticleTxt.textContent = p < 0.58 ? 'LOCK ' + confVal : 'CAUGHT ✓';
-      if (elAiConf) elAiConf.textContent = confVal;
-      if (elPitch) elPitch.textContent = tilt.toFixed(1) + '°';
-      if (elSlMs) elSlMs.textContent = (22 + Math.round(4 * Math.abs(Math.sin(elapsed * 0.004)))) + ' MS';
-
-      /* 星链阵列与轨道卫星连续滑行 */
-      if (slTrain) {
-        var sx = 14 + p * 186;
-        var sy = 58 - Math.sin(p * Math.PI) * 14;
-        slTrain.setAttribute('transform', 'translate(' + sx.toFixed(1) + ',' + sy.toFixed(1) + ') rotate(-4)');
-      }
-      if (satNode) {
-        var satX = 338 - p * 44;
-        var satY = 72 + Math.sin(p * Math.PI * 1.2) * 6;
-        satNode.setAttribute('transform', 'translate(' + satX.toFixed(1) + ',' + satY.toFixed(1) + ')');
-      }
-
-      if (plume) {
-        if (dropP < 0.99) {
-          var flick = 0.88 + 0.24 * Math.sin(elapsed * 0.095);
-          var flameLen = (dropP < 0.2 ? 0.88 : (1.20 - dropP * 0.44)) * flick;
-          plume.setAttribute('transform', 'scale(1,' + flameLen.toFixed(2) + ')');
-          plume.setAttribute('opacity', String(Math.max(0, 1 - Math.max(0, dropP - 0.84) * 6.4).toFixed(2)));
-        } else {
-          plume.setAttribute('opacity', '0');
-        }
-      }
-
-      if (armTop && armBot) {
-        var armP = p < 0.46 ? 0 : Math.min(1, (p - 0.46) / 0.16);
-        armTop.setAttribute('transform', 'translate(134,242) rotate(' + ((1 - armP) * -19).toFixed(1) + ')');
-        armBot.setAttribute('transform', 'translate(134,258) rotate(' + ((1 - armP) * 15).toFixed(1) + ')');
-      }
-
-      if (steam && p >= 0.56) {
-        var sp = Math.min(1, (p - 0.56) / 0.36);
-        var rings = steam.querySelectorAll('ellipse');
-        if (rings[0]) {
-          rings[0].setAttribute('rx', (32 + sp * 116).toFixed(1));
-          rings[0].setAttribute('ry', (8 + sp * 20).toFixed(1));
-          rings[0].setAttribute('opacity', ((1 - sp) * 0.78).toFixed(2));
-        }
-        if (rings[1]) {
-          rings[1].setAttribute('rx', (52 + sp * 148).toFixed(1));
-          rings[1].setAttribute('ry', (12 + sp * 26).toFixed(1));
-          rings[1].setAttribute('opacity', ((1 - sp) * 0.48).toFixed(2));
-        }
-        if (rings[2]) {
-          rings[2].setAttribute('rx', (70 + sp * 170).toFixed(1));
-          rings[2].setAttribute('ry', (16 + sp * 32).toFixed(1));
-          rings[2].setAttribute('opacity', ((1 - sp) * 0.28).toFixed(2));
-        }
-      }
-
-      if (wordmark && p >= 0.62) wordmark.classList.add('is-visible');
-
-      var altFrac = Math.max(0, 1 - easeDrop);
-      var spdFrac = Math.max(0, 1 - Math.pow(dropP, 0.85));
-      var propFrac = Math.max(2.2, 18.0 - easeDrop * 15.8);
-      if (elAlt) elAlt.textContent = (altFrac * 14.8).toFixed(1);
-      if (elVel) elVel.textContent = String(Math.round(spdFrac * 1680));
-      if (elAltArc) elAltArc.setAttribute('d', arcPath(86, 31, 22, altFrac));
-      if (elSpdArc) elSpdArc.setAttribute('d', arcPath(28, 31, 22, spdFrac));
-      if (elLox) elLox.style.width = propFrac.toFixed(1) + '%';
-      if (elCh4) elCh4.style.width = Math.min(100, propFrac + 2).toFixed(1) + '%';
-      if (elClock) elClock.textContent = 'T+ 00:06:' + U.pad2(48 + Math.floor(p * 4.9));
-      if (elTlArc) elTlArc.setAttribute('stroke-dashoffset', String(Math.round(200 * (1 - p))));
-
-      /* 引擎点火矩阵：13 台 → 着陆减推 3 台 → 捕获关机 0 台 */
-      var litEngines = p < 0.26 ? 13 : (p < 0.60 ? 3 : 0);
-      for (var k = 0; k < engDots.length; k++) {
-        engDots[k].setAttribute('fill', k < litEngines ? '#FFFFFF' : 'none');
-      }
-
-      if (elPhase) {
-        if (p < 0.20) elPhase.textContent = 'ENTRY BURN';
-        else if (p < 0.36) elPhase.textContent = 'AI GNC ACQUIRE';
-        else if (p < 0.56) elPhase.textContent = 'LANDING BURN';
-        else if (p < 0.72) elPhase.textContent = 'CHOPSTICK CATCH';
-        else elPhase.textContent = 'BOOSTER CAUGHT ✓';
-      }
-
-      if (p < 1) rafId = requestAnimationFrame(frame);
-      else closeTimer = setTimeout(dismiss, 280);
-    }
-    rafId = requestAnimationFrame(frame);
-  }
-
-  /* ---------------- 弧形任务时间轴 + LOX/CH4 分布条抽屉 ---------------- */
-  function aiTelemetryStrip(st, s, cov) {
-    if (!st || !st.hasAnyData()) return '';
-    var open = !!st.ui.aiDeckOpen;
-    var hs = (s.holdings || []).slice();
-    var totalMv = Math.max(0, U.n0(s.totalMarketValue));
-    var prog = Math.max(0, Math.min(100, Number(cov && cov.overallProgress) || 0));
-
-    var mktMap = { stock: 'CN-A', hk: 'HK', us: 'US', etf: 'ETF', of: 'FUND' };
-    var mktSums = {};
-    hs.forEach(function (h) {
-      var k = mktMap[h.assetType] || 'OTHER';
-      mktSums[k] = (mktSums[k] || 0) + Math.max(0, U.n0(h.marketValueCny));
-    });
-    var mktRows = Object.keys(mktSums).map(function (k) {
-      return { name: k, pct: totalMv > 0 ? mktSums[k] / totalMv * 100 : 0 };
-    }).sort(function (a, b) { return b.pct - a.pct; });
-
-    var byMv = hs.slice().sort(function (a, b) { return (b.marketValueCny || 0) - (a.marketValueCny || 0); });
-    var top3Mv = byMv.slice(0, 3).reduce(function (acc, h) { return acc + Math.max(0, U.n0(h.marketValueCny)); }, 0);
-    var top3Pct = totalMv > 0 ? top3Mv / totalMv * 100 : 0;
-    var byYld = hs.filter(function (h) { return h.dividendYield !== null && h.dividendYield !== undefined; })
-      .sort(function (a, b) { return (b.dividendYield || 0) - (a.dividendYield || 0); });
-    var topYld = byYld[0] || null;
-    var yldTxt = s.marketYield === null ? '—' : U.pct(s.marketYield);
-    var summary = '载荷 ' + s.count + ' 只 · 息率 ' + yldTxt + ' · 覆盖 ' + cov.litCount + '/' + cov.totalCount;
-
-    var stages = [
-      { t: 0, label: 'LIFTOFF', x: 18, y: 24 },
-      { t: 0.25, label: 'ACCUM', x: 88, y: 12 },
-      { t: 0.5, label: 'ESSENT', x: 160, y: 8 },
-      { t: 0.75, label: 'QUAL', x: 232, y: 12 },
-      { t: 1.0, label: 'ORBIT', x: 302, y: 24 },
-    ];
-    var frac = prog / 100;
-    var arcLen = 290;
-    var stageNodes = stages.map(function (nd) {
-      var done = frac >= nd.t && (nd.t === 0 || prog > 0);
-      return '<g>' +
-        '<circle cx="' + nd.x + '" cy="' + nd.y + '" r="' + (done ? 2.8 : 2.1) + '" fill="' +
-        (done ? 'var(--text)' : 'var(--bg)') + '" stroke="' + (done ? 'var(--text)' : 'var(--text-3)') + '" stroke-width="1.2"/>' +
-        '<text x="' + nd.x + '" y="' + (nd.y + 11.5) + '" text-anchor="' +
-        (nd.t === 0 ? 'start' : (nd.t === 1 ? 'end' : 'middle')) + '" fill="' +
-        (done ? 'var(--text)' : 'var(--text-3)') + '" font-family="var(--mono)" font-size="6.2" letter-spacing="0.08em">' +
-        nd.label + '</text></g>';
-    }).join('');
-
-    var panel = '';
-    if (open) {
-      var bars = mktRows.map(function (r) {
-        return '<div class="sx-ai-bar-row"><span class="k">' + U.esc(r.name) + '</span>' +
-          '<div class="sx-ai-bar-track"><i style="width:' + Math.min(100, r.pct).toFixed(1) + '%"></i></div>' +
-          '<span class="v">' + r.pct.toFixed(1) + '%</span></div>';
-      }).join('');
-      panel = '<div class="sx-ai-body">' +
-        '<div class="sx-ai-kpis">' +
-        '<div class="sx-ai-kpi"><span>TOP 3 集中度</span><b>' + top3Pct.toFixed(1) + '%</b></div>' +
-        '<div class="sx-ai-kpi"><span>最高息率载荷</span><b>' + (topYld ? U.esc(topYld.name) + ' ' + U.pct(topYld.dividendYield) : '—') + '</b></div>' +
-        '<div class="sx-ai-kpi"><span>下一里程碑</span><b>' + (cov.nextItem ? U.esc(cov.nextItem.label) : 'ORBIT NOMINAL') + '</b></div>' +
-        '</div>' +
-        (bars ? '<div class="sx-ai-bars"><div class="sx-ai-sub">PROPELLANT // 市场轨道分布</div>' + bars + '</div>' : '') +
-        '<div class="sx-ai-foot">TELEMETRY // 仅基于本机持仓实时统计，不构成任何投资建议</div>' +
-        '</div>';
-    }
-
-    return '<section class="card sx-ai-strip' + (open ? ' is-open' : '') + '" aria-label="任务时间轴与分布">' +
-      '<button type="button" class="sx-ai-head" data-act="toggleAiDeck" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-      '<div class="sx-arc-top">' +
-      '<span class="sx-ai-tag">MISSION TIMELINE</span>' +
-      '<span class="sx-ai-line">' + U.esc(summary) + '</span>' +
-      '<span class="sx-ai-caret">' + XJ.ui.icon('chevron', 13) + '</span>' +
-      '</div>' +
-      '<div class="sx-arc-wrap" aria-hidden="true">' +
-      '<svg viewBox="0 0 320 40" class="sx-arc-svg">' +
-      '<path d="M18 24 Q 160 -4 302 24" fill="none" stroke="var(--line)" stroke-width="1.2"/>' +
-      '<path d="M18 24 Q 160 -4 302 24" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-dasharray="' + arcLen + '" stroke-dashoffset="' + Math.round(arcLen * (1 - frac)) + '"/>' +
-      stageNodes + '</svg></div>' +
-      '</button>' + panel + '</section>';
-  }
+  function playIntro() {}
 
   return {
     playIntro: playIntro,
     mountBackdrop: mountBackdrop,
     spacexWordmark: spacexWordmark,
-    webcastGaugesSvg: webcastGaugesSvg,
     propellantDayBar: propellantDayBar,
-    starshipBlueprintSvg: starshipBlueprintSvg,
     escapeTrajectorySvg: escapeTrajectorySvg,
-    aiTelemetryStrip: aiTelemetryStrip,
   };
 })();
 
@@ -20277,6 +19725,12 @@ XJ.views.overview = (function () {
     }
 
     var mode = st.ui.sortMode || 'dividend';
+    var holdView = st.ui.holdView === 'list' ? 'list' : 'galaxy';
+    if (holdView === 'list') {
+      return html + '<div class="hold-list">' +
+        rows.map(function (h) { return holdingCard(h, totalMv); }).join('') +
+        '</div>';
+    }
     var modeLabel = metricInfoOf(rows[0], mode).label;
     var selSym = st.ui.holdGalaxySel && rows.some(function (h) { return h.symbol === st.ui.holdGalaxySel; })
       ? st.ui.holdGalaxySel
@@ -20351,7 +19805,6 @@ XJ.views.overview = (function () {
     }
 
     html += heroCard(st, s, cov) + '</div>';
-    if (XJ.spacex && XJ.spacex.aiTelemetryStrip) html += XJ.spacex.aiTelemetryStrip(st, s, cov);
     var quoteAt = new Date(st.state.settings.lastQuoteAt || '');
     if (isFinite(quoteAt.getTime())) {
       html += '<div class="tiny" style="text-align:right;margin:0 2px 8px">行情上次更新 ' +
@@ -20363,9 +19816,15 @@ XJ.views.overview = (function () {
 
     /* ---- 我的持仓 ---- */
     var all = sortHoldings(s.holdings, st.ui.sortMode);
+    var holdView = st.ui.holdView === 'list' ? 'list' : 'galaxy';
 
-    html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
-      '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
+    html += '<div class="overview-holdings-head"><h2>我的持仓 <span>' + all.length + ' 只</span></h2>' +
+      '<div class="ov-head-actions">' +
+      '<div class="view-toggle" role="group" aria-label="持仓视图">' +
+      '<button type="button" class="' + (holdView === 'galaxy' ? 'active' : '') + '" data-act="setHoldView" data-v="galaxy" title="星系漩涡视图" aria-label="星系漩涡视图" aria-pressed="' + (holdView === 'galaxy') + '">' + UI.icon('galaxy', 14) + '</button>' +
+      '<button type="button" class="' + (holdView === 'list' ? 'active' : '') + '" data-act="setHoldView" data-v="list" title="卡片列表视图" aria-label="卡片列表视图" aria-pressed="' + (holdView === 'list') + '">' + UI.icon('list', 14) + '</button>' +
+      '</div>' +
+      '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div></div>';
 
     html += allocationStrip(st, all);
 
@@ -20389,11 +19848,7 @@ XJ.views.overview = (function () {
   }
 
   function renderAboutCard() {
-    return '<div class="card" style="margin-top:14px">' +
-      '<div class="tiny" style="line-height:1.8">' +
-      '<b style="color:var(--text-2)">SPACEX · 轨道股息遥测</b> · 只做记录，不提供股票买卖、不推荐标的、不提供任何投资建议。' +
-      '分红方案来自公开数据，派息日为按除权除息日推算的<b>预估值</b>（基金/港股为数据源给出的真实发放日），请以券商实际到账为准。' +
-      '</div></div>';
+    return '<p class="overview-foot-note">仅做记录，不提供股票买卖或投资建议 · 分红方案取自公开数据，请以券商实际到账为准。</p>';
   }
 
   return {
@@ -23416,6 +22871,18 @@ XJ.views.watchlist = (function () {
 
   function listHtml(st, cur, rows) {
     var sortState = XJ.wlSort.stateOf(cur);
+    var wlView = st.ui.wlView === 'list' ? 'list' : 'galaxy';
+    var toggleHtml = '<div class="view-toggle" role="group" aria-label="自选视图">' +
+      '<button type="button" class="' + (wlView === 'galaxy' ? 'active' : '') + '" data-act="setWlView" data-v="galaxy" title="星系漩涡视图" aria-label="星系漩涡视图" aria-pressed="' + (wlView === 'galaxy') + '">' + UI.icon('galaxy', 14) + '</button>' +
+      '<button type="button" class="' + (wlView === 'list' ? 'active' : '') + '" data-act="setWlView" data-v="list" title="列表视图" aria-label="列表视图" aria-pressed="' + (wlView === 'list') + '">' + UI.icon('list', 14) + '</button>' +
+      '</div>';
+    var headRow = '<div class="wl-head-row">' + XJ.wlSort.headerHtml(cur) + toggleHtml + '</div>';
+    if (wlView === 'list') {
+      return headRow +
+        '<div class="wl-list" data-wl-group="' + U.esc(cur) + '">' +
+        rows.map(function (it) { return rowHtml(st, it); }).join('') +
+        '</div>';
+    }
     var ctx = sortCtx(st);
     var selSym = st.ui.wlGalaxySel && rows.some(function (it) { return it.symbol === st.ui.wlGalaxySel; })
       ? st.ui.wlGalaxySel : null;
@@ -23461,7 +22928,7 @@ XJ.views.watchlist = (function () {
         '</div>';
     }
 
-    return XJ.wlSort.headerHtml(cur) +
+    return headRow +
       '<div class="wl-galaxy gx-wrap" data-wl-group="' + U.esc(cur) + '">' +
       XJ.galaxy.renderHtml(gItems, {
         id: 'wl-' + cur,
@@ -23511,7 +22978,7 @@ XJ.views.watchlist = (function () {
   function poolEntryHtml() {
     if (!XJ.pool515450 && !window.ziyouSnapshots) return '';
     return '<button class="card pool-enter" data-act="poolEnter">' +
-      '<span class="pe-t"><span class="hd-tag is-light">MANIFEST</span>股票池 <b>' + '515450' + '</b></span>' +
+      '<span class="pe-t">股票池 <b>' + '515450' + '</b></span>' +
       '<span class="pe-r">' + (XJ.pool515450 ? XJ.pool515450.items().length + ' 只成分股' : '查看持仓') +
       '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
@@ -24579,12 +24046,20 @@ XJ.views.mine = (function () {
   }
 
   function render() {
-    var html = '<div class="card sx-starbase-banner">' +
-      '<div class="sx-sb-top">' +
-      (XJ.spacex && XJ.spacex.spacexWordmark ? XJ.spacex.spacexWordmark() : '<b>SPACEX</b>') +
-      '<span class="sx-feed-tag"><i class="sx-live-dot" aria-hidden="true"></i>LIVE | STARBASE COMMAND</span></div>' +
-      '<div class="sx-sb-sub">轨道股息遥测直播终端 · 实时仪表 / 弧形时间轴 / 推进剂分布</div>' +
-      '</div>';
+    var hasPool = !!(XJ.pool515450 || window.ziyouSnapshots);
+    var html = '<div class="card mine-quick-card" aria-label="快捷工具"><div class="mine-quick-grid">' +
+      '<button type="button" class="mine-q-btn" data-act="openAnalysis">' +
+      '<span class="mine-q-ico">' + UI.icon('chart', 18) + '</span><span>账户分析</span></button>' +
+      '<button type="button" class="mine-q-btn" data-act="openDivSum">' +
+      '<span class="mine-q-ico">' + UI.icon('calendar', 18) + '</span><span>分红汇总</span></button>' +
+      (hasPool
+        ? '<button type="button" class="mine-q-btn" data-act="poolEnter">' +
+          '<span class="mine-q-ico">' + UI.icon('layers', 18) + '</span><span>股票池</span></button>'
+        : '<button type="button" class="mine-q-btn" data-act="exportJson">' +
+          '<span class="mine-q-ico">' + UI.icon('download', 18) + '</span><span>导出备份</span></button>') +
+      '<button type="button" class="mine-q-btn" data-act="openTransfer">' +
+      '<span class="mine-q-ico">' + UI.icon('globe', 18) + '</span><span>跨设备搬运</span></button>' +
+      '</div></div>';
     html += renderAccounts();
     html += '<div class="section-title">交易记录</div>';
     html += renderTransactions();
@@ -25249,6 +24724,128 @@ XJ.views.symbol = (function () {
       }).join('') + '</section>';
   }
 
+  function calcTargetYield(annualPerShare, price, targetPct) {
+    var tp = Math.max(1.5, Math.min(12, Number(targetPct) || 5));
+    var targetPrice = annualPerShare > 0 ? annualPerShare / (tp / 100) : null;
+    var curYield = (annualPerShare > 0 && price > 0) ? annualPerShare / price * 100 : null;
+    var gapPct = (targetPrice !== null && price > 0) ? (targetPrice - price) / price * 100 : null;
+    return {
+      targetPct: tp,
+      targetPrice: targetPrice,
+      curYield: curYield,
+      gapPct: gapPct,
+      reached: gapPct !== null && gapPct >= 0,
+    };
+  }
+
+  function targetYieldData(symbol, st) {
+    var acc = st.acc();
+    var h = XJ.calc.holdings(st.state, acc).filter(function (x) { return x.symbol === symbol; })[0];
+    var plans = XJ.calc.plansOf(st.state, symbol);
+    var quote = st.state.quoteCache[symbol];
+    var price = h ? h.price : (quote ? U.num(quote.price) : null);
+    var hkTax = XJ.calc.hkTaxRate(st.state, symbol);
+    var annual = 0;
+    if (h && h.annualPerShare > 0) {
+      annual = h.annualPerShare;
+    } else {
+      var source = XJ.market.dividendSource(symbol);
+      if (source === 'cn' || source === 'hk') {
+        var steps = XJ.calc.yieldFiscalSteps(plans).filter(function (s) { return s.effectiveFrom <= U.today(); });
+        if (steps.length) annual = steps[steps.length - 1].perShare * XJ.calc.hkNetFactor(st.state, symbol);
+      }
+    }
+    return { annual: annual, price: price, hkTax: hkTax };
+  }
+
+  function defaultTargetPct(annual, price) {
+    if (!(annual > 0 && price > 0)) return 5;
+    var cur = annual / price * 100;
+    return Math.min(12, Math.max(2, Math.ceil((cur + 0.3) * 2) / 2));
+  }
+
+  function targetYieldCard(symbol, st, h, plans, price) {
+    var info = targetYieldData(symbol, st);
+    var annual = info.annual;
+    if (!(annual > 0 && price > 0)) return '';
+    var map = (st.ui && st.ui.targetYieldMap) || {};
+    var targetPct = (map[symbol] !== undefined && map[symbol] !== null)
+      ? Number(map[symbol])
+      : defaultTargetPct(annual, price);
+    var r = calcTargetYield(annual, price, targetPct);
+    var curSym = XJ.market.currencySymbol ? XJ.market.currencySymbol(symbol) : '';
+    var pxDec = r.targetPrice >= 100 ? 2 : 3;
+    var presets = [4, 5, 6, 7, 8];
+    var pillTxt = r.reached ? '已达标' : ('距买点 ' + r.gapPct.toFixed(1) + '%');
+    var gapTxt = r.reached
+      ? ('高于目标价 +' + r.gapPct.toFixed(1) + '%')
+      : ('需回调 ' + Math.abs(r.gapPct).toFixed(1) + '%');
+    return '<section class="card ty-card" data-ty-sym="' + U.esc(symbol) + '" aria-label="目标买点反算">' +
+      '<div class="ty-head">' +
+      '<div class="ty-title">目标买点反算</div>' +
+      '<span class="ty-pill' + (r.reached ? ' is-hit' : '') + '" data-ty-pill>' + U.esc(pillTxt) + '</span>' +
+      '</div>' +
+      '<div class="ty-main">' +
+      '<div class="ty-left">' +
+      '<div class="tiny">目标买入价（税' + (info.hkTax > 0 ? '后' : '前') + '）</div>' +
+      '<div class="ty-price" data-ty-price>' + U.esc(curSym) + U.money(r.targetPrice, pxDec) + '</div>' +
+      '</div>' +
+      '<div class="ty-right">' +
+      '<div class="ty-gap' + (r.reached ? ' is-hit' : '') + '" data-ty-gap>' + U.esc(gapTxt) + '</div>' +
+      '<div class="tiny">现价 ' + U.esc(curSym) + U.money(price, price >= 100 ? 2 : 3) +
+      ' · 当前息率 ' + r.curYield.toFixed(2) + '%</div>' +
+      '</div></div>' +
+      '<div class="ty-chips" role="group" aria-label="快捷目标股息率">' +
+      presets.map(function (v) {
+        var on = Math.abs(r.targetPct - v) < 0.05;
+        return '<button type="button" class="ty-chip' + (on ? ' active' : '') + '" data-act="setTargetYield" data-symbol="' +
+          U.esc(symbol) + '" data-v="' + v + '">' + v + '%</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="ty-ctrl">' +
+      '<input type="range" class="ty-range" min="1.5" max="12" step="0.1" value="' + r.targetPct.toFixed(1) +
+      '" data-input="slideTargetYield" data-symbol="' + U.esc(symbol) + '" aria-label="目标股息率滑块">' +
+      '<label class="ty-input-wrap">' +
+      '<input type="number" class="ty-num" min="1.5" max="12" step="0.1" value="' + r.targetPct.toFixed(1) +
+      '" data-input="inputTargetYield" data-symbol="' + U.esc(symbol) + '" aria-label="目标股息率数值"><span>%</span></label>' +
+      '</div>' +
+      (info.hkTax > 0 ? '<div class="tiny ty-note">已按港股通扣 ' + Math.round(info.hkTax * 100) + '% 股息税后的每股年分红估算</div>' : '') +
+      '</section>';
+  }
+
+  function updateTargetYield(symbol, val) {
+    var card = document.querySelector('.ty-card[data-ty-sym="' + symbol + '"]');
+    if (!card) return;
+    var info = targetYieldData(symbol, XJ.store);
+    if (!(info.annual > 0 && info.price > 0)) return;
+    var r = calcTargetYield(info.annual, info.price, val);
+    var curSym = XJ.market.currencySymbol ? XJ.market.currencySymbol(symbol) : '';
+    var pxDec = r.targetPrice >= 100 ? 2 : 3;
+    var elPrice = card.querySelector('[data-ty-price]');
+    var elPill = card.querySelector('[data-ty-pill]');
+    var elGap = card.querySelector('[data-ty-gap]');
+    var elRange = card.querySelector('.ty-range');
+    var elNum = card.querySelector('.ty-num');
+    if (elPrice) elPrice.textContent = curSym + U.money(r.targetPrice, pxDec);
+    if (elPill) {
+      elPill.textContent = r.reached ? '已达标' : ('距买点 ' + r.gapPct.toFixed(1) + '%');
+      elPill.classList.toggle('is-hit', r.reached);
+    }
+    if (elGap) {
+      elGap.textContent = r.reached
+        ? ('高于目标价 +' + r.gapPct.toFixed(1) + '%')
+        : ('需回调 ' + Math.abs(r.gapPct).toFixed(1) + '%');
+      elGap.classList.toggle('is-hit', r.reached);
+    }
+    if (elRange && document.activeElement !== elRange) elRange.value = r.targetPct.toFixed(1);
+    if (elNum && document.activeElement !== elNum) elNum.value = r.targetPct.toFixed(1);
+    var chips = card.querySelectorAll('.ty-chip');
+    for (var i = 0; i < chips.length; i++) {
+      var cv = Number(chips[i].getAttribute('data-v'));
+      chips[i].classList.toggle('active', Math.abs(r.targetPct - cv) < 0.05);
+    }
+  }
+
   function render() {
     var st = XJ.store;
     var symbol = st.ui.subArg;
@@ -25295,7 +24892,7 @@ XJ.views.symbol = (function () {
       html += '<div class="card sym-div-hero">' +
         '<div style="display:flex;align-items:flex-start;gap:10px">' +
         '<div style="flex:1;min-width:0">' +
-        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px"><span class="hd-tag is-light">ANNUAL PROJECTION</span>预测年分红</div>' +
+        '<div class="muted" style="font-size:11.5px;display:flex;align-items:center;gap:6px">预测年分红</div>' +
         '<div style="font-size:32px;font-weight:700;letter-spacing:-1px;color:var(--dividend);margin-top:5px;font-variant-numeric:tabular-nums">' +
         U.moneySign(h.predictedDividendCny) + '</div>' +
         '<div class="tiny" style="margin-top:6px;font-variant-numeric:tabular-nums">每股 ' + U.money(h.annualPerShare, 4) + ' × ' + U.qtyText(h.qty) + '股</div>' +
@@ -25316,7 +24913,9 @@ XJ.views.symbol = (function () {
       (h && h.changePct !== null && h.changePct !== undefined
         ? '<span class="chg ' + (U.direction(h.changePct) === 'flat' ? 'flat' : U.direction(h.changePct)) + '" data-anim="A">' + U.signPct(h.changePct) + '</span>' : '') +
       '</div>' +
-      '<div class="row-s">' + U.esc(XJ.market.displayCode(symbol)) + sig + '</div>' +
+      '<div class="row-s"><button type="button" class="sym-code-copy" data-act="copySymbolCode" data-code="' +
+      U.esc(XJ.market.displayCode(symbol)) + '" title="点击复制股票代码">' +
+      U.esc(XJ.market.displayCode(symbol)) + UI.icon('copy', 11) + '</button>' + sig + '</div>' +
       '</div>' +
       '<div style="text-align:right">' +
       '<div class="row-v ' + U.dirClass(h ? h.changePct : null) + '" data-anim="S">' +
@@ -25335,8 +24934,8 @@ XJ.views.symbol = (function () {
     }
     html += '</div>';
 
-    /* ★ 股息率曲线（财年口径）—— 紧跟当前市值，位置最醒目。
-       无持仓也照常渲染：这是标的的基本面属性，与是否持有无关。 */
+    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ 股息率曲线 */
+    html += targetYieldCard(symbol, st, h, plans, price);
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
     html += valuationCard(symbol, st, h);
@@ -25567,7 +25166,7 @@ XJ.views.symbol = (function () {
     return html;
   }
 
-  return { render: render };
+  return { render: render, updateTargetYield: updateTargetYield };
 })();
 
 
@@ -25668,9 +25267,89 @@ XJ.views.symbol = (function () {
     notifyTimer = setTimeout(function () { notifyTimer = null; render(); }, delay === undefined ? 300 : delay);
   }
 
+  function viewModeGet(key) {
+    try {
+      return localStorage.getItem(key) === 'list' ? 'list' : 'galaxy';
+    } catch (e) { return 'galaxy'; }
+  }
+  function viewModeSet(key, val) {
+    var mode = val === 'list' ? 'list' : 'galaxy';
+    try { localStorage.setItem(key, mode); } catch (e) { /* 忽略 */ }
+    return mode;
+  }
+
+  function symbolNavList() {
+    try {
+      if (S.ui.tab === 'watchlist' && XJ.views.watchlist && typeof XJ.views.watchlist.currentSymbols === 'function') {
+        return XJ.views.watchlist.currentSymbols() || [];
+      }
+      var list = XJ.views.overview && XJ.views.overview.sortHoldings
+        ? XJ.views.overview.sortHoldings(C.summary(S.state, S.acc()).holdings, S.ui.sortMode)
+        : C.summary(S.state, S.acc()).holdings;
+      return (list || []).map(function (h) { return h.symbol; });
+    } catch (e) { return []; }
+  }
+
+  function switchSymbolInPlace(sym) {
+    if (!sym) return;
+    haptic(6);
+    S.setUI({ subPage: 'symbol', subArg: sym, floatOpen: false });
+    window.scrollTo(0, 0);
+    ensureSymbolDividends(sym);
+    ensureSymbolValuation(sym, false);
+    ensurePctData(sym);
+    ensureLogosFor([sym]);
+  }
+
+  function syncTopbarScroll() {
+    var tb = document.querySelector('.topbar');
+    if (!tb) return;
+    var active = S.ui.subPage === 'symbol' && (window.scrollY || 0) > 110;
+    tb.classList.toggle('is-sym-scrolled', active);
+  }
+
   function topHtml() {
     /* 子页面：返回 + 居中标题 + 航天遥测副标 */
     if (S.ui.subPage) {
+      if (S.ui.subPage === 'symbol' && S.ui.subArg) {
+        var sym = S.ui.subArg;
+        var symName = S.symbolName(sym);
+        var symCode = XJ.market.displayCode(sym);
+        var q = S.state.quoteCache && S.state.quoteCache[sym];
+        var hObj = C.holdings(S.state, S.acc()).filter(function (x) { return x.symbol === sym; })[0];
+        var px = hObj && hObj.price !== null && hObj.price !== undefined ? hObj.price : (q ? U.num(q.price) : null);
+        var chg = hObj && hObj.changePct !== null && hObj.changePct !== undefined ? hObj.changePct : (q ? U.num(q.changePct) : null);
+        var navList = symbolNavList();
+        var navIdx = navList.indexOf(sym);
+        var prevSym = navIdx > 0 ? navList[navIdx - 1] : null;
+        var nextSym = (navIdx >= 0 && navIdx < navList.length - 1) ? navList[navIdx + 1] : null;
+        var chgHtml = chg !== null && chg !== undefined
+          ? '<span class="chg ' + (U.direction(chg) === 'flat' ? 'flat' : U.direction(chg)) + '">' + U.signPct(chg) + '</span>'
+          : '';
+        return '<div class="topbar-row is-sub is-sym-sub">' +
+          '<button class="icon-btn" data-act="closeSubPage" aria-label="返回">' + UI.icon('back', 18) + '</button>' +
+          '<div class="top-center sym-top-center">' +
+          '<div class="sym-top-id">' +
+          '<h1 style="font-size:16.5px">' + U.esc(symName) + '</h1>' +
+          '<button type="button" class="top-code-btn" data-act="copySymbolCode" data-code="' + U.esc(symCode) + '" title="点击复制代码">' +
+          U.esc(symCode) + UI.icon('copy', 10) + '</button>' +
+          '</div>' +
+          '<div class="sym-top-quote" aria-hidden="true">' +
+          '<span class="stq-name">' + U.esc(symName) + '</span>' +
+          (px !== null && px !== undefined ? '<b class="stq-px">' + U.money(px, px >= 100 ? 2 : 3) + '</b>' : '') +
+          chgHtml +
+          '</div>' +
+          '</div>' +
+          '<div class="sym-nav-group">' +
+          '<button type="button" class="icon-btn sym-nav-btn" data-act="prevSymbol"' +
+          (prevSym ? ' data-symbol="' + U.esc(prevSym) + '" title="上一只 (' + navIdx + '/' + navList.length + ')"' : ' disabled title="已是第一只"') +
+          ' aria-label="上一只标的">' + UI.icon('back', 15) + '</button>' +
+          '<button type="button" class="icon-btn sym-nav-btn" data-act="nextSymbol"' +
+          (nextSym ? ' data-symbol="' + U.esc(nextSym) + '" title="下一只 (' + (navIdx + 2) + '/' + navList.length + ')"' : ' disabled title="已是最后一只"') +
+          ' aria-label="下一只标的">' + UI.icon('chevron', 15) + '</button>' +
+          '</div>' +
+          '</div>';
+      }
       var subTitle = {
         analysis: '账户分析',
         divsummary: '分红汇总',
@@ -25856,6 +25535,7 @@ XJ.views.symbol = (function () {
     var searching = search && search.id === 'holding-search';
     var selection = searching ? [search.selectionStart, search.selectionEnd] : null;
     top.innerHTML = topHtml();
+    syncTopbarScroll();
     /* 全量重建或切页时释放各视图的定时器 / IntersectionObserver */
     ['overview', 'watchlist'].forEach(function (vk) {
       if (XJ.views[vk] && typeof XJ.views[vk].unbind === 'function') {
@@ -27141,6 +26821,75 @@ XJ.views.symbol = (function () {
   UI.on('scrollToTop', function () {
     haptic(6);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  UI.on('setHoldView', function (node) {
+    var mode = viewModeSet('ziyou.holdView', node.getAttribute('data-v'));
+    haptic(6);
+    S.setUI({ holdView: mode, holdGalaxySel: null });
+  });
+
+  UI.on('setWlView', function (node) {
+    var mode = viewModeSet('ziyou.wlView', node.getAttribute('data-v'));
+    haptic(6);
+    S.setUI({ wlView: mode, wlGalaxySel: null });
+  });
+
+  UI.on('copySymbolCode', function (node) {
+    var code = node.getAttribute('data-code') || '';
+    if (!code) return;
+    haptic(6);
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      } catch (e) { /* 忽略 */ }
+      UI.toast('已复制代码 ' + code);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () {
+        UI.toast('已复制代码 ' + code);
+      }).catch(fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  UI.on('prevSymbol', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) switchSymbolInPlace(sym);
+  });
+
+  UI.on('nextSymbol', function (node) {
+    var sym = node.getAttribute('data-symbol');
+    if (sym) switchSymbolInPlace(sym);
+  });
+
+  function applyTargetYield(sym, rawVal) {
+    if (!sym) return;
+    var v = Math.max(1.5, Math.min(12, Number(rawVal) || 5));
+    if (!S.ui.targetYieldMap) S.ui.targetYieldMap = {};
+    S.ui.targetYieldMap[sym] = v;
+    if (XJ.views.symbol && typeof XJ.views.symbol.updateTargetYield === 'function') {
+      XJ.views.symbol.updateTargetYield(sym, v);
+    }
+  }
+  UI.on('setTargetYield', function (node) {
+    haptic(6);
+    applyTargetYield(node.getAttribute('data-symbol'), node.getAttribute('data-v'));
+  });
+  UI.on('slideTargetYield', function (node) {
+    applyTargetYield(node.getAttribute('data-symbol'), node.value);
+  });
+  UI.on('inputTargetYield', function (node) {
+    applyTargetYield(node.getAttribute('data-symbol'), node.value);
   });
 
   /* ==================== 全局快捷命令面板（⌘K / Ctrl+K / /） ==================== */
@@ -30276,10 +30025,6 @@ XJ.views.symbol = (function () {
     applyTheme();
   });
 
-  UI.on('toggleAiDeck', function () {
-    S.setUI({ aiDeckOpen: !S.ui.aiDeckOpen });
-  });
-
   UI.on('fireReset', function () {
     var tier = S.state.settings.fire.activeTier;
     S.commit(function (s) {
@@ -30945,11 +30690,14 @@ XJ.views.symbol = (function () {
       window.addEventListener('popstate', onPopState);
       applyTheme();          // 外观（深空黑 / 洁净浅 / 跟随系统）必须在首屏渲染前落地，否则会闪一下
       applyPrivacy();        // 隐私模式（模糊隐藏金额）首屏同步落地，避免闪烁
+      S.ui.holdView = viewModeGet('ziyou.holdView');
+      S.ui.wlView = viewModeGet('ziyou.wlView');
 
-      /* 智能「回到顶部」按钮监听 */
+      /* 智能「回到顶部」按钮与个股吸顶行情栏监听 */
       window.addEventListener('scroll', function () {
         var btt = document.getElementById('back-to-top');
         if (btt) btt.classList.toggle('is-show', (window.scrollY || 0) > 480);
+        syncTopbarScroll();
       }, { passive: true });
 
       /* 全局键盘快捷键（⌘K/Ctrl+K 命令面板、/、1-5、P、T、R、Esc） */
@@ -30973,6 +30721,16 @@ XJ.views.symbol = (function () {
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
         if (cmdkState.open || document.querySelector('#modal-root .mask')) return;
         var k = String(e.key || '').toLowerCase();
+        if (k === '[') {
+          var pv = document.querySelector('[data-act="prevSymbol"]:not([disabled])');
+          if (pv) { e.preventDefault(); pv.click(); }
+          return;
+        }
+        if (k === ']') {
+          var nx = document.querySelector('[data-act="nextSymbol"]:not([disabled])');
+          if (nx) { e.preventDefault(); nx.click(); }
+          return;
+        }
         if (k === '/') { e.preventDefault(); openCmdK(); return; }
         if (k === 'p') { togglePrivacy(); return; }
         if (k === 't') {
