@@ -655,6 +655,33 @@ XJ.views.overview = (function () {
     return '<section class="card alloc-card" aria-label="持仓分布">' + head + concBadge + '</div>' + tabs + barHtml + legHtml + '</section>';
   }
 
+  /* ---------------- 持仓亮点脉冲条（今日领涨 / 息率之王 / 生成战报） ---------------- */
+  function pulseStrip(st, all) {
+    if (!all || !all.length) return '';
+    var withChg = all.filter(function (h) { return h.changePct !== null && h.changePct !== undefined && isFinite(h.changePct); });
+    var topGainer = withChg.length ? withChg.slice().sort(function (a, b) { return b.changePct - a.changePct; })[0] : null;
+    var withYld = all.filter(function (h) { return h.dividendYield !== null && h.dividendYield !== undefined && isFinite(h.dividendYield) && h.dividendYield > 0; });
+    var topYld = withYld.length ? withYld.slice().sort(function (a, b) { return b.dividendYield - a.dividendYield; })[0] : null;
+
+    var pills = '';
+    if (topGainer) {
+      var up = topGainer.changePct >= 0;
+      pills += '<button type="button" class="ov-pulse-pill" data-act="openSymbol" data-symbol="' + U.esc(topGainer.symbol) + '">' +
+        '<span class="opp-k">' + (up ? '今日领涨' : '今日抗跌') + '</span>' +
+        '<b class="opp-nm">' + U.esc(topGainer.name) + '</b>' +
+        '<em class="opp-v ' + (up ? 'c-up' : 'c-down') + '">' + U.signPct(topGainer.changePct) + '</em></button>';
+    }
+    if (topYld) {
+      pills += '<button type="button" class="ov-pulse-pill" data-act="openSymbol" data-symbol="' + U.esc(topYld.symbol) + '">' +
+        '<span class="opp-k">高息之王</span>' +
+        '<b class="opp-nm">' + U.esc(topYld.name) + '</b>' +
+        '<em class="opp-v c-div">' + U.pct(topYld.dividendYield) + '</em></button>';
+    }
+    pills += '<button type="button" class="ov-pulse-pill is-share" data-act="openShareCard">' +
+      UI.icon('share', 12) + '<span>生成战报</span></button>';
+    return '<div class="ov-pulse-bar" aria-label="组合亮点与快捷操作">' + pills + '</div>';
+  }
+
   function metricInfoOf(h, mode) {
     if (mode === 'marketValue') {
       return { val: h.marketValueCny, label: '市值', text: h.marketValueCny !== null ? U.moneySign(h.marketValueCny, 0) : '—' };
@@ -793,6 +820,7 @@ XJ.views.overview = (function () {
       '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div></div>';
 
     html += allocationStrip(st, all);
+    html += pulseStrip(st, all);
 
     html += '<div class="chips overview-sort" role="group" aria-label="持仓排序">' + [['dividend', '分红'], ['marketValue', '市值'], ['yield', '股价息'], ['costYield', '成本息率'], ['pl', '盈亏']].map(function (o) {
       var selected = st.ui.sortMode === o[0];
