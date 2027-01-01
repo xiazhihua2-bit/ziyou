@@ -88,16 +88,72 @@ XJ.views.divsummary = (function () {
       }).join('');
   }
 
+  /* ---------------- 里程碑速览（月均实收 / 单笔最高 / 同比增速 YoY） ---------------- */
+  function milestoneStrip(sum, st) {
+    if (!sum || !sum.count) return '';
+    var allRecs = [];
+    (sum.bySymbolList || []).forEach(function (g) {
+      (g.records || []).forEach(function (r) { allRecs.push(r); });
+    });
+    var monthsSpan = 12;
+    if (sum.years && sum.years.length > 1) {
+      monthsSpan = sum.years.length * 12;
+    } else if (st.ui.divsumRange === 'year' || !st.ui.divsumRange) {
+      monthsSpan = Math.max(1, U.monthOf(U.today()) || 1);
+    }
+    var monthlyAvg = (!sum.amounts.missing && sum.amounts.total > 0) ? sum.amounts.total / monthsSpan : 0;
+
+    var maxRec = null, maxCny = -1;
+    allRecs.forEach(function (r) {
+      var a = XJ.calc.dividendAmounts(st.state, [r], true).total || 0;
+      if (a > maxCny) { maxCny = a; maxRec = r; }
+    });
+
+    var yoyHtml = '';
+    if (sum.years && sum.years.length >= 2 && !sum.amounts.missing) {
+      var yCur = sum.years[0], yPrev = sum.years[1];
+      var vCur = sum.byYear[yCur] || 0, vPrev = sum.byYear[yPrev] || 0;
+      var yoy = vPrev > 0 ? (vCur - vPrev) / vPrev * 100 : null;
+      yoyHtml = '<div class="ds-ms-cell">' +
+        '<span class="ds-ms-k">' + yCur + ' 同比 ' + yPrev + '</span>' +
+        '<b class="ds-ms-v ' + (yoy === null ? '' : (yoy >= 0 ? 'c-receipt' : 'c-down')) + '">' +
+        (yoy === null ? '—' : U.signPct(yoy, 1)) + '</b></div>';
+    } else {
+      var avgRec = (!sum.amounts.missing && sum.count > 0) ? sum.amounts.total / sum.count : 0;
+      yoyHtml = '<div class="ds-ms-cell">' +
+        '<span class="ds-ms-k">平均每笔</span>' +
+        '<b class="ds-ms-v c-receipt">' + (avgRec > 0 ? U.moneySign(avgRec, 0) : '—') + '</b></div>';
+    }
+
+    var maxCell = maxRec
+      ? '<button type="button" class="ds-ms-cell is-btn" data-act="openSymbol" data-symbol="' + U.esc(maxRec.symbol) + '">' +
+        '<span class="ds-ms-k">单笔最高 · ' + U.esc(st.symbolName(maxRec.symbol)) + '</span>' +
+        '<b class="ds-ms-v c-receipt">' + U.moneySign(maxCny, 0) + '</b></button>'
+      : '<div class="ds-ms-cell"><span class="ds-ms-k">单笔最高</span><b class="ds-ms-v">—</b></div>';
+
+    return '<div class="card ds-ms-strip" aria-label="分红里程碑速览">' +
+      '<div class="ds-ms-cell"><span class="ds-ms-k">折算月均</span>' +
+      '<b class="ds-ms-v c-receipt">' + (monthlyAvg > 0 ? U.moneySign(monthlyAvg, 0) : '—') + '</b></div>' +
+      maxCell + yoyHtml + '</div>';
+  }
+
   /* ---------------- 按年（原「发现 · 股息统计」的年度汇总，搬到这里） ----------------
      区间跨 2 个自然年以上才有意义，单年区间不占版面。 */
   function yearBars(sum) {
     if (sum.years.length < 2) return '';
     var max = Math.max.apply(null, sum.years.map(function (y) { return sum.byYear[y]; }).concat([1]));
-    var rows = sum.years.map(function (y) {
+    var rows = sum.years.map(function (y, idx) {
         var amt = sum.byYear[y];
         var w = Math.max(2, amt / max * 100);
+        var prevY = sum.years[idx + 1];
+        var prevAmt = prevY !== undefined ? (sum.byYear[prevY] || 0) : null;
+        var yoyTag = '';
+        if (prevAmt !== null && prevAmt > 0) {
+          var yoy = (amt - prevAmt) / prevAmt * 100;
+          yoyTag = '<em class="ds-yoy ' + (yoy >= 0 ? 'is-up' : 'is-dn') + '">' + U.signPct(yoy, 1) + '</em>';
+        }
         return '<div class="ds-year">' +
-          '<div class="ds-year-top"><span>' + y + ' 年</span>' +
+          '<div class="ds-year-top"><span>' + y + ' 年' + yoyTag + '</span>' +
           '<span class="c-div ds-year-amt" data-anim="B">' + U.moneySign(amt) + '</span></div>' +
           '<div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
           '</div>';
@@ -143,6 +199,7 @@ XJ.views.divsummary = (function () {
     }
 
     html += hero(sum, fun);
+    html += milestoneStrip(sum, st);
 
     if (sum.count) {
       html += symList(sum, st);
