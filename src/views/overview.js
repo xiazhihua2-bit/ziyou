@@ -691,6 +691,12 @@ XJ.views.overview = (function () {
     }
 
     var mode = st.ui.sortMode || 'dividend';
+    var holdView = st.ui.holdView === 'list' ? 'list' : 'galaxy';
+    if (holdView === 'list') {
+      return html + '<div class="hold-list">' +
+        rows.map(function (h) { return holdingCard(h, totalMv); }).join('') +
+        '</div>';
+    }
     var modeLabel = metricInfoOf(rows[0], mode).label;
     var selSym = st.ui.holdGalaxySel && rows.some(function (h) { return h.symbol === st.ui.holdGalaxySel; })
       ? st.ui.holdGalaxySel
@@ -765,7 +771,6 @@ XJ.views.overview = (function () {
     }
 
     html += heroCard(st, s, cov) + '</div>';
-    if (XJ.spacex && XJ.spacex.aiTelemetryStrip) html += XJ.spacex.aiTelemetryStrip(st, s, cov);
     var quoteAt = new Date(st.state.settings.lastQuoteAt || '');
     if (isFinite(quoteAt.getTime())) {
       html += '<div class="tiny" style="text-align:right;margin:0 2px 8px">行情上次更新 ' +
@@ -777,9 +782,15 @@ XJ.views.overview = (function () {
 
     /* ---- 我的持仓 ---- */
     var all = sortHoldings(s.holdings, st.ui.sortMode);
+    var holdView = st.ui.holdView === 'list' ? 'list' : 'galaxy';
 
-    html += '<div class="overview-holdings-head"><h2><span class="hd-tag is-light">ACTIVE PAYLOADS</span>我的持仓 <span>' + all.length + ' 只</span></h2>' +
-      '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div>';
+    html += '<div class="overview-holdings-head"><h2>我的持仓 <span>' + all.length + ' 只</span></h2>' +
+      '<div class="ov-head-actions">' +
+      '<div class="view-toggle" role="group" aria-label="持仓视图">' +
+      '<button type="button" class="' + (holdView === 'galaxy' ? 'active' : '') + '" data-act="setHoldView" data-v="galaxy" title="星系漩涡视图" aria-label="星系漩涡视图" aria-pressed="' + (holdView === 'galaxy') + '">' + UI.icon('galaxy', 14) + '</button>' +
+      '<button type="button" class="' + (holdView === 'list' ? 'active' : '') + '" data-act="setHoldView" data-v="list" title="卡片列表视图" aria-label="卡片列表视图" aria-pressed="' + (holdView === 'list') + '">' + UI.icon('list', 14) + '</button>' +
+      '</div>' +
+      '<button class="ghost-btn primary" data-act="openAddHolding">' + UI.icon('plus', 15) + ' 添加持仓</button></div></div>';
 
     html += allocationStrip(st, all);
 
@@ -803,11 +814,7 @@ XJ.views.overview = (function () {
   }
 
   function renderAboutCard() {
-    return '<div class="card" style="margin-top:14px">' +
-      '<div class="tiny" style="line-height:1.8">' +
-      '<b style="color:var(--text-2)">SPACEX · 轨道股息遥测</b> · 只做记录，不提供股票买卖、不推荐标的、不提供任何投资建议。' +
-      '分红方案来自公开数据，派息日为按除权除息日推算的<b>预估值</b>（基金/港股为数据源给出的真实发放日），请以券商实际到账为准。' +
-      '</div></div>';
+    return '<p class="overview-foot-note">仅做记录，不提供股票买卖或投资建议 · 分红方案取自公开数据，请以券商实际到账为准。</p>';
   }
 
   return {
