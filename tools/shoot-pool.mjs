@@ -61,7 +61,7 @@ const PROBE = `(async () => {
     chips: body.querySelectorAll('.wl-chip').length,
     hasIndexBar: !!body.querySelector('.wl-topbar'),
     hasSearch: !!body.querySelector('.wl-search'),
-    rows: body.querySelectorAll('.wl-row').length,
+    rows: body.querySelectorAll('.wl-galaxy .gx-node, .wl-row').length,
     sortBtns: body.querySelectorAll('.wl-sortbtn').length,
   };
 
@@ -146,7 +146,7 @@ const PROBE = `(async () => {
   body = document.getElementById('view-body');
   out.back = {
     sub: XJ.store.ui.subPage, tab: XJ.store.ui.tab,
-    rows: body.querySelectorAll('.wl-row').length,
+    rows: body.querySelectorAll('.wl-galaxy .gx-node, .wl-row').length,
     entry: !!body.querySelector('.pool-enter'),
     chips: body.querySelectorAll('.wl-chip').length,
     hasIndexBar: !!body.querySelector('.wl-topbar'),
