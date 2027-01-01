@@ -404,6 +404,18 @@ XJ.views.watchlist = (function () {
 
   function listHtml(st, cur, rows) {
     var sortState = XJ.wlSort.stateOf(cur);
+    var wlView = st.ui.wlView === 'list' ? 'list' : 'galaxy';
+    var toggleHtml = '<div class="view-toggle" role="group" aria-label="自选视图">' +
+      '<button type="button" class="' + (wlView === 'galaxy' ? 'active' : '') + '" data-act="setWlView" data-v="galaxy" title="星系漩涡视图" aria-label="星系漩涡视图" aria-pressed="' + (wlView === 'galaxy') + '">' + UI.icon('galaxy', 14) + '</button>' +
+      '<button type="button" class="' + (wlView === 'list' ? 'active' : '') + '" data-act="setWlView" data-v="list" title="列表视图" aria-label="列表视图" aria-pressed="' + (wlView === 'list') + '">' + UI.icon('list', 14) + '</button>' +
+      '</div>';
+    var headRow = '<div class="wl-head-row">' + XJ.wlSort.headerHtml(cur) + toggleHtml + '</div>';
+    if (wlView === 'list') {
+      return headRow +
+        '<div class="wl-list" data-wl-group="' + U.esc(cur) + '">' +
+        rows.map(function (it) { return rowHtml(st, it); }).join('') +
+        '</div>';
+    }
     var ctx = sortCtx(st);
     var selSym = st.ui.wlGalaxySel && rows.some(function (it) { return it.symbol === st.ui.wlGalaxySel; })
       ? st.ui.wlGalaxySel : null;
@@ -449,7 +461,7 @@ XJ.views.watchlist = (function () {
         '</div>';
     }
 
-    return XJ.wlSort.headerHtml(cur) +
+    return headRow +
       '<div class="wl-galaxy gx-wrap" data-wl-group="' + U.esc(cur) + '">' +
       XJ.galaxy.renderHtml(gItems, {
         id: 'wl-' + cur,
@@ -499,7 +511,7 @@ XJ.views.watchlist = (function () {
   function poolEntryHtml() {
     if (!XJ.pool515450 && !window.ziyouSnapshots) return '';
     return '<button class="card pool-enter" data-act="poolEnter">' +
-      '<span class="pe-t"><span class="hd-tag is-light">MANIFEST</span>股票池 <b>' + '515450' + '</b></span>' +
+      '<span class="pe-t">股票池 <b>' + '515450' + '</b></span>' +
       '<span class="pe-r">' + (XJ.pool515450 ? XJ.pool515450.items().length + ' 只成分股' : '查看持仓') +
       '<span class="pe-arrow">' + UI.icon('chevron', 14) + '</span></span></button>';
   }
