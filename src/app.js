@@ -206,15 +206,7 @@
         pool: '股票池',
         holder: '股东持股情况',
       }[S.ui.subPage] || '';
-      var subCode = {
-        analysis: 'PORTFOLIO ANALYTICS',
-        divsummary: 'DIVIDEND LEDGER',
-        report: 'PERIODIC REPORT',
-        search: 'SYMBOL LOOKUP',
-        symbol: S.ui.subArg ? XJ.market.displayCode(S.ui.subArg) : 'ASSET DOSSIER',
-        pool: 'ETF · 515450',
-        holder: 'SHAREHOLDER · 515450',
-      }[S.ui.subPage] || '';
+      var subCode = '';
       return '<div class="topbar-row is-sub">' +
         '<button class="icon-btn" data-act="closeSubPage" aria-label="返回">' + UI.icon('back', 18) + '</button>' +
         '<div class="top-center">' +
@@ -226,12 +218,12 @@
     }
 
     var meta = {
-      overview: ['SPACEX', '轨道股息遥测终端', 'LIVE | PORTFOLIO ONBOARD'],
-      watchlist: ['自选', '星链行情 · 实时盯盘', 'WATCHLIST FEED'],
-      calendar: ['分红日历', '发射窗口 · 登记 · 除权 · 派息', 'LAUNCH WINDOW'],
-      find: ['FIRE', '逃逸速度 · 被动收入试算', 'ESCAPE VELOCITY'],
-      mine: ['我的', '星舰基地 · 账户 · 设置', 'STARBASE CMD'],
-    }[S.ui.tab] || ['SPACEX', '', 'TELEMETRY'];
+      overview: ['SPACEX', '轨道股息遥测终端', '实时遥测'],
+      watchlist: ['自选', '星链行情 · 实时盯盘', '实时行情'],
+      calendar: ['分红日历', '发射窗口 · 登记 · 除权 · 派息', '派息日历'],
+      find: ['FIRE', '逃逸速度 · 被动收入试算', '被动收入试算'],
+      mine: ['我的', '星舰基地 · 账户 · 设置', '本机数据'],
+    }[S.ui.tab] || ['SPACEX', '', ''];
 
     var sub = meta[1];
     if (S.ui.tab === 'overview' && S.hasAnyData()) {
@@ -247,7 +239,7 @@
     var isDarkNow = curTheme === 'dark' || (curTheme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var privacyOn = isPrivacyOn();
     var session = isOverview ? marketSessionInfo() : null;
-    var feedText = S.ui.busy ? 'SYNC | UPLINK' : (isOverview ? session.text : meta[2]);
+    var feedText = S.ui.busy ? '同步中' : (isOverview ? session.text : meta[2]);
     var dotCls = S.ui.busy ? 'sx-live-dot' : (isOverview ? ('sx-live-dot ' + (session.open ? 'is-open' : 'is-closed')) : 'sx-live-dot');
     var isMac = /Mac|iPhone|iPad/i.test((navigator && navigator.platform) || '');
 
