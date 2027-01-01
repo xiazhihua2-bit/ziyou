@@ -445,8 +445,30 @@ XJ.views.symbol = (function () {
       steps[steps.length - 1].year + ' 财年股息率 ' + (current === null ? '—' : U.pct(current)) +
       (hkTax > 0 ? '（扣' + Math.round(hkTax * 100) + '%税）' : '') +
       (fiscalFolded ? ' · 点标题展开查看' : '') + '</p>';
-    if (fiscalFolded) return head + summary + '</section>';
-    return head + summary +
+    /* 连续分红年数 & 复合增长率 CAGR 徽章 */
+    var consec = 1;
+    for (var ci = steps.length - 1; ci > 0; ci--) {
+      if (steps[ci].year - steps[ci - 1].year === 1 && steps[ci].perShare > 0 && steps[ci - 1].perShare > 0) consec++;
+      else break;
+    }
+    var badges = '<div class="sym-div-badges">';
+    badges += '<span class="sym-dbadge">连续分红 <b>' + consec + '</b> 年</span>';
+    if (steps.length >= 3) {
+      var lookback = Math.min(5, steps.length - 1);
+      var sEnd = steps[steps.length - 1];
+      var sBeg = steps[steps.length - 1 - lookback];
+      var spanY = sEnd.year - sBeg.year;
+      if (spanY >= 2 && sBeg.perShare > 0 && sEnd.perShare > 0) {
+        var cagr = (Math.pow(sEnd.perShare / sBeg.perShare, 1 / spanY) - 1) * 100;
+        if (isFinite(cagr) && Math.abs(cagr) < 200) {
+          badges += '<span class="sym-dbadge' + (cagr >= 0 ? ' is-up' : ' is-dn') + '">近 ' + spanY + ' 年复合 <b>' +
+            (cagr >= 0 ? '+' : '') + cagr.toFixed(1) + '%/年</b></span>';
+        }
+      }
+    }
+    badges += '</div>';
+    if (fiscalFolded) return head + badges + summary + '</section>';
+    return head + badges + summary +
       steps.slice().reverse().map(function (s) {
         return '<details><summary><b>' + s.year + '</b><i><em style="width:' +
           (max ? s.perShare / max * 100 : 0) + '%"></em></i><strong>' + U.money(s.perShare, 4) + '</strong></summary>' +
@@ -459,6 +481,102 @@ XJ.views.symbol = (function () {
               ' /股 · ' + U.esc(p.assignProgress || '状态待核实') + ' · 公告 ' + U.esc(p.planNoticeDate || p.noticeDate || '待补') + '</p>';
           }).join('') + '</details>';
       }).join('') + '</section>';
+  }
+
+  function range52wHtml(st, symbol, price) {
+    if (!(price > 0)) return '';
+    var closes = XJ.calc.yieldClosesOf ? XJ.calc.yieldClosesOf(st.state, symbol) : null;
+    if (!closes || closes.length < 20) return '';
+    var cutoff = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+    var lo = Infinity, hi = -Infinity, cnt = 0;
+    for (var i = 0; i < closes.length; i++) {
+      var row = closes[i];
+      if (!row || row.length < 2 || row[0] < cutoff) continue;
+      var v = U.num(row[1]);
+      if (v !== null && v > 0) {
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+        cnt++;
+      }
+    }
+    if (cnt < 20 || !(hi > lo)) return '';
+    if (price < lo) lo = price;
+    if (price > hi) hi = price;
+    var pct = U.clamp((price - lo) / (hi - lo) * 100, 0, 100);
+    var dec = price >= 100 ? 2 : 3;
+    return '<div class="sym-52w" aria-label="52周价格区间">' +
+      '<div class="sym-52w-hd"><span>52周区间</span><span>当前处于 <b>' + Math.round(pct) + '%</b> 位置</span></div>' +
+      '<div class="sym-52w-bar"><i style="width:' + pct.toFixed(1) + '%"></i><u style="left:' + pct.toFixed(1) + '%"></u></div>' +
+      '<div class="sym-52w-ft"><span>低 ' + U.money(lo, dec) + '</span><span>高 ' + U.money(hi, dec) + '</span></div>' +
+      '</div>';
+  }
+
+  function calcDrip(h, price, years) {
+    var y = (years === 5 || years === 10 || years === 20) ? years : 10;
+    var r = Math.min(0.25, Math.max(0, h.annualPerShare / price));
+    var baseDiv = h.qty * h.annualPerShare;
+    var cashTotal = baseDiv * y;
+    var dripShares = h.qty * Math.pow(1 + r, y);
+    var dripDiv = dripShares * h.annualPerShare;
+    var gainPct = baseDiv > 0 ? (dripDiv - baseDiv) / baseDiv * 100 : 0;
+    return { years: y, ratePct: r * 100, baseDiv: baseDiv, cashTotal: cashTotal, dripShares: dripShares, dripDiv: dripDiv, gainPct: gainPct };
+  }
+
+  function dripCard(symbol, st, h, price) {
+    if (!h || !(h.qty > 0 && h.annualPerShare > 0 && price > 0)) return '';
+    var map = (st.ui && st.ui.dripYearsMap) || {};
+    var years = map[symbol] || 10;
+    var d = calcDrip(h, price, years);
+    var presets = [5, 10, 20];
+    var ratioBar = d.dripDiv > 0 ? U.clamp(d.baseDiv / d.dripDiv * 100, 10, 95) : 50;
+    return '<section class="card drip-card" data-drip-sym="' + U.esc(symbol) + '" aria-label="股息复利雪球推演">' +
+      '<div class="drip-head">' +
+      '<span class="drip-title">红利再投 · DRIP 复利雪球</span>' +
+      '<div class="drip-seg" role="group" aria-label="推演年限">' +
+      presets.map(function (yv) {
+        return '<button type="button" class="' + (yv === d.years ? 'active' : '') + '" data-act="setDripYears" data-symbol="' +
+          U.esc(symbol) + '" data-y="' + yv + '">' + yv + '年</button>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="drip-grid">' +
+      '<div class="drip-box"><span class="k">仅领现金 · 第<em data-drip-y>' + d.years + '</em>年分红</span>' +
+      '<b class="v" data-drip-base>' + U.moneySign(d.baseDiv, 0) + '</b>' +
+      '<span class="s" data-drip-cash>累计现金 ' + U.moneySign(d.cashTotal, 0) + '</span></div>' +
+      '<div class="drip-box is-drip"><span class="k">红利再投 · 第<em data-drip-y2>' + d.years + '</em>年分红</span>' +
+      '<b class="v c-receipt" data-drip-val>' + U.moneySign(d.dripDiv, 0) + '</b>' +
+      '<span class="s" data-drip-gain>年分红 +' + d.gainPct.toFixed(0) + '% · 约 ' + U.qtyText(Math.round(d.dripShares)) + ' 股</span></div>' +
+      '</div>' +
+      '<div class="drip-bar" aria-hidden="true">' +
+      '<i class="db-base" style="width:' + ratioBar.toFixed(1) + '%"></i>' +
+      '<i class="db-bonus" style="width:' + (100 - ratioBar).toFixed(1) + '%"></i></div>' +
+      '<div class="tiny drip-note">按当前股价息率 ' + d.ratePct.toFixed(2) + '% 静态恒定测算（不含股价涨跌），仅作复利直觉参考。</div>' +
+      '</section>';
+  }
+
+  function updateDrip(symbol, years) {
+    var card = document.querySelector('.drip-card[data-drip-sym="' + symbol + '"]');
+    if (!card) return;
+    var st = XJ.store;
+    var h = XJ.calc.holdings(st.state, st.acc()).filter(function (x) { return x.symbol === symbol; })[0];
+    var quote = st.state.quoteCache[symbol];
+    var price = h ? h.price : (quote ? U.num(quote.price) : null);
+    if (!h || !(h.qty > 0 && h.annualPerShare > 0 && price > 0)) return;
+    var d = calcDrip(h, price, Number(years));
+    var ratioBar = d.dripDiv > 0 ? U.clamp(d.baseDiv / d.dripDiv * 100, 10, 95) : 50;
+    var set = function (sel, txt) { var el = card.querySelector(sel); if (el) el.textContent = txt; };
+    set('[data-drip-y]', String(d.years));
+    set('[data-drip-y2]', String(d.years));
+    set('[data-drip-base]', U.moneySign(d.baseDiv, 0));
+    set('[data-drip-cash]', '累计现金 ' + U.moneySign(d.cashTotal, 0));
+    set('[data-drip-val]', U.moneySign(d.dripDiv, 0));
+    set('[data-drip-gain]', '年分红 +' + d.gainPct.toFixed(0) + '% · 约 ' + U.qtyText(Math.round(d.dripShares)) + ' 股');
+    var b1 = card.querySelector('.db-base'), b2 = card.querySelector('.db-bonus');
+    if (b1) b1.style.width = ratioBar.toFixed(1) + '%';
+    if (b2) b2.style.width = (100 - ratioBar).toFixed(1) + '%';
+    var btns = card.querySelectorAll('.drip-seg button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', Number(btns[i].getAttribute('data-y')) === d.years);
+    }
   }
 
   function calcTargetYield(annualPerShare, price, targetPct) {
@@ -669,10 +787,12 @@ XJ.views.symbol = (function () {
     } else {
       html += '<div class="tiny" style="margin-top:10px">当前账户下没有该标的的持仓。</div>';
     }
+    html += range52wHtml(st, symbol, price);
     html += '</div>';
 
-    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ 股息率曲线 */
+    /* ★ 目标买点反算器（目标股息率 ↔ 目标买入价）+ DRIP 复利雪球 + 股息率曲线 */
     html += targetYieldCard(symbol, st, h, plans, price);
+    html += dripCard(symbol, st, h, price);
     html += fiscalBars(symbol, plans, price);
     html += yieldCard(symbol, plans, st, h);
     html += valuationCard(symbol, st, h);
@@ -903,6 +1023,6 @@ XJ.views.symbol = (function () {
     return html;
   }
 
-  return { render: render, updateTargetYield: updateTargetYield };
+  return { render: render, updateTargetYield: updateTargetYield, updateDrip: updateDrip };
 })();
 
