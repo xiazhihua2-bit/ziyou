@@ -14,7 +14,7 @@
 <!-- 部署版（dist/pwa/）会在此注入静态 manifest 与 apple-touch-icon；单文件版保持为空 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="52cd0de5";</script>
+<script>window.ziyouSnapshots={"pool":{"url":"./pool-3abfde52d812e8b0.js","integrity":"sha256-Or/eUtgS6LDLIdQCPGTMfdnmNHCHu9ASFYorqtCFbx4="},"holder":{"url":"./holder-f930c332acdeda69.js","integrity":"sha256-+TDDMqze2mlxqv+pX6WVn7V/BF9NHNYB7ihGRgmijWc="}};window.ziyouWebVersion="1ec65db5";</script>
 <meta name="format-detection" content="telephone=no">
 <title>SPACEX · 轨道股息遥测</title>
 <style>
@@ -5940,13 +5940,14 @@ body{
   font-family:var(--font); font-weight:650;
 }
 
-/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ---- */
+/* ---- 自选星系 · 排序指标标签（星体下方的当前分位 / 股息率） ----
+   小一号 + 更贴近圆底：布局层给带标签星体加了碰撞半径（badgeSpace），不会压到相邻星体 */
 .gx-node{ overflow:visible; }
 .gx-badge{
-  position:absolute; left:50%; top:calc(100% + 3px); transform:translateX(-50%);
+  position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%);
   display:inline-flex; align-items:center; justify-content:center;
-  padding:1px 6px; border-radius:999px;
-  font-family:var(--font); font-size:10px; font-weight:650; line-height:1.45;
+  padding:1px 4px; border-radius:999px;
+  font-family:var(--font); font-size:9px; font-weight:650; line-height:1.45;
   letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
   color:var(--ds-text); background:var(--ds-card);
   border:1px solid var(--ds-sep);
@@ -11172,7 +11173,9 @@ XJ.fetcher = (function () {
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
   }
 
-  /** 从方案文案里抠出每股现金分红（港币）。人民币派息时优先取括号里的港币折算值 */
+  /** 从方案文案里抠出每股现金分红（港币）。人民币派息时优先取括号里的港币折算值。
+   *  注意 SS 合订证券 / REITs 的措辞是「每份合订单位 / 每份基金单位派港币X元」，
+   *  不是「每股派」——漏了它们会让港灯-SS / 香港电讯-SS 这类标的永远没有息率与分位。 */
   function parseHkPerShare(text) {
     if (!text) return null;
     var t = String(text);
@@ -11190,6 +11193,9 @@ XJ.fetcher = (function () {
     if (m) return U.num(m[1]);
     // ⑤ 「每股派人民币X元」（无港币折算值时的兜底）
     m = t.match(/每股派人民币\s*([\d.]+)\s*元/);
+    if (m) return U.num(m[1]);
+    // ⑥ SS 合订证券 / REITs：「每份合订单位派港币0.1594元」「每份基金单位派港币X元」
+    m = t.match(/每.{0,8}?派发?港[元币]\s*([\d.]+)\s*元/);
     if (m) return U.num(m[1]);
     return null;
   }
@@ -20105,6 +20111,10 @@ XJ.galaxy = (function () {
   function layout(items, opts) {
     opts = opts || {};
     var pad = opts.pad !== undefined ? opts.pad : 8;
+    /* 星体下方带指标标签时（自选按股息率/百分位排序），标签会垂到圆外 ——
+       给带标签的星体加一段「碰撞半径」，星体间距按它放大，标签不再压到相邻星体。 */
+    var badgeSpace = (opts.badgeSpace || 0);
+    function bsOf(it) { return it && it.badge ? badgeSpace : 0; }
     var radii = computeRadii(items, opts);
     var n = items.length;
     var placed = [];
@@ -20120,10 +20130,11 @@ XJ.galaxy = (function () {
       return { x: rad * Math.cos(a), y: rad * Math.sin(a) };
     }
 
-    placed.push({ x: 0, y: 0, r: radii[0], theta: 0 });
+    placed.push({ x: 0, y: 0, r: radii[0], theta: 0, bs: bsOf(items[0]) });
     var lastTheta = 0;
     for (var i = 1; i < n; i++) {
       var ri = radii[i];
+      var bsI = bsOf(items[i]);
       var th = lastTheta + 0.42;
       var guard = 0;
       while (guard++ < 4000) {
@@ -20133,11 +20144,11 @@ XJ.galaxy = (function () {
           var o = placed[j];
           var dx = p.x - o.x;
           var dy = p.y - o.y;
-          var minD = ri + o.r + pad;
+          var minD = ri + bsI + o.r + o.bs + pad;
           if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
         }
         if (ok) {
-          placed.push({ x: p.x, y: p.y, r: ri, theta: th });
+          placed.push({ x: p.x, y: p.y, r: ri, theta: th, bs: bsI });
           lastTheta = th;
           break;
         }
@@ -20150,13 +20161,11 @@ XJ.galaxy = (function () {
       if (pt.x - pt.r < minX) minX = pt.x - pt.r;
       if (pt.x + pt.r > maxX) maxX = pt.x + pt.r;
       if (pt.y - pt.r < minY) minY = pt.y - pt.r;
-      if (pt.y + pt.r > maxY) maxY = pt.y + pt.r;
+      if (pt.y + pt.r + pt.bs > maxY) maxY = pt.y + pt.r + pt.bs;   // 标签垂在圆下方
     });
     var M = 20;
     var rawW = (maxX - minX) + M * 2;
     var rawH = (maxY - minY) + M * 2;
-    /* 星体下方带指标标签（如自选按「股息率 / 百分位」排序）时，底部多留一条空间，标签不会贴边/被裁 */
-    if (items.some(function (it) { return !!it.badge; })) rawH += 12;
     var W = Math.max(336, rawW);
     var H = Math.max(230, rawH);
     var offX = (W - (maxX - minX)) / 2 - minX;
@@ -25386,8 +25395,10 @@ XJ.views.watchlist = (function () {
         act: 'pickWlGalaxy',
         selected: selSym,
         areaMode: sortState.field ? 'value' : 'rank',
-        /* 星体下方有指标标签时，星体间距放宽一点，避免标签压到相邻星体 */
-        pad: sortState.field ? 15 : 8,
+        /* 星体下方有指标标签：带标签的星体碰撞半径 + 底边留白一起放大（badgeSpace），
+           标签不再压到相邻星体；星体本体大小不变 */
+        pad: sortState.field ? 10 : 8,
+        badgeSpace: sortState.field ? 14 : 0,
         caption: caption,
         hint: selSym ? '' : '轻点星体查看行情卡片 · 再点卡片进入个股详情',
       }) +
