@@ -6,15 +6,15 @@
  *   --glass-bg-strong 顶栏/底栏/弹层/悬浮按钮（真玻璃，backdrop blur + 饱和度提升）
  */
 :root{
-  --bg:#F5F5F5;
+  --bg:#F2F2F7;
   --bg-elev:#FFFFFF;
   --card:#FFFFFF;
-  --card-2:#F0F0F0;
-  --text:#000000;
-  --text-2:#52565C;
-  --text-3:#868A90;
-  --line:rgba(0,0,0,.14);
-  --line-2:rgba(0,0,0,.07);
+  --card-2:#F2F2F7;
+  --text:#1C1C1E;
+  --text-2:#636366;
+  --text-3:#8E8E93;
+  --line:rgba(60,60,67,.14);
+  --line-2:rgba(60,60,67,.08);
   --on-blue:#FFFFFF; --blue:#000000;
   --blue-soft:rgba(0,0,0,.07);
   --chart-mv:#000000;
@@ -49,12 +49,12 @@
   --pend-text-2:#9A8C7A;
   /* ---- 表面层（spacex.com 官方极简白底编辑面） ---- */
   --glass-bg:#FFFFFF;
-  --glass-bg-2:#F2F2F2;
-  --glass-bg-strong:rgba(245,245,245,.92);
-  --glass-border:rgba(0,0,0,.14);
-  --glass-edge:rgba(0,0,0,.08);
+  --glass-bg-2:#F7F7FA;
+  --glass-bg-strong:rgba(255,255,255,.78);
+  --glass-border:rgba(60,60,67,.12);
+  --glass-edge:rgba(255,255,255,.9);
   --glass-highlight:rgba(255,255,255,.9);
-  --glass-shadow:none;
+  --glass-shadow:0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.03);
   --glass-shadow-lg:0 12px 36px rgba(0,0,0,.14);
   --blur:saturate(120%) blur(16px);
   --blur-soft:saturate(120%) blur(10px);
@@ -83,11 +83,31 @@
   --brush-line:#000000;
   --glow-warm:rgba(0,0,0,0);
   --glow-cool:rgba(0,0,0,0);
-  --radius:2px;
-  --radius-sm:2px;
+  --radius:16px;
+  --radius-sm:10px;
   --ease-out:cubic-bezier(.22,1,.36,1);
   --ease-in:cubic-bezier(.4,0,1,1);
-  --shadow:none;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.03);
+  /* ---- 设计系统 v2（本轮：首页 + 导航壳；浅色 iOS / 深色太空共用同一骨架） ---- */
+  --ds-card:#FFFFFF;
+  --ds-card-2:#F2F2F7;
+  --ds-fill:rgba(118,118,128,.12);
+  --ds-sep:rgba(60,60,67,.12);
+  --ds-sep-2:rgba(60,60,67,.07);
+  --ds-text:#1C1C1E;
+  --ds-text-2:#636366;
+  --ds-text-3:#8E8E93;
+  --ds-accent:#00B578;
+  --ds-on-accent:#FFFFFF;
+  --ds-accent-soft:rgba(0,181,120,.12);
+  --ds-bar-bg:rgba(242,242,247,.82);
+  --ds-bar-border:rgba(60,60,67,.10);
+  --ds-shadow-card:0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.03);
+  --ds-shadow-float:0 8px 28px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
+  --ds-shadow-bar:0 0 0 .5px rgba(60,60,67,.06);
+  --ds-r-card:16px;
+  --ds-r-inner:12px;
+  --ds-r-ctl:10px;
   --shadow-lg:var(--glass-shadow-lg);
   --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-t:env(safe-area-inset-top, 0px);
@@ -240,6 +260,26 @@
     --cos-planet-ring:rgba(125,211,252,.44);
     --cos-const:rgba(147,197,253,.32);
     --cos-star:rgba(226,242,255,.88);
+    /* ---- 设计系统 v2 · 深色（同一骨架的太空指挥舱配色） ---- */
+    --ds-card:#0C0C0E;
+    --ds-card-2:#161618;
+    --ds-fill:rgba(255,255,255,.08);
+    --ds-sep:rgba(255,255,255,.10);
+    --ds-sep-2:rgba(255,255,255,.06);
+    --ds-text:#FFFFFF;
+    --ds-text-2:#A1A5AB;
+    --ds-text-3:#6E7278;
+    --ds-accent:#2ED3A3;
+    --ds-on-accent:#041A12;
+    --ds-accent-soft:rgba(46,211,163,.14);
+    --ds-bar-bg:rgba(8,8,10,.72);
+    --ds-bar-border:rgba(255,255,255,.10);
+    --ds-shadow-card:0 1px 0 rgba(255,255,255,.04) inset;
+    --ds-shadow-float:0 10px 32px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.06) inset;
+    --ds-shadow-bar:0 1px 0 rgba(255,255,255,.05) inset;
+    --ds-r-card:16px;
+    --ds-r-inner:12px;
+    --ds-r-ctl:10px;
   }
 }
 
@@ -4994,4 +5034,345 @@ html{
   font-size:15px;
   line-height:1;
   cursor:pointer;
+}
+
+/* ============================================================================
+ * 设计系统 v2 · Round 1（首页 + 导航壳）
+ * 目标：几何骨架统一（16 卡片 / 12 内嵌 / 10 控件 / 999 胶囊），
+ *       浅色 = 干净 iOS 阅读面，深色 = 同一骨架的太空指挥舱配色。
+ * 本段追加在文件最末，确保覆盖历史补丁；只动表现层，不改口径、文案与交互。
+ * ========================================================================== */
+
+/* ---- 全局排版：等宽数字，读数字不跳动 ---- */
+body{
+  background:var(--bg);
+  color:var(--ds-text);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---- 表面层：所有卡片统一为 16 圆角、极淡描边、轻影（深色改为内高光） ---- */
+.card,
+.hold-card,
+.ds-sym{
+  border-radius:var(--ds-r-card);
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  box-shadow:var(--ds-shadow-card);
+}
+
+/* ---- 顶栏：液态玻璃 + 更轻的字重层次 ---- */
+.topbar{
+  padding:calc(var(--safe-t) + 8px) 16px 9px;
+  background:var(--ds-bar-bg);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);
+  backdrop-filter:saturate(180%) blur(24px);
+  border-bottom:1px solid transparent;
+  box-shadow:none;
+}
+.topbar.is-elevated{
+  border-bottom-color:var(--ds-sep);
+  box-shadow:var(--ds-shadow-bar);
+}
+.topbar h1{ font-size:20px; line-height:1.15; font-weight:700; letter-spacing:-.02em; }
+.sx-wordmark{ height:16px; }
+.topbar .sub{ font-size:12px; margin-top:2px; color:var(--ds-text-2); letter-spacing:0; }
+.top-title-line{ gap:7px; }
+.sx-feed-tag{
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.06em;
+  padding-left:6px; border-left-color:var(--ds-sep);
+  opacity:.68; font-weight:600;
+}
+.topbar .icon-btn,
+.topbar .icon-btn.sx-hud-btn,
+.topbar .sx-hud-btn{
+  width:40px; height:40px; min-width:40px;
+  border-radius:var(--ds-r-ctl);
+  background:var(--ds-fill);
+  border:1px solid transparent;
+  color:var(--ds-text);
+}
+.topbar .icon-btn:active{
+  transform:scale(.92);
+  background:var(--ds-accent-soft);
+  transition-duration:.08s;
+}
+@media (max-width:360px){
+  .topbar{ padding:calc(var(--safe-t) + 8px) 12px 9px; }
+  .topbar .icon-btn,
+  .topbar .icon-btn.sx-hud-btn,
+  .topbar .sx-hud-btn{ width:36px; height:36px; min-width:36px; }
+  .sx-feed-tag{ font-size:7.5px; letter-spacing:.04em; padding-left:4px; opacity:.6; }
+}
+
+/* ---- 底栏：悬浮玻璃胶囊 + 品牌绿选中态 ---- */
+.tabbar{
+  left:16px; right:16px;
+  bottom:calc(10px + var(--safe-b));
+}
+.tabbar-inner{
+  max-width:440px;
+  padding:6px;
+  gap:2px;
+  border-radius:28px;
+  background:var(--ds-bar-bg);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);
+  backdrop-filter:saturate(180%) blur(24px);
+  border:1px solid var(--ds-bar-border);
+  box-shadow:var(--ds-shadow-float);
+}
+.tabbar .tab{
+  border-radius:22px;
+  padding:8px 0 6px;
+  gap:3px;
+  color:var(--ds-text-3);
+  font-size:10.5px;
+  font-weight:600;
+  letter-spacing:.01em;
+  overflow:visible;
+  transition:color .2s ease, background-color .2s ease, transform .14s var(--ease-out);
+}
+.tabbar .tab > svg{
+  width:22px; height:22px;
+  transition:transform .2s var(--ease-out);
+}
+.tabbar .tab.active{
+  color:var(--ds-accent);
+  background:var(--ds-accent-soft);
+  font-weight:700;
+}
+.tabbar .tab.active > svg{ transform:translateY(-1px); }
+.tabbar .tab .tab-laser{ display:none; }
+.tabbar .tab .tab-dot{
+  top:6px; right:calc(50% - 15px);
+  background:var(--ds-accent);
+  box-shadow:0 0 0 2px var(--ds-card);
+}
+
+/* ---- 弹层：顶部 24 圆角、实色卡片面、柔化阴影 ---- */
+.sheet{
+  border-radius:24px 24px 0 0;
+  background:var(--ds-card);
+  border:1px solid var(--ds-sep);
+  border-bottom:0;
+  box-shadow:0 -12px 44px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+@media (min-width:641px){
+  .sheet{
+    border-radius:24px;
+    border-bottom:1px solid var(--ds-sep);
+    box-shadow:0 24px 64px rgba(0,0,0,.24);
+  }
+}
+.sheet-grip{ width:38px; height:5px; background:var(--ds-fill); }
+
+/* ---- 分段控制：iOS 滑块 ---- */
+.segmented{
+  border-radius:12px;
+  padding:3px;
+  gap:2px;
+  background:var(--ds-fill);
+}
+.segmented button{
+  border-radius:9px;
+  padding:7px 14px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ds-text-2);
+}
+.segmented button.active{
+  background:var(--ds-card);
+  color:var(--ds-text);
+  box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04);
+}
+
+/* ---- 首页控件：胶囊筛选 / 圆形搜索 / 品牌绿主按钮 ---- */
+.chips .chip{
+  border-radius:999px;
+  padding:6px 13px;
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  color:var(--ds-text-2);
+  font-size:12px;
+  font-weight:600;
+}
+.chips .chip.active{
+  background:var(--ds-accent);
+  border-color:var(--ds-accent);
+  color:var(--ds-on-accent);
+}
+.chips .chip.active .dotm{ background:var(--ds-on-accent); opacity:.8; }
+.ghost-btn{
+  border-radius:999px;
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  color:var(--ds-text);
+  font-weight:600;
+}
+.ghost-btn.primary{
+  background:var(--ds-accent);
+  border-color:var(--ds-accent);
+  color:var(--ds-on-accent);
+}
+.holding-search{
+  border-radius:999px;
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  padding:4px 8px 4px 14px;
+}
+.holding-search:focus-within{
+  border-color:var(--ds-accent);
+  box-shadow:0 0 0 3px var(--ds-accent-soft);
+}
+
+/* ---- 首页主卡 ①：今天钱替你赚了 ---- */
+.card.earnings-card{
+  background:var(--ds-card);
+  border:1px solid var(--ds-sep);
+  border-radius:var(--ds-r-card);
+  box-shadow:var(--ds-shadow-card);
+  padding:18px 16px 16px;
+}
+.card.earnings-card::before{ display:none; }
+.earning-head{
+  font-size:15px; font-weight:650; letter-spacing:-.01em;
+  color:var(--ds-text);
+}
+.earning-badge{
+  font-size:10.5px; letter-spacing:.01em;
+  padding:3px 9px;
+  background:var(--ds-fill);
+  border:0;
+  color:var(--ds-text-2);
+}
+.earning-columns{ margin:16px 0 12px; }
+.earning-column + .earning-column{ border-left-color:var(--ds-sep-2); }
+.earning-label{
+  font-size:12px; color:var(--ds-text-2); font-weight:550; letter-spacing:0;
+}
+.earning-amount{ margin-top:8px; letter-spacing:-.8px; }
+.earning-caption{ font-size:11px; color:var(--ds-text-3); margin-top:6px; }
+.earning-rate{ font-size:13px; color:var(--ds-text-2); }
+.earning-note{ font-size:12.5px; color:var(--ds-text-2); line-height:1.55; margin-top:10px; }
+
+/* ---- 首页主卡 ②：预计年度分红（指标六宫格降为无框静默数据） ---- */
+.card.annual-div-card{
+  background-color:var(--ds-card);
+  background-image:radial-gradient(120% 90% at 100% 0%, var(--ad-wash) 0%, transparent 58%);
+  border:1px solid var(--ds-sep);
+  border-radius:var(--ds-r-card);
+  box-shadow:var(--ds-shadow-card);
+  padding:18px 16px 16px;
+}
+.card.annual-div-card::before{ display:none; }
+.annual-div-card .ad-title{
+  font-size:15px; font-weight:650; letter-spacing:-.01em; color:var(--ds-text);
+}
+.annual-div-card .ad-badge{
+  font-size:10.5px; letter-spacing:.01em;
+  background:var(--ds-fill); border:0; color:var(--ds-text-2);
+}
+.annual-div-card .ad-hero{ margin:14px 0 12px; }
+.annual-div-card .ad-amount{ letter-spacing:-.7px; }
+.annual-div-card .ad-subrow{ font-size:12px; color:var(--ds-text-2); }
+.annual-div-card .ad-ring-txt small{ font-size:9px; }
+.annual-div-card .ad-today{
+  background:var(--ds-card-2);
+  border:0;
+  border-radius:var(--ds-r-inner);
+  padding:8px 12px;
+  margin-bottom:10px;
+}
+.annual-div-card .ad-today-note{ font-size:10.5px; color:var(--ds-text-3); }
+.annual-div-card .ad-cadence{
+  background:var(--ds-card-2);
+  border:0;
+  border-radius:var(--ds-r-inner);
+  min-height:80px;
+}
+.annual-div-card .ad-cad-cell{ padding:10px 12px; }
+.annual-div-card .ad-cad-cell + .ad-cad-cell{ border-left:1px solid var(--ds-sep-2); }
+.annual-div-card .ad-cad-lbl{ font-size:11.5px; color:var(--ds-text-2); }
+.annual-div-card .ad-cad-note{ font-size:10.5px; color:var(--ds-text-3); }
+.annual-div-card .ad-fx-warn{
+  border:0; border-radius:var(--ds-r-inner); background:var(--ds-card-2); color:var(--ds-text-2);
+}
+.annual-div-card .ad-metrics{
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  column-gap:14px; row-gap:0;
+  margin-top:10px;
+  padding:4px 0 0;
+  border-top:1px solid var(--ds-sep-2);
+}
+.annual-div-card .ad-metric{
+  padding:9px 0 8px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  min-width:0;
+}
+.annual-div-card .ad-metric .k{
+  font-size:11px; color:var(--ds-text-3); letter-spacing:.01em;
+}
+.annual-div-card .ad-metric .v{
+  font-size:15px; font-weight:650; letter-spacing:-.2px; margin-top:2px;
+  color:var(--ds-text);
+}
+.annual-div-card .ad-actions{
+  border-top:1px solid var(--ds-sep-2);
+  margin-top:8px;
+  padding-top:4px;
+}
+.annual-div-card .ad-act-btn{
+  min-height:44px;
+  border-radius:var(--ds-r-ctl);
+  font-size:12.5px;
+  color:var(--ds-text-2);
+}
+.annual-div-card .ad-act-btn:active{ background:var(--ds-fill); color:var(--ds-text); }
+@media (max-width:340px){
+  .annual-div-card .ad-metrics{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- 首页内嵌资产走势：沿用同一套圆角与内嵌面色 ---- */
+.nw-card.is-embedded{
+  border-radius:var(--ds-r-inner);
+  border:0;
+  background:var(--ds-card-2);
+  box-shadow:none;
+}
+.card.nw-card{
+  border-radius:var(--ds-r-card);
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card);
+  box-shadow:var(--ds-shadow-card);
+}
+
+/* ---- 弹层表单控件：iOS 填充分组输入 + 圆角主按钮 ---- */
+.btn-block{
+  border-radius:14px;
+  min-height:48px;
+  font-weight:650;
+  font-size:15px;
+}
+.btn-block.ghost{ background:var(--ds-fill); color:var(--ds-text); }
+.field input,
+.field select,
+.sheet-input{
+  border-radius:12px;
+  border:1px solid var(--ds-sep);
+  background:var(--ds-card-2);
+  padding:12px 14px;
+}
+.field input:focus,
+.field select:focus,
+.sheet-input:focus{
+  border-color:var(--ds-accent);
+  box-shadow:0 0 0 3px var(--ds-accent-soft);
+}
+
+/* ---- 减少动态偏好：新增过渡一并关闭 ---- */
+@media (prefers-reduced-motion: reduce){
+  .tabbar .tab, .tabbar .tab > svg, .topbar .icon-btn{ transition:none !important; }
 }
