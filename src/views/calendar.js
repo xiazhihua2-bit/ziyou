@@ -403,7 +403,9 @@ XJ.views.calendar = (function () {
       '<div class="ym">' + y + ' 年 ' + m + ' 月</div>' +
       '<button class="icon-btn" data-act="calNext" aria-label="下一个月">' + UI.icon('chevron', 16) + '</button>' +
       '</div>' +
-      '<div style="text-align:center;margin:-6px 0 10px"><button class="tiny cal-today-btn" data-act="calToday">RETURN TO TODAY // 回今天</button></div>' +
+      '<div style="text-align:center;margin:-6px 0 10px"><button class="tiny cal-today-btn' +
+      ((y !== U.yearOf(U.today()) || m !== U.monthOf(U.today()) || (st.ui.selDate && st.ui.selDate !== U.today())) ? ' is-accent' : '') +
+      '" data-act="calToday">回到今天</button></div>' +
       '<div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>' +
       '<div class="cal-grid">' + monthGrid(visibleMonth, st.ui.selDate, pnl.byDate, mode, st.ui.calPnlDate) + '</div>' +
       '<div class="cal-legend">' +
@@ -580,6 +582,33 @@ XJ.views.calendar = (function () {
       '</div><div class="bar-legend forecast-company-legend">' + legendHtml + '</div></div>';
   }
 
+  /* ---------------- 年度月度分红节奏洞察条（高峰月 / 有息月矩阵 / 均匀度） ---------------- */
+  function annualRhythmStrip(monthTotals, year) {
+    var vals = (monthTotals || []).map(function (v) { return Math.max(0, Number(v) || 0); });
+    var total = U.sum(vals, function (v) { return v; });
+    if (!(total > 0)) return '';
+    var activeCnt = 0, peakIdx = 0, peakVal = 0;
+    vals.forEach(function (v, i) {
+      if (v > 0) activeCnt++;
+      if (v > peakVal) { peakVal = v; peakIdx = i; }
+    });
+    /* 均匀度：1 - 归一化 HHI，均匀分布在 12 个月 = 100 分，全部集中 1 个月 = 0 分 */
+    var hhi = U.sum(vals, function (v) { var w = v / total; return w * w; });
+    var evenScore = Math.round(U.clamp((1 - (hhi - 1 / 12) / (1 - 1 / 12)) * 100, 0, 100));
+    var dots = vals.map(function (v, i) {
+      return '<i class="rhy-dot' + (v > 0 ? ' on' : '') + '" title="' + (i + 1) + '月 ' + U.moneySign(v, 0) + '"></i>';
+    }).join('');
+    return '<section class="card ann-rhythm-card" aria-label="' + year + '年月度分红节奏">' +
+      '<div class="ann-rhythm-grid">' +
+      '<div class="rhy-cell"><span class="rhy-k">高峰月</span>' +
+      '<b class="rhy-v">' + (peakIdx + 1) + '月 · <span class="c-receipt">' + U.moneySign(peakVal, 0) + '</span></b></div>' +
+      '<div class="rhy-cell"><span class="rhy-k">有息月份 ' + activeCnt + '/12</span>' +
+      '<span class="rhy-dots" aria-hidden="true">' + dots + '</span></div>' +
+      '<div class="rhy-cell"><span class="rhy-k">现金流均匀度</span>' +
+      '<b class="rhy-v">' + evenScore + ' 分</b></div>' +
+      '</div></section>';
+  }
+
   function renderForecast(st, av, forecast, isCurYear, curMonth) {
     var first = forecast.byMonth.findIndex(function (rows) { return rows.length; }) + 1;
     var selected = st.ui.annualMonth || (isCurYear ? curMonth : first || 1);
@@ -626,6 +655,7 @@ XJ.views.calendar = (function () {
       '<div class="annual-forecast-total' + (first ? '' : ' is-empty') + '">' + (first ? XJ.calc.dividendAmountText(forecast.amounts) : '暂无预测数据') + '</div>' +
       (av.count ? '<div class="tiny">已登记 <b class="c-receipt">' + XJ.calc.dividendAmountText(av.amounts) + '</b></div>' : '') + '</div>';
     html += forecastBars(st, av, forecast, receivedMonths, selected, monthBySym, barSyms, colorOfSym);
+    html += annualRhythmStrip(forecast.monthAmounts.map(function (a, i) { return a.total + av.months[i]; }), av.year);
     html += '<div class="section-title annual-forecast-heading"><span>' + selected + '月预计到账</span>' +
       (monthRows.length ? '<strong>' + XJ.calc.dividendAmountText(forecast.monthAmounts[selected - 1]) + '</strong>' : '') + '</div>' +
       (monthRows.length ? forecastDetail(st, monthRows, colorOfSym) : '<div class="card tiny forecast-empty">暂无预测数据</div>');
@@ -700,6 +730,7 @@ XJ.views.calendar = (function () {
       '<span><i style="background:var(--dividend)"></i>选中月</span>' +
       '</div>' +
       '</div>';
+    html += annualRhythmStrip(av.months, year);
 
     /* 月度明细 */
     var monthRecords = av.records.filter(function (r) { return U.monthOf(r.exDividendDate) === selMonth; });
