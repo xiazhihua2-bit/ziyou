@@ -71,7 +71,7 @@ XJ.views.plan = (function () {
       sub = '距今日 ' + monthsText(tl.months);
     }
     return '<div class="card fire-hero fi-glass">' +
-      '<div class="fire-hero-row"><span class="fire-hero-title"><i class="eh-tick" aria-hidden="true"></i><span class="hd-tag is-light">ESCAPE VELOCITY</span>' + title + '</span>' +
+      '<div class="fire-hero-row"><span class="fire-hero-title"><i class="eh-tick" aria-hidden="true"></i>' + title + '</span>' +
       '<span class="fs-mini-seg fi-glass" role="group">' + tierChipsHtml(tier) + '</span></div>' +
       '<div class="fire-big" id="fire-big-num" data-anim="S">' + big + '</div>' +
       '<div class="fire-sub" id="fire-big-sub" data-anim="A">' + sub + '</div>' +
