@@ -119,6 +119,16 @@
   --gx-node-bg:#FFFFFF;
   --gx-node-ring:rgba(15,23,42,.18);
   --gx-node-shadow:0 4px 12px rgba(15,23,42,.12);
+  --cos-nebula:radial-gradient(60% 45% at 88% 12%, rgba(251,191,36,.16) 0%, transparent 62%), radial-gradient(52% 44% at 12% 76%, rgba(56,189,248,.14) 0%, transparent 64%), radial-gradient(48% 36% at 76% 62%, rgba(167,139,250,.10) 0%, transparent 65%);
+  --cos-day-op:1;
+  --cos-night-op:0;
+  --cos-gal-core:rgba(232,70,31,.22);
+  --cos-gal-arm:rgba(37,99,235,.22);
+  --cos-gal-arm2:rgba(14,165,233,.16);
+  --cos-planet:rgba(51,65,85,.22);
+  --cos-planet-ring:rgba(2,132,199,.28);
+  --cos-const:rgba(30,64,175,.20);
+  --cos-star:rgba(15,23,42,.34);
   --font:"Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --mono:"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -220,6 +230,16 @@
     --gx-node-bg:#0D111C;
     --gx-node-ring:rgba(255,255,255,.26);
     --gx-node-shadow:0 6px 18px rgba(0,0,0,.55);
+    --cos-nebula:radial-gradient(56% 42% at 80% 18%, rgba(56,189,248,.14) 0%, transparent 64%), radial-gradient(52% 46% at 16% 74%, rgba(139,92,246,.16) 0%, transparent 64%), radial-gradient(44% 34% at 54% 40%, rgba(236,72,153,.07) 0%, transparent 68%);
+    --cos-day-op:0;
+    --cos-night-op:1;
+    --cos-gal-core:rgba(255,130,80,.46);
+    --cos-gal-arm:rgba(96,165,250,.38);
+    --cos-gal-arm2:rgba(192,132,252,.28);
+    --cos-planet:rgba(148,197,255,.28);
+    --cos-planet-ring:rgba(125,211,252,.44);
+    --cos-const:rgba(147,197,253,.32);
+    --cos-star:rgba(226,242,255,.88);
   }
 }
 
@@ -4316,3 +4336,36 @@ button.alloc-seg:hover{ opacity:.85; }
 .gx-pv-close:hover{ color:var(--text); }
 .gx-preview .hold-card{ margin-bottom:6px; }
 .gx-preview .wl-row{ margin-bottom:6px; }
+
+/* ==================== 宇宙 / 星系双态背景层（保留原网格/星轨/火箭/星链） ==================== */
+.sx-bg-nebula{
+  position:absolute; inset:0; pointer-events:none;
+  background-image:var(--cos-nebula);
+  transition:opacity .35s ease;
+}
+.sx-bg-cosmos{
+  position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; overflow:visible;
+}
+.sx-cos-day{ opacity:var(--cos-day-op); transition:opacity .35s ease; }
+.sx-cos-night{ opacity:var(--cos-night-op); transition:opacity .35s ease; }
+.sx-gal-spin{ transform-origin:0 0; animation:sxCosmosSpin 95s linear infinite; }
+.sx-gal-spin-rev{ transform-origin:0 0; animation:sxCosmosSpin 120s linear infinite reverse; }
+.sx-gal-spin-slow{ transform-origin:0 0; animation:sxCosmosSpin 160s linear infinite; }
+.sx-star-tw{ animation:sxTwinkle 3.6s ease-in-out infinite; }
+.sx-meteor{ opacity:0; stroke-dasharray:180; stroke-dashoffset:180; }
+.sx-m1{ animation:sxMeteor 11s ease-in infinite 1.5s; }
+.sx-m2{ animation:sxMeteor 17s ease-in infinite 6.2s; }
+@keyframes sxCosmosSpin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+@keyframes sxTwinkle{ 0%,100%{ opacity:.22; } 50%{ opacity:.92; } }
+@keyframes sxMeteor{
+  0%,82%{ opacity:0; stroke-dashoffset:180; }
+  85%{ opacity:.85; }
+  94%{ opacity:.65; stroke-dashoffset:0; }
+  100%{ opacity:0; stroke-dashoffset:-40; }
+}
+@media (prefers-reduced-motion: reduce){
+  .sx-gal-spin, .sx-gal-spin-rev, .sx-gal-spin-slow, .sx-star-tw, .sx-meteor{
+    animation:none !important;
+  }
+}
